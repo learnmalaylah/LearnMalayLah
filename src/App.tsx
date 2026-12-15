@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppLayout } from './components/AppLayout';
 import { AppStateProvider } from './context/AppStateContext';
 import { DashboardPage } from './pages/DashboardPage';
@@ -28,10 +29,12 @@ export function AppRoutes() {
 
 export default function App() {
   return (
-    <AppStateProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </AppStateProvider>
+    <AppErrorBoundary>
+      <AppStateProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AppStateProvider>
+    </AppErrorBoundary>
   );
 }

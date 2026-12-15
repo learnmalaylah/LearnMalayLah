@@ -43,6 +43,18 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    allowedHosts: true,
+  },
+  preview: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    allowedHosts: true,
+  },
   test: {
     globals: true,
     environment: 'jsdom',

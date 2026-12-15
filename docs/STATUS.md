@@ -42,7 +42,7 @@
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run test` | Pass (4 test files, 14/14 Vitest tests passed) |
 | `npm run build` | Pass (Vite production bundle + Workbox PWA service worker `dist/sw.js` & `dist/manifest.webmanifest` generated cleanly) |
-| Live Browser QA (Desktop 1280×800 & Mobile 390×844) | Pass — Landing page, dark/light toggle, onboarding, full 7-exercise EN→MS Lesson 1, Lesson Summary & achievements, IndexedDB persistence across full reload, MS→EN course switch & Lesson 1, Review Queue, Reference, Settings reset, zero horizontal overflow, zero console errors |
+| Live Browser QA (Desktop 1280×800 & Mobile 390×844) | Pass — Fixed remote preview binding (`0.0.0.0:5173` + `allowedHosts: true`), removed render-blocking external Google Fonts links for instant offline/proxy render, added `AppErrorBoundary`, and verified Landing Page, Register Switcher, Dashboard, EN→MS & MS→EN Lessons, IndexedDB reload persistence, Review Queue, Reference, Settings, zero horizontal overflow, zero failed HTTP requests, and zero console errors |
 
 ---
 
