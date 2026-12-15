@@ -1,0 +1,143 @@
+export type CourseDirection = 'en-to-ms' | 'ms-to-en';
+
+export type RegisterType = 'standard' | 'conversational' | 'both' | 'slang';
+
+export type ReviewStatus = 'REVIEW_REQUIRED' | 'NATIVE_REVIEWED';
+
+export interface RegisterFocus {
+  standardForm: string;
+  conversationalForm: string;
+  contextNote: string;
+  doNotOvergeneralize: string;
+}
+
+export interface VocabularyEntry {
+  id: string;
+  courseId: CourseDirection;
+  lessonId: string;
+  lemma: string;
+  meaning: string;
+  standardForm: string;
+  conversationalForms: string[];
+  register: RegisterType;
+  exampleSentence: string;
+  exampleTranslation: string;
+  audioText: string;
+  audioLang: 'ms-MY' | 'en-US';
+  malayVsIndonesianNote?: string;
+  tags: string[];
+  reviewStatus: ReviewStatus;
+}
+
+interface ExerciseBase {
+  id: string;
+  prompt: string;
+  subprompt?: string;
+  register: RegisterType;
+  standardAnswer: string;
+  acceptedVariants: string[];
+  explanation: string;
+  malayVsIndonesianNote?: string;
+  audioText?: string;
+  audioLang?: 'ms-MY' | 'en-US';
+  sourceNotes: string;
+  reviewStatus: ReviewStatus;
+}
+
+export interface MultipleChoiceExercise extends ExerciseBase {
+  type: 'multiple-choice';
+  options: {
+    id: string;
+    label: string;
+    hint?: string;
+  }[];
+  correctOptionId: string;
+}
+
+export interface SentenceBuilderExercise extends ExerciseBase {
+  type: 'sentence-builder';
+  tokens: string[];
+  distractors?: string[];
+}
+
+export interface TranslationExercise extends ExerciseBase {
+  type: 'translation';
+  placeholder: string;
+  hintText?: string;
+}
+
+export interface WordMatchExercise extends ExerciseBase {
+  type: 'word-match';
+  pairs: {
+    id: string;
+    left: string;
+    right: string;
+  }[];
+}
+
+export interface FillBlankExercise extends ExerciseBase {
+  type: 'fill-blank';
+  sentenceBefore: string;
+  sentenceAfter: string;
+  choices: string[];
+}
+
+export interface ListeningExercise extends ExerciseBase {
+  type: 'listening';
+  transcript: string;
+  transcriptTranslation: string;
+  options: {
+    id: string;
+    label: string;
+  }[];
+  correctOptionId: string;
+}
+
+export type Exercise =
+  | MultipleChoiceExercise
+  | SentenceBuilderExercise
+  | TranslationExercise
+  | WordMatchExercise
+  | FillBlankExercise
+  | ListeningExercise;
+
+export interface Lesson {
+  id: string;
+  courseId: CourseDirection;
+  unitId: string;
+  order: number;
+  title: string;
+  subtitle: string;
+  estimatedMinutes: number;
+  objective: string;
+  status: 'playable' | 'planned';
+  registerFocus: RegisterFocus;
+  culturalMicroNote: string;
+  reviewTags: string[];
+  reviewStatus: ReviewStatus;
+  exercises: Exercise[];
+  vocabulary: VocabularyEntry[];
+}
+
+export interface Unit {
+  id: string;
+  courseId: CourseDirection;
+  order: number;
+  stage: 'Starter' | 'Foundation' | 'Everyday' | 'Functional';
+  title: string;
+  subtitle: string;
+  objectives: string[];
+  lessons: Lesson[];
+}
+
+export interface Course {
+  id: CourseDirection;
+  title: string;
+  nativeTitle: string;
+  subtitle: string;
+  sourceLocale: 'en' | 'ms-MY';
+  targetLocale: 'ms-MY' | 'en';
+  level: string;
+  description: string;
+  units: Unit[];
+}

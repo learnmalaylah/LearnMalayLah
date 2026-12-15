@@ -1,0 +1,141 @@
+/* LearnMalayLah Design System Tokens
+ * Palette grounded in Malaysian visual heritage (Deep Jungle Green, Warm Gold,
+ * Warm Cream, Charcoal, Restrained Bunga Raya Hibiscus) engineered for WCAG AA contrast.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #fff9ec;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5edd8;
+  --bg-elevated: #fffdf7;
+  --border-subtle: #e5d9bc;
+  --border-strong: #cfc09b;
+
+  /* Typography Ink */
+  --text-primary: #1f2937;
+  --text-secondary: #4b5563;
+  --text-muted: #667085;
+  --text-on-brand: #ffffff;
+  --text-on-gold: #1f2937;
+
+  /* Brand Palette */
+  --brand-primary: #0f6b4f;
+  --brand-primary-hover: #0b523c;
+  --brand-primary-soft: #e3f4ec;
+  --brand-primary-ink: #0a4d38;
+
+  --brand-gold: #f4b942;
+  --brand-gold-soft: #fef3d4;
+  --brand-gold-ink: #7c4f00;
+
+  --accent-hibiscus: #c83e4d;
+  --accent-hibiscus-soft: #fce8ea;
+  --accent-hibiscus-ink: #992432;
+
+  /* Semantic Feedback (always paired with icons + text, never color-only) */
+  --status-success-bg: #e4f5ec;
+  --status-success-border: #1e875b;
+  --status-success-ink: #0d5437;
+
+  --status-error-bg: #fdebec;
+  --status-error-border: #c83e4d;
+  --status-error-ink: #8f1f2c;
+
+  --status-info-bg: #eef4f1;
+  --status-info-border: #5a8f7b;
+  --status-info-ink: #164e3d;
+
+  /* Register Pills */
+  --reg-standard-bg: #e3f4ec;
+  --reg-standard-ink: #0a4d38;
+  --reg-conv-bg: #fef3d4;
+  --reg-conv-ink: #7c4f00;
+  --reg-culture-bg: #fce8ea;
+  --reg-culture-ink: #992432;
+
+  /* Typography */
+  --font-display: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Depth & Elevation */
+  --shadow-sm: 0 2px 8px rgba(31, 41, 55, 0.05);
+  --shadow-md: 0 10px 28px rgba(15, 107, 79, 0.08), 0 2px 6px rgba(31, 41, 55, 0.05);
+  --shadow-lg: 0 20px 44px rgba(15, 107, 79, 0.12), 0 4px 12px rgba(31, 41, 55, 0.06);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-fast: 160ms var(--ease-out);
+  --transition-base: 240ms var(--ease-out);
+
+  /* Focus */
+  --focus-ring: 0 0 0 3px #fff9ec, 0 0 0 6px #0f6b4f;
+
+  /* Layout */
+  --max-width: 1100px;
+  --nav-height: 68px;
+  --mobile-tab-height: 70px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #0d1915;
+  --bg-surface: #14251f;
+  --bg-subtle: #1c332b;
+  --bg-elevated: #182c25;
+  --border-subtle: #28463b;
+  --border-strong: #396153;
+
+  --text-primary: #f5f2e9;
+  --text-secondary: #c2d1cb;
+  --text-muted: #93aba1;
+  --text-on-brand: #071e16;
+  --text-on-gold: #1a1508;
+
+  --brand-primary: #34c38f;
+  --brand-primary-hover: #47d4a0;
+  --brand-primary-soft: rgba(52, 195, 143, 0.16);
+  --brand-primary-ink: #8ef0c9;
+
+  --brand-gold: #f6c55a;
+  --brand-gold-soft: rgba(246, 197, 90, 0.16);
+  --brand-gold-ink: #fbd782;
+
+  --accent-hibiscus: #e86c7a;
+  --accent-hibiscus-soft: rgba(232, 108, 122, 0.18);
+  --accent-hibiscus-ink: #f7a4ae;
+
+  --status-success-bg: rgba(52, 195, 143, 0.16);
+  --status-success-border: #34c38f;
+  --status-success-ink: #9bf2cf;
+
+  --status-error-bg: rgba(232, 108, 122, 0.16);
+  --status-error-border: #e86c7a;
+  --status-error-ink: #fbb0b9;
+
+  --status-info-bg: rgba(142, 240, 201, 0.1);
+  --status-info-border: #3c7d65;
+  --status-info-ink: #c2e8d9;
+
+  --reg-standard-bg: rgba(52, 195, 143, 0.16);
+  --reg-standard-ink: #8ef0c9;
+  --reg-conv-bg: rgba(246, 197, 90, 0.18);
+  --reg-conv-ink: #fbd782;
+  --reg-culture-bg: rgba(232, 108, 122, 0.18);
+  --reg-culture-ink: #f7a4ae;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.48);
+  --focus-ring: 0 0 0 3px #0d1915, 0 0 0 6px #34c38f;
+}

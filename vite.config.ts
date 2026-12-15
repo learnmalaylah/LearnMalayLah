@@ -1,0 +1,52 @@
+/// <reference types="vitest/config" />
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: [
+        'assets/rimau-mascot.jpg',
+        'icons/apple-touch-icon.png',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
+      ],
+      manifest: {
+        name: 'LearnMalayLah — Real-Life Malaysian Malay',
+        short_name: 'LearnMalayLah',
+        description:
+          'Formal Malay when you need it. Natural Malaysian Malay when you live it. Interactive lessons in English ↔ Malaysian Malay with offline guest progress.',
+        theme_color: '#0F6B4F',
+        background_color: '#FFF9EC',
+        display: 'standalone',
+        start_url: '/',
+        lang: 'en',
+        icons: [
+          {
+            src: '/icons/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest}'],
+      },
+    }),
+  ],
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: true,
+  },
+});
