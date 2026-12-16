@@ -193,7 +193,7 @@ export default function FeedbackLabPage() {
           <div className="header-actions">
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm desktop-only-btn"
               onClick={() => setPhonePreviewMode(true)}
               title="Preview Lab in 390×844 phone viewport"
             >

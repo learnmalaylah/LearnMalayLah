@@ -76,3 +76,15 @@
 - **Decision**: Set `gemini` (`Kore` for `ms-MY`, `Aoede` for `en-US`) as the default provider in `scripts/audio/sync.mjs` and `scripts/audio/providers.mjs`. Support automatic free-tier model stepping across Gemini TTS models (`gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.1-flash-tts-preview`, `gemini-2.5-flash-preview-tts`), partial-progress lockfile persistence on rate-limit stops, `ffmpeg` 24 kHz 48 kbps mono MP3 transcoding, and auto-generation of `src/curriculum/audioManifest.ts` + lazy `src/curriculum/audioInlineBundle.ts` (for `blob:` preview fallback, excluded from Workbox precache).
 - **Consequences**: 100% of current curriculum audio (36/36 clips, 390.3 KB) is pre-generated, cached offline in the PWA, and plays identically across mobile, desktop, and cloud preview environments at AED 0; future lessons only require running `npm run audio:sync`.
 
+## ADR-012: Lightweight Gamification, 15-State Rimau Animations & Procedural Web Audio SFX
+- **Date**: 2026-12-16
+- **Status**: Accepted
+- **Context**: Before expanding the curriculum, LearnMalayLah needed Duolingo-caliber responsiveness, warmth, and emotional feedback (combos, mascot reactions, celebration screens, original sounds, haptics, and accessibility controls) while staying AED 0, mobile-first, lightweight on budget phones, and 100% original in Malaysian identity.
+- **Decision**:
+  1. Synthesize 13 original sound effects via native Web Audio API (`src/engine/soundEffects.ts`) with zero external files or licenses, automatically yielding to Kore/Aoede pronunciation playback (`isLessonSpeechActive()`).
+  2. Animate the existing WebP Rimau mascot across 15 typed states (`src/components/RimauMascot.tsx` + `RimauMascot.css`) using GPU-composited `transform`/`opacity` keyframes and capped DOM particle bursts (`CelebrationParticles.tsx`) — zero heavy animation runtimes or inconsistent regenerated mascot sprites, automatically paused on hidden tabs and reduced motion.
+  3. Keep in-lesson consecutive answer combos (`src/engine/combo.ts`) strictly separate from daily streaks with duplicate-submission protection and single-award `completionToken` idempotency.
+  4. Persist Sound, Volume, Vibration, Mascot Animation, Celebration, and Reduced Motion preferences in `UserProfile` (backwards-compatible `schemaVersion: 1`), and ship a lazy-loaded dev-only Animation & Feedback Lab at `/#/lab` excluded from production navigation and PWA precache.
+- **Consequences**: Responsive, playful Malaysian learning experience with minimal bundle overhead (~35 KB JS / ~15 KB CSS gzipped delta), full WCAG/reduced-motion accessibility, and zero ongoing asset or API cost.
+
+

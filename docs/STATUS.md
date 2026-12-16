@@ -34,8 +34,14 @@
   - Switched above-the-fold logo & mascot to `loading="eager"` + `fetchPriority="high"` + explicit 1:1 dimensions (zero CLS).
 - **Automated Audio Pipeline & Live Neural Voice Integration (`scripts/audio/`, `public/audio/`)**:
   - Built zero-dependency automated CLI (`npm run audio:audit`, `npm run audio:sample`, `npm run audio:sync`) that extracts all spoken phrases from `src/curriculum/courses/*.ts` and `LandingPage.tsx`, deduplicates by `audioId` & normalized text (47 refs → 36 unique clips, 713 chars), tracks SHA-256 content hashes in `scripts/audio/audio-lock.json`, prunes orphaned files, and auto-regenerates `src/curriculum/audioManifest.ts` + lazy `src/curriculum/audioInlineBundle.ts`.
-  - Generated 12 voice audition clips on free-tier Gemini TTS and built `/#/audition` (`VoiceAuditionPage.tsx`) for side-by-side comparison.
-  - Following founder voice approval (**`Kore`** for Malaysian Malay `ms-MY`, **`Aoede`** for English `en-US`), generated and `ffprobe`-verified all **36/36 unique curriculum MP3 clips** (`19 ms-MY` + `17 en-US`, `390.3 KB` total, `0` corrupt files) at **AED 0** on the free tier, wired across Landing, Lessons, Review, Reference, and Settings (`18/18` vocabulary clips + all sentence/exercise clips active) with Workbox `CacheFirst` offline caching and automatic lazy inline fallback for `blob:` cloud previews.
+  - Following founder voice approval (**`Kore`** for Malaysian Malay `ms-MY`, **`Aoede`** for English `en-US`), generated and `ffprobe`-verified all **36/36 unique curriculum MP3 clips** (`19 ms-MY` + `17 en-US`, `390.3 KB` total, `0` corrupt files) at **AED 0** on the free tier, wired across Landing, Lessons, Review, Reference, and Settings (`34/34` lesson & vocabulary clips + 2 landing demo clips = `36/36`), enforced by automated tests.
+- **Gamification, Rimau 15-State Animation & Satisfying Learning Experience Sprint (2026-12-16)**:
+  - **Expressive Answer Feedback (`LessonPage.tsx`)**: Green highlight transition, animated checkmark pop, floating `+XP` pill, authentic Malaysian praise (`Bagus!`, `Hebat!`, `Terbaik!`, `Pandai!`, `Syabas!`, `Jom teruskan!`) with beginner English context, and gentle non-punitive incorrect feedback (`Tak apa! Cuba lagi.`) with standard answer, explanation, and encouraging Rimau.
+  - **In-Lesson Consecutive Answer Combos (`src/engine/combo.ts`)**: Strictly separate from daily streaks, duplicate-submission-proof, configurable milestones (`3`, `5`, `10`, `15`, `20`), compact top-bar flame/tiger indicator, non-blocking milestone banners, and particle bursts.
+  - **15-State Rimau Character Animation System (`RimauMascot.tsx`, `RimauMascot.css`)**: GPU-accelerated (`transform`/`opacity`) states preserving Rimau's existing WebP artwork (`idle`, `blinking`, `waving`, `thinking`, `correct`, `incorrect`, `thumbs-up`, `jumping`, `cheering`, `combo`, `perfect`, `streak`, `achievement`, `welcome-back`, `loading`), paused automatically when hidden or under reduced motion.
+  - **Redesigned Lesson Celebration Summary (`LessonCelebrationSummary.tsx`)**: Distinct tiers for Standard, Perfect Lesson (100%), New Personal Best Combo, Unit Completed, Daily Goal Reached, and New Achievements, with animated Rimau victory pose, capped GPU confetti/stars, animated XP count-up + **Skip** button, real metrics, single-award idempotency guard, and expandable **Review Mistakes** with audio replay.
+  - **Original Procedural Web Audio SFX (`src/engine/soundEffects.ts`) & Haptics (`src/engine/haptics.ts`)**: 13 original synthesized Web Audio effects with educational speech priority (yields to Kore/Aoede pronunciation), plus feature-detected Vibration API service with native mobile bridge hook.
+  - **Settings Preferences & Dev-Only Animation Lab (`SettingsPage.tsx`, `/#/lab`)**: Persistent Sound Effects On/Off, Volume slider + Test Chime, Vibration toggle with honest browser support readout, Mascot Animations toggle, Celebration Effects toggle, and Reduced Motion (`System` / `On` / `Off`), plus lazy-loaded dev-only Animation & Feedback Lab at `/#/lab` (excluded from primary nav & PWA precache).
 
 ---
 
@@ -45,15 +51,14 @@
 | :--- | :--- |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
-| `npm run test` | Pass (6 test files, 20/20 Vitest tests passed — including automated audio pipeline extraction/dedup/caching/pruning tests) |
-| `npm run build` | Pass (48 precache entries, `890.27 KiB` total including all 36 static MP3 clips cached offline; lazy `audioInlineBundle` & `VoiceAuditionPage` excluded from precache) |
-| `npm run audio:sync` + `ffprobe` | Pass (36/36 unique MP3 clips cached & verified, `390.3 KB` total, `0` bad clips, `0` orphans) |
-| Remote Browser QA — Mobile `390×844` & `320×568`, Desktop `1280×800`, Phone View (`#/phone`), Voice Audition (`#/audition`), Live Static Lesson Audio | Pass — 0 horizontal overflow, crisp inline WebP Rimau logo & mascot, `18/18` Settings static audio coverage confirmed, Play/Slow/Stop verified on Landing, Lesson 1, Reference, and Voice Audition with 0 JS console errors |
+| `npm run test` | Pass (7 test files, 29/29 Vitest tests passed — including combo, duplicate protection, 13 SFX + speech priority, haptics, legacy state hydration, Settings persistence, reduced motion, and 100% Kore/Aoede audio coverage) |
+| `npm run build` | Pass (48 precache entries, `939.42 KiB` including all 36 static MP3s; lazy `FeedbackLabPage`, `VoiceAuditionPage`, and `audioInlineBundle` excluded from precache) |
+| Remote Browser QA — Mobile `390×844`, Desktop `1280×800`, Lesson 1 & 2, Settings, Light/Dark, `/#/lab` | Pass — all 15 Rimau states, 13 SFX, combo milestones, Perfect/Standard Celebration Summary + Review Mistakes, Settings Sound & Motion controls, and Lesson feedback verified with 0 console errors |
 
 ---
 
 ## 3. Next Steps
 
-1. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-2. **Milestone 4 Curriculum Expansion**: Expand Unit 1 & Unit 2 lessons — and run `npm run audio:sync` after adding lessons so only new/changed clips are synthesized automatically using approved **`Kore` (`ms-MY`)** and **`Aoede` (`en-US`)** voices.
-3. **Optional Future Scaling**: When expanding beyond free-tier daily caps in one batch, either run `npm run audio:sync` incrementally across free-tier windows (AED 0), claim existing **Google AI Pro \$10/month** developer credits, or optionally add Azure AI Speech Free F0 (`ms-MY-YasminNeural`).
+1. **Founder Review of Mobile Experience & Animation Lab**: Test the interactive Mobile Preview (`/#/phone`) and Animation & Feedback Lab (`/#/lab`) and confirm pacing, sounds, and animations feel great.
+2. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
+3. **Milestone 4 Curriculum Expansion**: Expand Unit 1 & Unit 2 lessons — and run `npm run audio:sync` after adding lessons so only new/changed clips are synthesized automatically using approved **`Kore` (`ms-MY`)** and **`Aoede` (`en-US`)** voices.

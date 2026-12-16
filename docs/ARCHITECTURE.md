@@ -20,7 +20,8 @@
 | Icons | `lucide-react` | Tree-shakable, accessible SVG icons |
 | Local Storage | Native IndexedDB (`src/storage/db.ts`) | Zero external DB overhead, structured stores, JSON export/import & reset |
 | PWA / Offline | `vite-plugin-pwa` (Workbox) | Installable web app manifest + precached offline app shell & static curriculum |
-| Audio Preview | Browser `speechSynthesis` (`ms-MY` / `en-US`) | AED 0 temporary accessibility preview; explicitly labeled provisional; graceful text fallback |
+| Audio Engine | Static Kore (`ms-MY`) & Aoede (`en-US`) MP3s + ranked browser fallback + procedural Web Audio SFX | Pre-generated 24 kHz 48 kbps mono MP3s cached offline via Workbox (`CacheFirst`), lazy inline fallback for `blob:` previews, and zero-dependency synthesized SFX that yield to spoken pronunciation |
+| Haptics | Centralized `src/engine/haptics.ts` (`navigator.vibrate` + native bridge hook) | Feature-detected tactile feedback with graceful no-op on unsupported browsers/iOS Safari and drop-in future native mobile provider support |
 | Testing | Vitest + React Testing Library + jsdom | Fast unit & UI flow tests |
 | Hosting (Target) | Cloudflare Pages (or Netlify Free) | Commercial-friendly free static hosting (avoid Vercel Hobby for commercial use) |
 
@@ -32,15 +33,18 @@ Versioned Curriculum Modules (src/curriculum/courses/*.ts)
                 ▼
       Pure Learning & SRS Engine (src/engine/*)
       - Answer normalization & accepted variants
+      - Duplicate-safe in-lesson combo state & milestones
       - Mastery scoring & SM-2-inspired intervals
       - Streak & achievement evaluators
+      - Procedural Web Audio SFX & Haptics services
                 │
                 ▼
      React / TypeScript PWA UI (src/pages/*, src/components/*)
+     - 15-state GPU-accelerated RimauMascot & CelebrationParticles
                 │
                 ▼
    Local-First Persistence (src/storage/db.ts -> IndexedDB)
-   - Guest profile, preferences, lesson progress, review queue
+   - Guest profile, sound/motion preferences, lesson progress, best combo, review queue
    - JSON export/import backup & full reset
                 │
                 ▼  (Milestone 5 — Future Optional Sync)
@@ -52,21 +56,23 @@ Versioned Curriculum Modules (src/curriculum/courses/*.ts)
 
 ## 4. IndexedDB Schema (`learnmalaylah-db`, Version 1)
 
-Object store `app_state` (key-value store with versioned schema envelope `schemaVersion: 1`):
+Object store `app_state` (key-value store with backwards-compatible schema envelope `schemaVersion: 1`; all newly added fields hydrate safely with defaults in `validateGuestState()` so existing guest progress is never lost):
 
-- `profile`: Learner onboarding goal, experience level, active course direction (`en-to-ms` | `ms-to-en`), daily goal minutes (`5 | 10 | 15`), theme (`system | light | dark`), audio preview enabled/speed, onboarding completion flag.
+- `profile`: Learner onboarding goal, experience level, active course direction (`en-to-ms` | `ms-to-en`), daily goal minutes (`5 | 10 | 15`), theme (`system | light | dark`), lesson audio enabled/speed, `streakEnabled`, `sfxEnabled`, `sfxVolume` (`0..1`), `hapticsEnabled`, `mascotAnimationsEnabled`, `celebrationsEnabled`, `reducedMotion` (`system | on | off`), onboarding completion flag.
 - `progress`:
   - `xp`: Total XP earned
-  - `streak`: `{ current, longest, lastActiveDate }` (ISO date `YYYY-MM-DD`, local timezone)
+  - `streak`: `{ current, longest, lastActiveDate }` (ISO date `YYYY-MM-DD`, local timezone — strictly independent of in-lesson answer combos)
   - `dailyMinutes`: `{ [YYYY-MM-DD]: number }`
   - `lessons`: `{ [lessonId]: { lessonId, courseId, status, bestScore, lastScore, attempts, completedAt, masteredAt } }`
   - `reviewItems`: `{ [vocabId]: { itemId, courseId, lessonId, ease, intervalDays, repetitions, dueAt, lastResult, lastReviewedAt } }`
   - `achievements`: `string[]` (unlocked achievement IDs)
+  - `totalReviewsCompleted`: Total spaced-repetition reviews completed
+  - `bestAnswerCombo`: Highest consecutive graded answer combo achieved in a lesson
 
 ### Backup, Export & Migration Policy
 
 - Learners can export their complete guest state as a portable JSON file (`learnmalaylah-backup-YYYY-MM-DD.json`) and restore it on another device from **Settings**.
-- Any future schema update increments `schemaVersion` and runs a pure, unit-tested migration function on load before returning state.
+- Non-breaking additive fields hydrate automatically via `validateGuestState()` defaults; any breaking future schema update will increment `schemaVersion` and run a pure, unit-tested migration function on load before returning state.
 - Future Milestone 5 database migrations (Supabase SQL) will live in `supabase/migrations/` with explicit Row-Level Security (RLS) policies and export/delete user workflows.
 
 ## 5. Security & Privacy Baseline (Deliverable 29)
