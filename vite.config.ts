@@ -39,6 +39,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest,mp3,wav,opus,ogg}'],
+        globIgnores: ['audio/samples/**', '**/VoiceAuditionPage-*.js'],
         runtimeCaching: [
           {
             urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,

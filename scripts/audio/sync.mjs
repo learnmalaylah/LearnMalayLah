@@ -152,6 +152,8 @@ export async function syncCurriculumAudio({
     missingClips: [],
   };
 
+  let interruptedError = null;
+
   // Pass 1: Synthesize or reuse primary (non-alias) clips
   for (const item of inventory.items) {
     if (item.aliasOf) continue;
@@ -189,35 +191,40 @@ export async function syncCurriculumAudio({
       });
       continue;
     } else {
-      const { buffer, ext } = await synthesizer({
-        provider,
-        text: item.text,
-        lang: item.lang,
-        voiceId: voiceCfg.id,
-        slow: false,
-      });
-
-      relFile = path.posix.join('audio', item.lang, `${item.audioId}.${ext}`);
-      const targetAbs = path.join(rootDir, 'public', relFile);
-      fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
-      fs.writeFileSync(targetAbs, buffer);
-      report.synthesized += 1;
-
-      if (includeSlow) {
-        if (delayMs > 0) await sleep(delayMs);
-        const slowOut = await synthesizer({
+      try {
+        const { buffer, ext } = await synthesizer({
           provider,
           text: item.text,
           lang: item.lang,
           voiceId: voiceCfg.id,
-          slow: true,
+          slow: false,
         });
-        slowRelFile = path.posix.join('audio', item.lang, `${item.audioId}.slow.${slowOut.ext}`);
-        const slowAbs = path.join(rootDir, 'public', slowRelFile);
-        fs.writeFileSync(slowAbs, slowOut.buffer);
-      }
 
-      if (delayMs > 0) await sleep(delayMs);
+        relFile = path.posix.join('audio', item.lang, `${item.audioId}.${ext}`);
+        const targetAbs = path.join(rootDir, 'public', relFile);
+        fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
+        fs.writeFileSync(targetAbs, buffer);
+        report.synthesized += 1;
+
+        if (includeSlow) {
+          if (delayMs > 0) await sleep(delayMs);
+          const slowOut = await synthesizer({
+            provider,
+            text: item.text,
+            lang: item.lang,
+            voiceId: voiceCfg.id,
+            slow: true,
+          });
+          slowRelFile = path.posix.join('audio', item.lang, `${item.audioId}.slow.${slowOut.ext}`);
+          const slowAbs = path.join(rootDir, 'public', slowRelFile);
+          fs.writeFileSync(slowAbs, slowOut.buffer);
+        }
+
+        if (delayMs > 0) await sleep(delayMs);
+      } catch (err) {
+        interruptedError = err;
+        break;
+      }
     }
 
     if (relFile) {
@@ -266,14 +273,26 @@ export async function syncCurriculumAudio({
   const orphanFiles = existingDiskFiles.filter((file) => !expectedFiles.has(path.resolve(file)));
 
   if (!dryRun) {
-    if (prune) {
+    // Only prune orphans when the full pass completed cleanly
+    if (prune && !interruptedError) {
       for (const orphan of orphanFiles) {
         fs.unlinkSync(orphan);
         report.prunedOrphans += 1;
       }
     }
+    // Persist progress (including partial free-tier runs) so rerunning resumes cleanly
+    if (interruptedError) {
+      for (const [id, entry] of Object.entries(lock.clips || {})) {
+        if (!nextLock.clips[id]) {
+          nextLock.clips[id] = entry;
+        }
+      }
+    }
     writeLockfile(nextLock, lockPath);
     fs.writeFileSync(manifestPath, generateManifestSource(manifestEntries), 'utf8');
+    if (interruptedError) {
+      throw interruptedError;
+    }
   } else {
     report.prunedOrphans = orphanFiles.length;
   }

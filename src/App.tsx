@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppLayout } from './components/AppLayout';
@@ -11,12 +12,28 @@ import { ReferencePage } from './pages/ReferencePage';
 import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 
+const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/phone" element={<DashboardPage />} />
       <Route path="/mobile" element={<DashboardPage />} />
+      <Route
+        path="/audition"
+        element={
+          <Suspense
+            fallback={
+              <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
+                Loading voice audition samples...
+              </div>
+            }
+          >
+            <VoiceAuditionPage />
+          </Suspense>
+        }
+      />
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
       <Route element={<AppLayout />}>

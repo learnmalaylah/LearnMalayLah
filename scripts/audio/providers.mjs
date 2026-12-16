@@ -112,16 +112,36 @@ async function synthesizeWithAzure({ text, lang, voiceId, slow = false }) {
   return { buffer: Buffer.from(arrayBuf), ext: 'mp3' };
 }
 
+function wrapPcm16AsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
+  const byteRate = (sampleRate * channels * bitsPerSample) / 8;
+  const blockAlign = (channels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
+}
+
 /**
- * Official Google Gemini API Text-to-Speech (gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts).
- * Uses structured speechMetadata.style so style prompts are never spoken aloud.
+ * Official Google Gemini API Text-to-Speech (gemini-3.8-flash-tts / gemini-2.5-flash-preview-tts).
+ * Accepts any valid Gemini API key format (including AQ.* and AIza*) via x-goog-api-key.
  */
 async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY_RAW || process.env.GEMINI_API_KEY || '').trim();
   const model = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
   if (!apiKey) {
     throw new Error(
-      'Missing GEMINI_API_KEY environment variable. Create a free API key in Google AI Studio and set GEMINI_API_KEY.',
+      'Missing GEMINI_API_KEY (or GEMINI_API_KEY_RAW) environment variable. Create a free API key in Google AI Studio.',
     );
   }
 
@@ -135,16 +155,14 @@ async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
         : 'Speak clearly, warmly, and naturally in conversational English.';
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const isGemini38 = model.includes('3.8');
   const payload = {
     contents: [
       {
         role: 'user',
-        parts: [
-          {
-            text,
-            speechMetadata: { style },
-          },
-        ],
+        parts: isGemini38
+          ? [{ text, speechMetadata: { style } }]
+          : [{ text: `${style}\n\n${text}` }],
       },
     ],
     generationConfig: {
@@ -184,7 +202,9 @@ async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
   if (mime.includes('mpeg') || mime.includes('mp3')) {
     return { buffer: rawBuf, ext: 'mp3' };
   }
-  return transcodeWavToMp3IfAvailable(rawBuf);
+  const hasRiffHeader = rawBuf.length >= 4 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
+  const wavBuf = hasRiffHeader ? rawBuf : wrapPcm16AsWav(rawBuf, 24000, 1, 16);
+  return transcodeWavToMp3IfAvailable(wavBuf);
 }
 
 /**
