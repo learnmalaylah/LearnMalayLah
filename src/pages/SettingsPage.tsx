@@ -205,7 +205,8 @@ export function SettingsPage() {
             <div>
               <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>Lesson Audio Playback</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                Plays prerecorded clips when available, with automatic browser voice fallback.
+                Plays approved Kore (Malay) &amp; Aoede (English) recordings. Unsynced clips show
+                transcripts instead of robotic fallback voices.
               </div>
             </div>
             <input

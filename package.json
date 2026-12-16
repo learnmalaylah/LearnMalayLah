@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "audio:audit": "node scripts/audio/sync.mjs --dry-run",
     "audio:sync": "node scripts/audio/sync.mjs",
-    "audio:sample": "node scripts/audio/sync.mjs --sample"
+    "audio:sample": "node scripts/audio/sync.mjs --sample",
+    "curriculum:validate": "node scripts/curriculum/validate.mjs",
+    "curriculum:docs": "node scripts/curriculum/validate.mjs --write-docs"
   },
   "dependencies": {
     "lucide-react": "^1.92.0",

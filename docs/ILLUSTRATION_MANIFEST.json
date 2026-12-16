@@ -1,0 +1,593 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-16",
+  "styleGuide": "Original Malaysian storybook flat-vector gouache style matching Rimau tiger mascot (soft cream backdrop, jungle green #0F6B4F & warm gold #C77D1A accents, centered single icon, zero text, WebP 512x512 target <= 35 KB).",
+  "colabCoordinationNote": "Prepared for the second Antigravity agent / Google Colab NVIDIA GPU pipeline (do not modify feature/ai-speech-experiments from main). Save generated WebP files to public/<targetAssetPath> and flip status to \"ai-generated\" in src/curriculum/illustrations.ts.",
+  "totalAssets": 39,
+  "usedInCurriculumCount": 37,
+  "assets": [
+    {
+      "id": "nasi-lemak",
+      "category": "food-drinks",
+      "title": "Nasi Lemak",
+      "altText": "A plate of Malaysian nasi lemak wrapped on a banana leaf with rice, sambal, egg, and cucumber",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/nasi-lemak.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l7",
+        "en-ms-u3-l13",
+        "en-ms-u3-l15",
+        "ms-en-u2-l7",
+        "ms-en-u3-l13"
+      ],
+      "colabPrompt": "Malaysian nasi lemak served on a green banana leaf with fragrant rice, red sambal, sliced egg, peanuts, and cucumber, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "roti-canai",
+      "category": "food-drinks",
+      "title": "Roti Canai",
+      "altText": "Golden flaky Malaysian roti canai served beside a small bowl of dhal curry",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/roti-canai.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l7",
+        "en-ms-u3-l15",
+        "ms-en-u2-l7"
+      ],
+      "colabPrompt": "Golden flaky Malaysian roti canai flatbread on a plate with a small stainless bowl of warm dhal curry, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "teh-tarik",
+      "category": "food-drinks",
+      "title": "Teh Tarik",
+      "altText": "A frothy glass of Malaysian pulled milk tea (teh tarik)",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/teh-tarik.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l7",
+        "en-ms-u2-l8",
+        "en-ms-u3-l15",
+        "ms-en-u2-l7",
+        "ms-en-u2-l8",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Frothy warm Malaysian teh tarik milk tea in a classic kopitiam glass with creamy foam bubbles on top, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "kopi-o",
+      "category": "food-drinks",
+      "title": "Kopi O",
+      "altText": "A traditional ceramic cup and saucer of hot Malaysian black coffee (kopi O)",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/kopi-o.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l4",
+        "en-ms-u2-l7",
+        "en-ms-u2-l8",
+        "ms-en-u2-l7",
+        "ms-en-u3-l14"
+      ],
+      "colabPrompt": "Traditional Malaysian kopitiam ceramic cup and saucer with steaming dark kopi O black coffee, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "water-glass",
+      "category": "food-drinks",
+      "title": "Drinking Water",
+      "altText": "A clear refreshing glass of cool drinking water with a water droplet",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/water-glass.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "en-ms-u2-l7",
+        "ms-en-u1-l3",
+        "ms-en-u2-l7"
+      ],
+      "colabPrompt": "Clear refreshing glass of cool drinking water with gentle shine highlights, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "chicken-dish",
+      "category": "food-drinks",
+      "title": "Fried Chicken (Ayam)",
+      "altText": "A warm plate with spiced Malaysian fried chicken",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/chicken-dish.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l7",
+        "ms-en-u2-l7",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Crispy golden Malaysian spiced fried chicken drumstick on a simple plate, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "fruit-mango",
+      "category": "food-drinks",
+      "title": "Tropical Fruit (Buah)",
+      "altText": "Fresh ripe golden mango and sliced tropical fruit",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/fruit-mango.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l7",
+        "ms-en-u2-l7"
+      ],
+      "colabPrompt": "Fresh ripe golden tropical mango with a small green leaf, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "mamak-stall",
+      "category": "food-drinks",
+      "title": "Mamak Restaurant",
+      "altText": "A welcoming Malaysian mamak eatery awning with warm lights and table",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/food-drinks/mamak-stall.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l8",
+        "ms-en-u1-l5",
+        "ms-en-u2-l8"
+      ],
+      "colabPrompt": "Cozy welcoming Malaysian neighbourhood mamak restaurant storefront with green awning and warm evening lantern, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "malayan-cat",
+      "category": "animals",
+      "title": "Cat (Kucing)",
+      "altText": "A friendly orange tabby neighbourhood cat sitting happily",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/animals/malayan-cat.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "ms-en-u1-l3"
+      ],
+      "colabPrompt": "Friendly cute Malaysian neighbourhood ginger tabby cat sitting politely with bright eyes, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "fish-ikan",
+      "category": "animals",
+      "title": "Fish (Ikan)",
+      "altText": "A bright teal tropical fish swimming gently",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/animals/fish-ikan.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "ms-en-u2-l7"
+      ],
+      "colabPrompt": "Friendly stylized bright teal and gold fish swimming gently, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "bird-burung",
+      "category": "animals",
+      "title": "Bird (Burung)",
+      "altText": "A cheerful tropical songbird perched on a green twig",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/animals/bird-burung.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [],
+      "colabPrompt": "Cheerful small Malaysian tropical songbird perched on a leafy green branch, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "house-rumah",
+      "category": "household",
+      "title": "House (Rumah)",
+      "altText": "A cozy Malaysian home with a pitched terracotta roof and warm doorway",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/household/house-rumah.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "en-ms-u3-l11",
+        "en-ms-u3-l12",
+        "ms-en-u1-l3",
+        "ms-en-u3-l11"
+      ],
+      "colabPrompt": "Cozy Malaysian home with pitched warm terracotta roof, green garden bush, and welcoming doorway, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "key-kunci",
+      "category": "household",
+      "title": "Key (Kunci)",
+      "altText": "A gleaming brass house key on a simple green keychain",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/household/key-kunci.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "en-ms-u2-l6",
+        "en-ms-u2-l9",
+        "ms-en-u1-l3"
+      ],
+      "colabPrompt": "Simple gleaming golden brass house key with a small green tag, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "phone-telefon",
+      "category": "household",
+      "title": "Phone (Telefon)",
+      "altText": "A modern smartphone displaying a friendly chat bubble",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/household/phone-telefon.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "ms-en-u1-l3"
+      ],
+      "colabPrompt": "Modern rounded smartphone displaying a friendly green chat bubble, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "book-buku",
+      "category": "household",
+      "title": "Book (Buku)",
+      "altText": "An open study notebook and hardcover green book",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/household/book-buku.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "en-ms-u2-l9",
+        "ms-en-u1-l3"
+      ],
+      "colabPrompt": "Neat green hardcover study book with golden bookmark ribbon, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "clock-jam",
+      "category": "household",
+      "title": "Clock (Jam)",
+      "altText": "A clean round analog wall clock showing morning time",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/household/clock-jam.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l6",
+        "en-ms-u3-l13",
+        "en-ms-u3-l14",
+        "ms-en-u3-l13",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Clean round cream and green wall clock showing 8:00 morning time, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "car-kereta",
+      "category": "transportation",
+      "title": "Car (Kereta)",
+      "altText": "A compact friendly jungle-green sedan car",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/transportation/car-kereta.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l11",
+        "en-ms-u3-l15",
+        "ms-en-u3-l11"
+      ],
+      "colabPrompt": "Compact friendly jungle-green Malaysian hatchback car in side view, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "bus-bas",
+      "category": "transportation",
+      "title": "Bus (Bas)",
+      "altText": "A bright city passenger bus",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/transportation/bus-bas.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l11",
+        "en-ms-u3-l12",
+        "ms-en-u3-l11"
+      ],
+      "colabPrompt": "Clean modern Malaysian city rapid bus with warm gold stripe, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "train-lrt",
+      "category": "transportation",
+      "title": "LRT / MRT Train",
+      "altText": "A sleek elevated urban LRT train on a track",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/transportation/train-lrt.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l10",
+        "en-ms-u3-l11",
+        "ms-en-u2-l10",
+        "ms-en-u3-l11"
+      ],
+      "colabPrompt": "Modern sleek Kuala Lumpur elevated LRT metro train gliding cleanly, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "airplane-kapal",
+      "category": "transportation",
+      "title": "Airplane (Kapal Terbang)",
+      "altText": "A passenger airplane taking off into a sunny sky",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/transportation/airplane-kapal.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l11",
+        "ms-en-u3-l11",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Friendly passenger airplane angled upward in a clear sky with soft cloud, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "ticket-tiket",
+      "category": "transportation",
+      "title": "Ticket (Tiket)",
+      "altText": "A golden transit ticket stub with star perforation",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/transportation/ticket-tiket.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l6",
+        "en-ms-u3-l11",
+        "ms-en-u3-l11"
+      ],
+      "colabPrompt": "Clean golden transit ticket stub with green icon accent, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "compass-map",
+      "category": "transportation",
+      "title": "Directions & Map",
+      "altText": "A folded street map with a bright green location pin and directional arrow",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/transportation/compass-map.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l10",
+        "en-ms-u3-l11",
+        "ms-en-u2-l10",
+        "ms-en-u3-l11"
+      ],
+      "colabPrompt": "Folded illustrated Malaysian city map with a bright green location pin, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "shirt-baju",
+      "category": "clothing",
+      "title": "Shirt (Baju)",
+      "altText": "A neat collared shirt with a subtle green batik motif",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/clothing/shirt-baju.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l9",
+        "ms-en-u2-l9"
+      ],
+      "colabPrompt": "Neat casual Malaysian shirt in jungle green with subtle golden batik border, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "shoes-kasut",
+      "category": "clothing",
+      "title": "Shoes (Kasut)",
+      "altText": "A clean pair of comfortable everyday walking sneakers",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/clothing/shoes-kasut.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l9",
+        "ms-en-u2-l9",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Clean comfortable pair of everyday sneakers in cream and terracotta, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "bag-beg",
+      "category": "clothing",
+      "title": "Bag (Beg)",
+      "altText": "A tidy everyday tote bag with warm leather handles",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/clothing/bag-beg.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l9",
+        "ms-en-u2-l9"
+      ],
+      "colabPrompt": "Friendly everyday woven tote bag with warm handles, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "family-keluarga",
+      "category": "family",
+      "title": "Family (Keluarga)",
+      "altText": "A warm Malaysian family of four smiling together",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/family/family-keluarga.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l12",
+        "ms-en-u3-l12"
+      ],
+      "colabPrompt": "Warm smiling Malaysian family of parents and two children standing together, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "mother-ibu",
+      "category": "family",
+      "title": "Mother (Ibu / Mak)",
+      "altText": "A smiling Malaysian mother wearing a soft green headscarf",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/family/mother-ibu.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l12",
+        "ms-en-u3-l12"
+      ],
+      "colabPrompt": "Friendly smiling Malaysian mother portrait wearing a soft pastel green headscarf, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "father-ayah",
+      "category": "family",
+      "title": "Father (Bapa / Ayah)",
+      "altText": "A smiling Malaysian father in a neat collared batik shirt",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/family/father-ayah.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "ms-en-u3-l12"
+      ],
+      "colabPrompt": "Friendly smiling Malaysian father portrait in a warm collared shirt, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "friends-kawan",
+      "category": "family",
+      "title": "Friends (Kawan)",
+      "altText": "Two cheerful friends waving hello together",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/family/friends-kawan.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l12",
+        "en-ms-u3-l14",
+        "ms-en-u3-l12"
+      ],
+      "colabPrompt": "Two cheerful young Malaysian friends waving warmly together, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "greeting-wave",
+      "category": "family",
+      "title": "Warm Greeting",
+      "altText": "A friendly waving hand with sparkles",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/family/greeting-wave.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l14",
+        "en-ms-u3-l15",
+        "ms-en-u3-l14",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Friendly waving hand surrounded by small golden welcome sparkles, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "ringgit-note",
+      "category": "numbers-money",
+      "title": "Malaysian Ringgit (RM)",
+      "altText": "Crisp Malaysian Ringgit banknotes labeled RM",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/numbers-money/ringgit-note.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l6",
+        "en-ms-u2-l8",
+        "en-ms-u2-l9",
+        "ms-en-u1-l5",
+        "ms-en-u2-l6",
+        "ms-en-u2-l8"
+      ],
+      "colabPrompt": "Clean stylized Malaysian Ringgit banknotes with hibiscus flower motif, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "price-tag",
+      "category": "numbers-money",
+      "title": "Price Tag (Harga)",
+      "altText": "A golden shop price tag marked RM",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/numbers-money/price-tag.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l6",
+        "ms-en-u2-l6"
+      ],
+      "colabPrompt": "Warm golden shop price tag on a green string showing RM symbol, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "numbers-123",
+      "category": "numbers-money",
+      "title": "Numbers (Nombor)",
+      "altText": "Colorful counting blocks showing 1, 2, and 3",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/numbers-money/numbers-123.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l5",
+        "ms-en-u1-l5"
+      ],
+      "colabPrompt": "Three rounded wooden counting blocks showing 1, 2, 3 in green and gold, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "sun-morning",
+      "category": "activities",
+      "title": "Morning Sun (Pagi)",
+      "altText": "A bright golden sun rising over soft green hills",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/activities/sun-morning.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l13",
+        "ms-en-u3-l13",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Bright cheerful golden morning sun rising over gentle green Malaysian hills, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "moon-night",
+      "category": "activities",
+      "title": "Evening Moon (Malam)",
+      "altText": "A calm crescent moon and twinkling stars in a deep teal sky",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/activities/moon-night.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [],
+      "colabPrompt": "Peaceful golden crescent moon and twinkling stars against a deep indigo-green night circle, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "shopping-bag",
+      "category": "activities",
+      "title": "Shopping (Membeli-belah)",
+      "altText": "A cheerful paper shopping bag from a local market",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/activities/shopping-bag.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u2-l9",
+        "ms-en-u2-l9"
+      ],
+      "colabPrompt": "Cheerful Malaysian market shopping bag with fresh groceries peeking out, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "speech-bubble",
+      "category": "activities",
+      "title": "Conversation (Perbualan)",
+      "altText": "Two friendly overlapping speech bubbles in green and gold",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/activities/speech-bubble.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u3-l14",
+        "en-ms-u3-l15",
+        "ms-en-u1-l4",
+        "ms-en-u3-l14",
+        "ms-en-u3-l15"
+      ],
+      "colabPrompt": "Two overlapping rounded speech bubbles in jungle green and warm gold, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "question-mark",
+      "category": "activities",
+      "title": "Question (Soalan)",
+      "altText": "A friendly golden question bubble",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/activities/question-mark.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l4",
+        "ms-en-u1-l4",
+        "ms-en-u3-l14"
+      ],
+      "colabPrompt": "Friendly rounded golden question mark badge with green accent sparkle, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    },
+    {
+      "id": "restroom-sign",
+      "category": "activities",
+      "title": "Restroom (Tandas)",
+      "altText": "A clear universal restroom direction sign",
+      "status": "vector-original",
+      "targetAssetPath": "/illustrations/activities/restroom-sign.webp",
+      "license": "original-learnmalaylah",
+      "usedInLessons": [
+        "en-ms-u1-l3",
+        "ms-en-u1-l4"
+      ],
+      "colabPrompt": "Clean friendly teal restroom wayfinding sign icon, warm friendly Malaysian storybook illustration style matching Rimau tiger mascot, clean flat-vector gouache texture, soft cream background, jungle green and warm gold accents, centered single icon, no text, high clarity for mobile language cards"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ const LANDING_FILE = path.join(ROOT_DIR, 'src', 'pages', 'LandingPage.tsx');
  * Evaluates a pure data TypeScript module (such as src/curriculum/courses/*.ts)
  * using the installed TypeScript compiler so the pipeline needs zero extra runtimes.
  */
-function loadTsDataModule(filePath, cache = new Map()) {
+export function loadTsDataModule(filePath, cache = new Map()) {
   const absPath = path.resolve(filePath);
   if (cache.has(absPath)) return cache.get(absPath);
 

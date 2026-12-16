@@ -314,6 +314,29 @@ export async function syncCurriculumAudio({
         if (!nextLock.clips[id]) {
           nextLock.clips[id] = entry;
         }
+        if (!manifestEntries[id] && entry?.relFile) {
+          const absExisting = path.join(rootDir, 'public', entry.relFile);
+          if (fs.existsSync(absExisting)) {
+            manifestEntries[id] = {
+              audioId: id,
+              lang: entry.lang,
+              src: `./${entry.relFile}`,
+              ...(entry.slowRelFile ? { slowSrc: `./${entry.slowRelFile}` } : {}),
+              speaker: entry.speaker || entry.voice,
+              origin: 'neural-pregenerated',
+            };
+          }
+        }
+      }
+      for (const item of inventory.items) {
+        if (!item.aliasOf || manifestEntries[item.audioId]) continue;
+        const primary = manifestEntries[item.aliasOf];
+        if (primary) {
+          manifestEntries[item.audioId] = {
+            ...primary,
+            audioId: item.audioId,
+          };
+        }
       }
     }
     writeLockfile(nextLock, lockPath);

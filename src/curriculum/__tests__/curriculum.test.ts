@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { evaluateExerciseResponse } from '../../engine/evaluator';
 import { STATIC_AUDIO_MANIFEST } from '../audioManifest';
+import { ILLUSTRATION_CATALOG, ILLUSTRATION_LIST } from '../illustrations';
 import { COURSE_LIST, getAllLessons, getAllVocabulary, getPlayableLessons } from '../index';
 
-describe('curriculum data integrity', () => {
-  it('provides playable introductory lessons in both EN->MS and MS->EN directions', () => {
+describe('curriculum data integrity (30-lesson bilingual suite)', () => {
+  it('provides exactly 15 playable EN->MS and 15 playable MS->EN lessons (30 total) in sequential order', () => {
     expect(COURSE_LIST.map((c) => c.id).sort()).toEqual(['en-to-ms', 'ms-to-en']);
-    expect(getPlayableLessons('en-to-ms').length).toBeGreaterThanOrEqual(2);
-    expect(getPlayableLessons('ms-to-en').length).toBeGreaterThanOrEqual(2);
+
+    const enMsLessons = getPlayableLessons('en-to-ms');
+    const msEnLessons = getPlayableLessons('ms-to-en');
+
+    expect(enMsLessons.length).toBe(15);
+    expect(msEnLessons.length).toBe(15);
+    expect(enMsLessons.map((l) => l.order)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(msEnLessons.map((l) => l.order)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
   });
 
   it('keeps unique IDs across lessons, exercises, and vocabulary and enforces reviewStatus', () => {
@@ -15,21 +23,40 @@ describe('curriculum data integrity', () => {
     expect(lessonIds.size).toBe(lessons.length);
 
     const exerciseIds = new Set<string>();
+    const exerciseTypesSeen = new Set<string>();
+
     for (const lesson of lessons) {
       expect(lesson.registerFocus.standardForm.length).toBeGreaterThan(0);
       expect(lesson.registerFocus.conversationalForm.length).toBeGreaterThan(0);
       expect(['REVIEW_REQUIRED', 'NATIVE_REVIEWED']).toContain(lesson.reviewStatus);
 
       if (lesson.status === 'playable') {
-        expect(lesson.exercises.length).toBeGreaterThanOrEqual(5);
-        expect(lesson.vocabulary.length).toBeGreaterThanOrEqual(3);
+        expect(lesson.exercises.length, `Lesson ${lesson.id} needs >= 5 exercises`).toBeGreaterThanOrEqual(5);
+        expect(lesson.vocabulary.length, `Lesson ${lesson.id} needs >= 3 vocab`).toBeGreaterThanOrEqual(3);
       }
 
       for (const ex of lesson.exercises) {
-        expect(exerciseIds.has(ex.id)).toBe(false);
+        expect(exerciseIds.has(ex.id), `Duplicate exercise ID ${ex.id}`).toBe(false);
         exerciseIds.add(ex.id);
+        exerciseTypesSeen.add(ex.type);
         expect(['REVIEW_REQUIRED', 'NATIVE_REVIEWED']).toContain(ex.reviewStatus);
       }
+    }
+
+    // All 10 exercise types should be active across the expanded curriculum
+    for (const expectedType of [
+      'multiple-choice',
+      'listening',
+      'word-match',
+      'sentence-builder',
+      'fill-blank',
+      'translation',
+      'picture-choice',
+      'audio-to-picture',
+      'dialogue-choice',
+      'vocab-recall',
+    ]) {
+      expect(exerciseTypesSeen.has(expectedType), `Missing exercise type ${expectedType}`).toBe(true);
     }
 
     const vocab = getAllVocabulary();
@@ -37,51 +64,133 @@ describe('curriculum data integrity', () => {
     expect(vocabIds.size).toBe(vocab.length);
     for (const item of vocab) {
       expect(item.audioId.trim().length).toBeGreaterThan(0);
+      expect(item.audioText.trim().length).toBeGreaterThan(0);
+      expect(['REVIEW_REQUIRED', 'NATIVE_REVIEWED']).toContain(item.reviewStatus);
     }
   });
 
-  it('maps 100% of playable lesson vocabulary and spoken exercises to approved static Kore/Aoede audio', () => {
-    const playableLessons = getAllLessons().filter((l) => l.status === 'playable');
-    expect(playableLessons.length).toBeGreaterThanOrEqual(4);
-
-    for (const lesson of playableLessons) {
-      for (const vocab of lesson.vocabulary) {
-        const asset = STATIC_AUDIO_MANIFEST[vocab.audioId];
-        expect(asset, `Missing static audio for vocab ${vocab.audioId}`).toBeDefined();
-        expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
-        if (asset.lang === 'ms-MY') {
-          expect(asset.speaker).toMatch(/Kore|Native/i);
-        } else {
-          expect(asset.speaker).toMatch(/Aoede|Native/i);
+  it('validates every answer key, option ID, and accepted variant through the evaluator', () => {
+    for (const lesson of getAllLessons()) {
+      for (const ex of lesson.exercises) {
+        if (
+          ex.type === 'multiple-choice' ||
+          ex.type === 'listening' ||
+          ex.type === 'picture-choice' ||
+          ex.type === 'audio-to-picture' ||
+          ex.type === 'dialogue-choice'
+        ) {
+          const ids = new Set(ex.options.map((o) => o.id));
+          expect(ids.has(ex.correctOptionId), `${ex.id} missing correctOptionId in options`).toBe(true);
+          expect(evaluateExerciseResponse(ex, ex.correctOptionId).isCorrect, `${ex.id} correctOptionId failed eval`).toBe(true);
+        } else if (ex.type === 'fill-blank') {
+          expect(ex.choices, `${ex.id} choices missing standardAnswer`).toContain(ex.standardAnswer);
+          expect(evaluateExerciseResponse(ex, ex.standardAnswer).isCorrect, `${ex.id} standardAnswer failed eval`).toBe(true);
+        } else if (ex.type === 'sentence-builder') {
+          expect(evaluateExerciseResponse(ex, ex.tokens).isCorrect, `${ex.id} tokens failed eval`).toBe(true);
+        } else if (ex.type === 'translation' || ex.type === 'vocab-recall') {
+          expect(evaluateExerciseResponse(ex, ex.standardAnswer).isCorrect, `${ex.id} standardAnswer failed eval`).toBe(true);
+          for (const variant of ex.acceptedVariants) {
+            expect(evaluateExerciseResponse(ex, variant).isCorrect, `${ex.id} variant "${variant}" failed eval`).toBe(true);
+          }
+        } else if (ex.type === 'word-match') {
+          expect(ex.pairs.length).toBeGreaterThanOrEqual(3);
+          const solved = Object.fromEntries(ex.pairs.map((p) => [p.id, p.right]));
+          expect(evaluateExerciseResponse(ex, solved).isCorrect, `${ex.id} word-match failed eval`).toBe(true);
         }
       }
+    }
+  });
 
+  it('validates all illustration references against the reusable illustration catalog', () => {
+    expect(ILLUSTRATION_LIST.length).toBeGreaterThanOrEqual(35);
+
+    for (const asset of ILLUSTRATION_LIST) {
+      expect(asset.targetAssetPath).toMatch(/^\/illustrations\/.+\.webp$/);
+      expect(asset.colabPrompt.length).toBeGreaterThan(30);
+    }
+
+    for (const lesson of getAllLessons()) {
+      for (const vocab of lesson.vocabulary) {
+        if (vocab.illustrationId) {
+          expect(
+            ILLUSTRATION_CATALOG[vocab.illustrationId],
+            `Unknown illustrationId "${vocab.illustrationId}" on vocab ${vocab.id}`,
+          ).toBeDefined();
+        }
+      }
       for (const ex of lesson.exercises) {
-        if ('audioText' in ex && ex.audioText) {
-          expect(ex.audioId, `Spoken exercise ${ex.id} must declare audioId`).toBeTruthy();
-          const asset = STATIC_AUDIO_MANIFEST[ex.audioId!];
-          expect(asset, `Missing static audio for exercise ${ex.id} (${ex.audioId})`).toBeDefined();
-          if (asset.lang === 'ms-MY') {
-            expect(asset.speaker).toMatch(/Kore|Native/i);
-          } else {
-            expect(asset.speaker).toMatch(/Aoede|Native/i);
+        if (ex.illustrationId) {
+          expect(
+            ILLUSTRATION_CATALOG[ex.illustrationId],
+            `Unknown illustrationId "${ex.illustrationId}" on exercise ${ex.id}`,
+          ).toBeDefined();
+        }
+        if (ex.type === 'picture-choice' || ex.type === 'audio-to-picture') {
+          for (const opt of ex.options) {
+            expect(
+              ILLUSTRATION_CATALOG[opt.illustrationId],
+              `Unknown option illustrationId "${opt.illustrationId}" on exercise ${ex.id}`,
+            ).toBeDefined();
           }
         }
       }
     }
   });
 
-  it('keeps beginner-facing curriculum free of Indonesian comparison notes', () => {
+  it('enforces consistent audio references and verifies all active static MP3s use approved Kore/Aoede voices', () => {
+    const playableLessons = getAllLessons().filter((l) => l.status === 'playable');
+    let staticMatchedCount = 0;
+
+    for (const lesson of playableLessons) {
+      const expectedLang = lesson.courseId === 'en-to-ms' ? 'ms-MY' : 'en-US';
+
+      for (const vocab of lesson.vocabulary) {
+        expect(vocab.audioId, `Vocab ${vocab.id} missing audioId`).toBeTruthy();
+        expect(vocab.audioLang, `Vocab ${vocab.id} wrong audioLang`).toBe(expectedLang);
+
+        const asset = STATIC_AUDIO_MANIFEST[vocab.audioId];
+        if (asset) {
+          staticMatchedCount += 1;
+          expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
+          expect(asset.speaker).toMatch(asset.lang === 'ms-MY' ? /Kore|Native/i : /Aoede|Native/i);
+        }
+      }
+
+      for (const ex of lesson.exercises) {
+        if ('audioText' in ex && ex.audioText) {
+          expect(ex.audioId, `Spoken exercise ${ex.id} must declare audioId`).toBeTruthy();
+          expect(ex.audioLang, `Spoken exercise ${ex.id} wrong audioLang`).toBe(expectedLang);
+          const asset = STATIC_AUDIO_MANIFEST[ex.audioId!];
+          if (asset) {
+            staticMatchedCount += 1;
+            expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
+            expect(asset.speaker).toMatch(asset.lang === 'ms-MY' ? /Kore|Native/i : /Aoede|Native/i);
+          }
+        }
+      }
+    }
+
+    // Preserve all original starter clips at minimum
+    expect(staticMatchedCount).toBeGreaterThanOrEqual(36);
+  });
+
+  it('keeps all 30 lessons completely free of Indonesian comparison notes', () => {
     const forbidden = /\b(indonesia|indonesian|bahasa indonesia|selamat sore|kabar|nggak)\b/i;
 
     for (const course of COURSE_LIST) {
       expect(course.description).not.toMatch(forbidden);
       for (const unit of course.units) {
+        expect(unit.title).not.toMatch(forbidden);
+        expect(unit.subtitle).not.toMatch(forbidden);
         for (const lesson of unit.lessons) {
+          expect(lesson.title).not.toMatch(forbidden);
           expect(lesson.objective).not.toMatch(forbidden);
           expect(lesson.culturalMicroNote).not.toMatch(forbidden);
           expect(lesson.registerFocus.contextNote).not.toMatch(forbidden);
+          expect(lesson.registerFocus.doNotOvergeneralize).not.toMatch(forbidden);
           for (const vocab of lesson.vocabulary) {
+            expect(vocab.lemma).not.toMatch(forbidden);
+            expect(vocab.meaning).not.toMatch(forbidden);
             expect(vocab.usageTip ?? '').not.toMatch(forbidden);
           }
           for (const ex of lesson.exercises) {

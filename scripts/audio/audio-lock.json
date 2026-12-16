@@ -1,8 +1,89 @@
 {
   "schemaVersion": 1,
   "provider": "gemini",
-  "updatedAt": "2026-12-16T08:04:41.461Z",
+  "updatedAt": "2026-12-16T17:25:24.808Z",
   "clips": {
+    "en-us-a-glass-of-water": {
+      "hash": "6cba6f87ba5694c9",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "A glass of water, please.",
+      "relFile": "audio/en-US/en-us-a-glass-of-water.mp3"
+    },
+    "en-us-black-coffee-iced-tea": {
+      "hash": "4bf4168d480ce6c8",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "One black coffee and one iced tea, please.",
+      "relFile": "audio/en-US/en-us-black-coffee-iced-tea.mp3"
+    },
+    "en-us-can-i-pay-by-card": {
+      "hash": "608061dae86fa065",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Can I pay by card, please?",
+      "relFile": "audio/en-US/en-us-can-i-pay-by-card.mp3"
+    },
+    "en-us-can-i-try-this-on": {
+      "hash": "f199f77d67127632",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, can I try this on?",
+      "relFile": "audio/en-US/en-us-can-i-try-this-on.mp3"
+    },
+    "en-us-congratulations-great-job": {
+      "hash": "c5245a0152b29bc4",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Congratulations, you did a great job!",
+      "relFile": "audio/en-US/en-us-congratulations-great-job.mp3"
+    },
+    "en-us-could-i-have-the-bill": {
+      "hash": "b76e9cefeb334da1",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, could I have the bill, please?",
+      "relFile": "audio/en-US/en-us-could-i-have-the-bill.mp3"
+    },
+    "en-us-could-you-help-me": {
+      "hash": "1b50e789e9489c88",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, could you help me, please?",
+      "relFile": "audio/en-US/en-us-could-you-help-me.mp3"
+    },
+    "en-us-delicious-fresh-fruit": {
+      "hash": "61f7a48eacf374ed",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Malaysia has delicious fresh fruit.",
+      "relFile": "audio/en-US/en-us-delicious-fresh-fruit.mp3"
+    },
+    "en-us-drop-me-off-here": {
+      "hash": "6a3ef33b8e85fe65",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Please drop me off here, thank you.",
+      "relFile": "audio/en-US/en-us-drop-me-off-here.mp3"
+    },
     "en-us-excuse-me": {
       "hash": "cc083795e0e0c738",
       "provider": "gemini",
@@ -21,6 +102,33 @@
       "text": "Excuse me, where is the LRT station?",
       "relFile": "audio/en-US/en-us-excuse-me-lrt.mp3"
     },
+    "en-us-for-takeaway-please": {
+      "hash": "afddcb2e86e6d71e",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I would like this for takeaway, please.",
+      "relFile": "audio/en-US/en-us-for-takeaway-please.mp3"
+    },
+    "en-us-go-straight-turn-right": {
+      "hash": "99ef2fd22f3606e7",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Go straight, then turn right.",
+      "relFile": "audio/en-US/en-us-go-straight-turn-right.mp3"
+    },
+    "en-us-go-to-work-by-train": {
+      "hash": "032d91386354d9a9",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I go to work by train.",
+      "relFile": "audio/en-US/en-us-go-to-work-by-train.mp3"
+    },
     "en-us-good-morning": {
       "hash": "1ab234d836744545",
       "provider": "gemini",
@@ -29,6 +137,15 @@
       "lang": "en-US",
       "text": "Good morning",
       "relFile": "audio/en-US/en-us-good-morning.mp3"
+    },
+    "en-us-have-a-nice-day": {
+      "hash": "61028fab2861465b",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Thank you, have a nice day!",
+      "relFile": "audio/en-US/en-us-have-a-nice-day.mp3"
     },
     "en-us-hello-my-name-is-nurul": {
       "hash": "3da7fc8a3323b65e",
@@ -57,6 +174,15 @@
       "text": "How are you? I'm doing well, thank you.",
       "relFile": "audio/en-US/en-us-how-are-you-im-doing-well.mp3"
     },
+    "en-us-how-much-is-this": {
+      "hash": "2b1bab1b6841d1b2",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, how much is this?",
+      "relFile": "audio/en-US/en-us-how-much-is-this.mp3"
+    },
     "en-us-i-am-from-johor-bahru": {
       "hash": "79dfe8a5204de995",
       "provider": "gemini",
@@ -74,6 +200,15 @@
       "lang": "en-US",
       "text": "I am from Malaysia",
       "relFile": "audio/en-US/en-us-i-am-from-malaysia.mp3"
+    },
+    "en-us-i-have-already-eaten": {
+      "hash": "cab06dc995feacc6",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I have already eaten, thank you.",
+      "relFile": "audio/en-US/en-us-i-have-already-eaten.mp3"
     },
     "en-us-i-live-in-kl": {
       "hash": "3af2c0db1cdb6e8d",
@@ -102,6 +237,60 @@
       "text": "I would like some water, please.",
       "relFile": "audio/en-US/en-us-i-would-like-some-water.mp3"
     },
+    "en-us-iced-tea-less-sugar": {
+      "hash": "14a71ca6bc64f57c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Could I have an iced tea with less sugar, please?",
+      "relFile": "audio/en-US/en-us-iced-tea-less-sugar.mp3"
+    },
+    "en-us-is-station-far": {
+      "hash": "62dbb3a0b132523a",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Is the station far from here?",
+      "relFile": "audio/en-US/en-us-is-station-far.mp3"
+    },
+    "en-us-like-this-green-shirt": {
+      "hash": "c8cada531adda012",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I like this green shirt.",
+      "relFile": "audio/en-US/en-us-like-this-green-shirt.mp3"
+    },
+    "en-us-my-family-lives-ipoh": {
+      "hash": "1495ebb9fbb4e52e",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My family lives in Ipoh.",
+      "relFile": "audio/en-US/en-us-my-family-lives-ipoh.mp3"
+    },
+    "en-us-my-house-near-park": {
+      "hash": "500d053e1ff774aa",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My house is near the park.",
+      "relFile": "audio/en-US/en-us-my-house-near-park.mp3"
+    },
+    "en-us-my-mother-is-teacher": {
+      "hash": "1cc51e987fba06e5",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My mother is a teacher.",
+      "relFile": "audio/en-US/en-us-my-mother-is-teacher.mp3"
+    },
     "en-us-my-name-is-nurul": {
       "hash": "7d485e2c259b3261",
       "provider": "gemini",
@@ -119,6 +308,114 @@
       "lang": "en-US",
       "text": "Nice to meet you",
       "relFile": "audio/en-US/en-us-nice-to-meet-you.mp3"
+    },
+    "en-us-one-two-three": {
+      "hash": "5a724fa89406917c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "One, two, three.",
+      "relFile": "audio/en-US/en-us-one-two-three.mp3"
+    },
+    "en-us-reading-english-book": {
+      "hash": "2619c758416bf203",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I am reading an English book.",
+      "relFile": "audio/en-US/en-us-reading-english-book.mp3"
+    },
+    "en-us-rice-fried-chicken": {
+      "hash": "82675894aae42594",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I would like rice with fried chicken.",
+      "relFile": "audio/en-US/en-us-rice-fried-chicken.mp3"
+    },
+    "en-us-see-you-tomorrow-morning": {
+      "hash": "aa68593b1ca11545",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "See you tomorrow morning!",
+      "relFile": "audio/en-US/en-us-see-you-tomorrow-morning.mp3"
+    },
+    "en-us-seven-eight-nine-ten": {
+      "hash": "826ee685424ae48e",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Seven, eight, nine, ten.",
+      "relFile": "audio/en-US/en-us-seven-eight-nine-ten.mp3"
+    },
+    "en-us-sorry-i-dont-know": {
+      "hash": "0c27754dafce1a3c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Sorry, I don't know.",
+      "relFile": "audio/en-US/en-us-sorry-i-dont-know.mp3"
+    },
+    "en-us-sounds-good-meet-noon": {
+      "hash": "ef344283f78e1a2c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Sounds good! Let's meet at noon.",
+      "relFile": "audio/en-US/en-us-sounds-good-meet-noon.mp3"
+    },
+    "en-us-speak-a-bit-slower": {
+      "hash": "39d6d2af39c87541",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Sorry, could you speak a bit slower, please?",
+      "relFile": "audio/en-US/en-us-speak-a-bit-slower.mp3"
+    },
+    "en-us-spicy-and-delicious": {
+      "hash": "63b8d2637ea29913",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "This sambal is spicy and delicious!",
+      "relFile": "audio/en-US/en-us-spicy-and-delicious.mp3"
+    },
+    "en-us-table-for-four": {
+      "hash": "e3213054b697b93c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "A table for four, please.",
+      "relFile": "audio/en-US/en-us-table-for-four.mp3"
+    },
+    "en-us-take-care-see-you-soon": {
+      "hash": "f5dd69cf184b3f6d",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Take care, see you again soon!",
+      "relFile": "audio/en-US/en-us-take-care-see-you-soon.mp3"
+    },
+    "en-us-take-me-to-airport": {
+      "hash": "39d47cb8e66f0beb",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Please take me to the airport.",
+      "relFile": "audio/en-US/en-us-take-me-to-airport.mp3"
     },
     "en-us-thank-you": {
       "hash": "17e236a0ae7d0906",
