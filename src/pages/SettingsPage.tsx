@@ -1,5 +1,6 @@
 import { Download, Info, RotateCcw, Shield, Upload, Volume2 } from 'lucide-react';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { COURSES, getAllVocabulary, getPlayableLessons } from '../curriculum';
 import { getStaticAudioCoverage } from '../curriculum/audioManifest';
@@ -314,6 +315,13 @@ export function SettingsPage() {
                 )}
               </div>
             </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <Link to="/audition" className="btn btn-secondary btn-sm">
+              <Volume2 size={15} aria-hidden="true" />
+              <span>Open Voice Audition (12 AI samples)</span>
+            </Link>
           </div>
         </section>
       </div>

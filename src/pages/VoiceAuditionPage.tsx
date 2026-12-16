@@ -21,16 +21,26 @@ export default function VoiceAuditionPage() {
   const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [preferredMs, setPreferredMs] = useState<string>('Kore');
   const [preferredEn, setPreferredEn] = useState<string>('Aoede');
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const audioMapRef = useRef<Record<string, HTMLAudioElement | null>>({});
 
   useEffect(() => {
+    const map = audioMapRef.current;
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
+      Object.values(map).forEach((el) => {
+        if (el) el.pause();
+      });
     };
   }, []);
+
+  useEffect(() => {
+    for (const clip of AUDITION_SAMPLES) {
+      const el = audioMapRef.current[clip.slug];
+      if (el) {
+        el.playbackRate = clip.slow ? 1.0 : playbackRate;
+      }
+    }
+  }, [playbackRate, activeTab]);
 
   const groups = useMemo<PhraseGroup[]>(() => {
     const map = new Map<string, PhraseGroup>();
@@ -53,36 +63,46 @@ export default function VoiceAuditionPage() {
     return Array.from(map.values());
   }, [activeTab]);
 
-  const stopCurrent = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
+  const stopAllExcept = (keepSlug?: string) => {
+    Object.entries(audioMapRef.current).forEach(([slug, el]) => {
+      if (el && slug !== keepSlug) {
+        el.pause();
+        el.currentTime = 0;
+      }
+    });
+    if (!keepSlug) {
+      setPlayingSlug(null);
     }
-    setPlayingSlug(null);
   };
 
-  const playClip = (clip: AuditionSample, customRate?: number) => {
-    if (playingSlug === clip.slug) {
-      stopCurrent();
+  const stopCurrent = () => {
+    stopAllExcept();
+    setPlaybackError(null);
+  };
+
+  const playClip = (clip: AuditionSample) => {
+    setPlaybackError(null);
+    const el = audioMapRef.current[clip.slug];
+    if (!el) return;
+
+    if (playingSlug === clip.slug && !el.paused) {
+      el.pause();
+      el.currentTime = 0;
+      setPlayingSlug(null);
       return;
     }
-    stopCurrent();
-    const audio = new Audio(clip.dataUri);
-    audio.playbackRate = customRate ?? (clip.slow ? 1.0 : playbackRate);
-    audio.onended = () => {
-      setPlayingSlug(null);
-      audioRef.current = null;
-    };
-    audio.onerror = () => {
-      setPlayingSlug(null);
-      audioRef.current = null;
-    };
-    audioRef.current = audio;
+
+    stopAllExcept(clip.slug);
+    el.currentTime = 0;
+    el.playbackRate = clip.slow ? 1.0 : playbackRate;
     setPlayingSlug(clip.slug);
-    void audio.play().catch(() => {
+    void el.play().catch((err: unknown) => {
       setPlayingSlug(null);
-      audioRef.current = null;
+      setPlaybackError(
+        err instanceof Error
+          ? `Audio playback blocked or failed: ${err.message}`
+          : 'Audio playback could not start. Click the play icon on the audio bar directly.',
+      );
     });
   };
 
@@ -195,6 +215,22 @@ export default function VoiceAuditionPage() {
               </button>
             </div>
           </div>
+          {playbackError && (
+            <div
+              role="alert"
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--status-error-bg)',
+                border: '1px solid var(--status-error-border)',
+                color: 'var(--status-error-ink)',
+                fontSize: '0.86rem',
+                fontWeight: 600,
+              }}
+            >
+              {playbackError}
+            </div>
+          )}
         </section>
 
         {groups.map((group) => (
@@ -290,9 +326,28 @@ export default function VoiceAuditionPage() {
                     </div>
 
                     <audio
+                      ref={(node) => {
+                        audioMapRef.current[clip.slug] = node;
+                      }}
                       controls
-                      preload="metadata"
+                      preload="auto"
                       src={clip.dataUri}
+                      onPlay={(e) => {
+                        setPlaybackError(null);
+                        stopAllExcept(clip.slug);
+                        e.currentTarget.playbackRate = clip.slow ? 1.0 : playbackRate;
+                        setPlayingSlug(clip.slug);
+                      }}
+                      onPause={() => {
+                        setPlayingSlug((prev) => (prev === clip.slug ? null : prev));
+                      }}
+                      onEnded={() => {
+                        setPlayingSlug((prev) => (prev === clip.slug ? null : prev));
+                      }}
+                      onError={() => {
+                        setPlayingSlug((prev) => (prev === clip.slug ? null : prev));
+                        setPlaybackError(`Failed to decode audio clip "${clip.voiceLabel}".`);
+                      }}
                       style={{ width: '100%', height: '36px' }}
                       aria-label={`${clip.voiceLabel}: ${clip.text}`}
                     />
