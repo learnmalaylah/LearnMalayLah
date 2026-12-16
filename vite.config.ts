@@ -61,12 +61,22 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts: true,
+    proxy: {
+      // Dev-only same-origin routes to the local Malaysian Whisper dev servers (ai/asr/serve.py).
+      '/asr/base': { target: 'http://127.0.0.1:8765', rewrite: (p: string) => p.replace(/^\/asr\/base/, '') },
+      '/asr/small': { target: 'http://127.0.0.1:8766', rewrite: (p: string) => p.replace(/^\/asr\/small/, '') },
+    },
   },
   preview: {
     host: true,
     port: 5173,
     strictPort: true,
     allowedHosts: true,
+    proxy: {
+      // Dev-only same-origin routes to the local Malaysian Whisper dev servers (ai/asr/serve.py).
+      '/asr/base': { target: 'http://127.0.0.1:8765', rewrite: (p: string) => p.replace(/^\/asr\/base/, '') },
+      '/asr/small': { target: 'http://127.0.0.1:8766', rewrite: (p: string) => p.replace(/^\/asr\/small/, '') },
+    },
   },
   test: {
     globals: true,

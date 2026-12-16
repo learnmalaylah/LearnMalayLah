@@ -52,7 +52,7 @@ describe('speaking phrases come from the curriculum', () => {
 });
 
 describe('SpeakingLabPage', () => {
-  it('is clearly experimental and requires consent before recording', async () => {
+  it('is clearly experimental, requires consent, and supports model switching and skipping', async () => {
     const user = userEvent.setup();
     render(
       <AppStateProvider>
@@ -64,6 +64,19 @@ describe('SpeakingLabPage', () => {
     expect(screen.getByText(/not a pronunciation score/i)).toBeInTheDocument();
     const record = screen.getByRole('button', { name: /^record$/i });
     expect(record).toBeDisabled();
+
+    // Model selector defaults to Malaysian Whisper Base and allows switching to Small v3
+    const engineSelect = screen.getByLabelText(/recognition model/i) as HTMLSelectElement;
+    expect(engineSelect.value).toBe('base');
+    await user.selectOptions(engineSelect, 'small');
+    expect(engineSelect.value).toBe('small');
+
+    // Skip advances to the next curriculum phrase
+    const phraseSelect = screen.getByLabelText(/^phrase$/i) as HTMLSelectElement;
+    expect(phraseSelect.value).toBe('0');
+    await user.click(screen.getByRole('button', { name: /skip to next phrase/i }));
+    expect(phraseSelect.value).toBe('1');
+
     await user.click(screen.getByRole('checkbox', { name: /sent to the address above/i }));
     // jsdom has no MediaRecorder, so recording stays unavailable but the file fallback unlocks.
     expect(screen.getByRole('button', { name: /use an audio file/i })).toBeEnabled();

@@ -1,0 +1,241 @@
+{
+  "servers": {
+    "mesolitica/malaysian-whisper-base": {
+      "health": {
+        "ok": true,
+        "model": "mesolitica/malaysian-whisper-base",
+        "device": "cpu"
+      },
+      "human": {
+        "clips": 5,
+        "all_http_200": true,
+        "median_http_ms": 1499,
+        "max_http_ms": 14719,
+        "median_rtf": 0.154,
+        "mean_wer": 0.149
+      },
+      "synthetic": {
+        "clips": 5,
+        "all_http_200": true,
+        "median_http_ms": 907,
+        "max_http_ms": 963,
+        "median_rtf": 0.495,
+        "mean_wer": 0.117
+      },
+      "rows": [
+        {
+          "kind": "human-fleurs",
+          "audio_s": 7.92,
+          "http_ms": 14719,
+          "server_infer_ms": 14717,
+          "rtf": 1.858,
+          "wer": 0.188,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 8.46,
+          "http_ms": 1303,
+          "server_infer_ms": 1301,
+          "rtf": 0.154,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 12.66,
+          "http_ms": 1634,
+          "server_infer_ms": 1632,
+          "rtf": 0.129,
+          "wer": 0.2,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 11.46,
+          "http_ms": 1235,
+          "server_infer_ms": 1233,
+          "rtf": 0.108,
+          "wer": 0.158,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 9.0,
+          "http_ms": 1499,
+          "server_infer_ms": 1497,
+          "rtf": 0.167,
+          "wer": 0.2,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 1.52,
+          "http_ms": 864,
+          "server_infer_ms": 862,
+          "rtf": 0.568,
+          "wer": 0.25,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 1.59,
+          "http_ms": 920,
+          "server_infer_ms": 918,
+          "rtf": 0.579,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 1.59,
+          "http_ms": 787,
+          "server_infer_ms": 786,
+          "rtf": 0.495,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 2.74,
+          "http_ms": 963,
+          "server_infer_ms": 961,
+          "rtf": 0.352,
+          "wer": 0.333,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 2.41,
+          "http_ms": 907,
+          "server_infer_ms": 905,
+          "rtf": 0.376,
+          "wer": 0.0,
+          "status": 200
+        }
+      ]
+    },
+    "mesolitica/malaysian-whisper-small-v3": {
+      "health": {
+        "ok": true,
+        "model": "mesolitica/malaysian-whisper-small-v3",
+        "device": "cpu"
+      },
+      "human": {
+        "clips": 5,
+        "all_http_200": true,
+        "median_http_ms": 3984,
+        "max_http_ms": 6316,
+        "median_rtf": 0.446,
+        "mean_wer": 0.096
+      },
+      "synthetic": {
+        "clips": 5,
+        "all_http_200": true,
+        "median_http_ms": 2704,
+        "max_http_ms": 3272,
+        "median_rtf": 1.657,
+        "mean_wer": 0.1
+      },
+      "rows": [
+        {
+          "kind": "human-fleurs",
+          "audio_s": 7.92,
+          "http_ms": 3751,
+          "server_infer_ms": 3749,
+          "rtf": 0.474,
+          "wer": 0.125,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 8.46,
+          "http_ms": 3675,
+          "server_infer_ms": 3673,
+          "rtf": 0.434,
+          "wer": 0.077,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 12.66,
+          "http_ms": 6316,
+          "server_infer_ms": 6313,
+          "rtf": 0.499,
+          "wer": 0.08,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 11.46,
+          "http_ms": 3984,
+          "server_infer_ms": 3982,
+          "rtf": 0.348,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "human-fleurs",
+          "audio_s": 9.0,
+          "http_ms": 4014,
+          "server_infer_ms": 4013,
+          "rtf": 0.446,
+          "wer": 0.2,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 1.52,
+          "http_ms": 2518,
+          "server_infer_ms": 2517,
+          "rtf": 1.657,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 1.59,
+          "http_ms": 2644,
+          "server_infer_ms": 2642,
+          "rtf": 1.663,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 1.59,
+          "http_ms": 2704,
+          "server_infer_ms": 2702,
+          "rtf": 1.7,
+          "wer": 0.0,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 2.74,
+          "http_ms": 2954,
+          "server_infer_ms": 2952,
+          "rtf": 1.078,
+          "wer": 0.333,
+          "status": 200
+        },
+        {
+          "kind": "synthetic-tts",
+          "audio_s": 2.41,
+          "http_ms": 3272,
+          "server_infer_ms": 3271,
+          "rtf": 1.358,
+          "wer": 0.167,
+          "status": 200
+        }
+      ]
+    }
+  },
+  "safety": {
+    "oversized_body_status": 413,
+    "non_wav_status": 400,
+    "cors_allows_localhost_origin": true,
+    "cors_blocks_foreign_origin": true,
+    "no_wildcard_cors": true
+  }
+}

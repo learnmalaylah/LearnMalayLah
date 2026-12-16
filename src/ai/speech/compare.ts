@@ -146,8 +146,13 @@ export function compareSpokenToExpected(
 
   const feedback: string[] = [];
   if (verdict === 'match') {
-    feedback.push('The speech recogniser heard exactly the phrase you were aiming for. Nice and clear!');
+    feedback.push('Terbaik! The speech recogniser heard exactly the phrase you were aiming for. Nice and clear!');
   } else {
+    feedback.push(
+      verdict === 'close'
+        ? 'Almost there — good effort! Just a few small differences:'
+        : 'Good try — speaking out loud is the hard part. Here is what the recogniser picked up:',
+    );
     const missing = chosen.alignment.filter((w) => w.status === 'missing').map((w) => w.expected);
     const different = chosen.alignment.filter((w) => w.status === 'different' || w.status === 'near');
     const extra = chosen.alignment.filter((w) => w.status === 'extra').map((w) => w.heard);

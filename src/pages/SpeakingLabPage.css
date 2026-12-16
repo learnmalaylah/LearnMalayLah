@@ -221,3 +221,21 @@
   gap: 8px;
   font-size: 0.94rem;
 }
+
+.lab-advanced {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.lab-advanced summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lab-advanced summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}

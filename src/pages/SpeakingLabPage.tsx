@@ -18,7 +18,11 @@ import './SpeakingLabPage.css';
 
 type Phase = 'idle' | 'recording' | 'processing' | 'done' | 'error';
 
-const DEFAULT_ENDPOINT = 'http://127.0.0.1:8765';
+/** Same-origin dev routes (proxied by Vite to ai/asr/serve.py). Base is the default: fastest on CPU. */
+const ENGINES = [
+  { id: 'base', label: 'Malaysian Whisper Base — faster', endpoint: '/asr/base' },
+  { id: 'small', label: 'Malaysian Whisper Small v3 — more accurate, slower', endpoint: '/asr/small' },
+] as const;
 const QUIET_RMS = 0.004;
 
 const STATUS_META: Record<AlignedWord['status'], { icon: typeof Check; label: string }> = {
@@ -39,7 +43,9 @@ const VERDICT_COPY: Record<SpeakingComparison['verdict'], string> = {
 export default function SpeakingLabPage() {
   const phrases = useMemo(() => getSpeakingPhrases(), []);
   const [phraseIdx, setPhraseIdx] = useState(0);
-  const [endpoint, setEndpoint] = useState(DEFAULT_ENDPOINT);
+  const [engineId, setEngineId] = useState<(typeof ENGINES)[number]['id']>('base');
+  const [customEndpoint, setCustomEndpoint] = useState('');
+  const endpoint = customEndpoint.trim() || ENGINES.find((e) => e.id === engineId)!.endpoint;
   const [consent, setConsent] = useState(false);
   const [health, setHealth] = useState<ServerHealth | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -78,7 +84,7 @@ export default function SpeakingLabPage() {
     } catch (err) {
       setError(
         err instanceof Error
-          ? `Could not reach the speech recogniser (${err.message}). Is the dev server running at ${endpoint}?`
+          ? `Could not reach the speech recogniser (${err.message}). Is the recogniser server running?`
           : 'Speech recognition failed.',
       );
       setPhase('error');
@@ -122,6 +128,12 @@ export default function SpeakingLabPage() {
   };
 
   const busy = phase === 'recording' || phase === 'processing';
+  const skip = () => {
+    sessionRef.current?.cancel();
+    sessionRef.current = null;
+    setPhraseIdx((i) => (i + 1) % phrases.length);
+    reset();
+  };
 
   return (
     <main className="container-narrow speaking-lab">
@@ -169,30 +181,52 @@ export default function SpeakingLabPage() {
 
       <section className="card card-padded lab-section" aria-labelledby="lab-privacy">
         <h2 id="lab-privacy">2. Recogniser &amp; privacy</h2>
-        <label htmlFor="endpoint" className="lab-label">
-          Recogniser address (self-hosted dev server)
+        <label htmlFor="engine" className="lab-label">
+          Recognition model
         </label>
         <div className="lab-row">
+          <select
+            id="engine"
+            className="lab-input"
+            value={engineId}
+            disabled={busy}
+            onChange={(e) => {
+              setEngineId(e.target.value as (typeof ENGINES)[number]['id']);
+              setHealth(null);
+              reset();
+            }}
+          >
+            {ENGINES.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={async () => setHealth(await checkServerHealth(endpoint))}
+          >
+            Check connection
+          </button>
+        </div>
+        <details className="lab-advanced">
+          <summary>Advanced: custom recogniser address</summary>
           <input
             id="endpoint"
+            aria-label="Custom recogniser address"
             className="lab-input"
-            value={endpoint}
+            value={customEndpoint}
+            placeholder="http://127.0.0.1:8765"
             onChange={(e) => {
-              setEndpoint(e.target.value);
+              setCustomEndpoint(e.target.value);
               setHealth(null);
             }}
             inputMode="url"
             autoCapitalize="off"
             spellCheck={false}
           />
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={async () => setHealth(await checkServerHealth(endpoint))}
-          >
-            Check
-          </button>
-        </div>
+        </details>
         {health ? (
           <p className={`lab-status ${health.ok ? 'ok' : 'bad'}`} role="status">
             {health.ok ? <Check size={16} aria-hidden="true" /> : <X size={16} aria-hidden="true" />}
@@ -204,8 +238,8 @@ export default function SpeakingLabPage() {
         <label className="lab-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>
-            I agree that my voice recording (up to {MAX_RECORDING_SECONDS} seconds) is sent to the address above to be
-            turned into text. LearnMalayLah does not save recordings; it is discarded after the result appears.
+            I agree that my voice recording (up to {MAX_RECORDING_SECONDS} seconds) is sent to the address above (the
+            LearnMalayLah development recogniser) to be turned into text. LearnMalayLah does not save recordings; it is discarded after the result appears.
           </span>
         </label>
       </section>
@@ -244,6 +278,14 @@ export default function SpeakingLabPage() {
             onChange={(e) => void handleFile(e)}
           />
         </div>
+        {phase === 'done' || phase === 'error' ? (
+          <button type="button" className="btn btn-gold" onClick={reset}>
+            Try again
+          </button>
+        ) : null}
+        <button type="button" className="btn btn-ghost" disabled={phase === 'processing'} onClick={skip}>
+          Skip to next phrase
+        </button>
         {!consent ? <p className="lab-hint">Tick the consent box above to enable recording.</p> : null}
         {!supported ? <p className="lab-hint">This browser cannot record audio. Use an audio file instead.</p> : null}
         <p className="lab-live" role="status" aria-live="polite">
