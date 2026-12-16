@@ -1,18 +1,18 @@
 .dashboard-shell {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .dashboard-top-row {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
-/* Single Compact Progress Bar (replaces 4 separate admin tiles) */
+/* Single Compact Progress Bar */
 .compact-progress-bar {
-  padding: 12px 14px;
+  padding: 11px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -22,30 +22,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .compact-stat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.84rem;
+  gap: 4px;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.compact-stat-pill .stat-muted {
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
 /* Focused Next-Lesson Hero Card */
 .next-lesson-card {
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   background: linear-gradient(
     145deg,
     var(--bg-surface) 0%,
@@ -57,11 +52,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
 }
 
 .next-lesson-meta {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -70,29 +65,40 @@
 }
 
 .next-lesson-title {
-  font-size: clamp(1.3rem, 4.5vw, 1.65rem);
+  font-size: clamp(1.22rem, 4.4vw, 1.55rem);
   line-height: 1.18;
   margin-bottom: 4px;
 }
 
 .next-lesson-sub {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--text-secondary);
 }
 
-/* Slim Single Review Nudge (no redundant sidebar box) */
+.next-lesson-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.locate-stop-btn {
+  min-width: 78px;
+  flex-shrink: 0;
+}
+
+/* Slim Review Nudge */
 .review-nudge {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 11px 15px;
   border-radius: var(--radius-md);
   background: var(--brand-gold-soft);
   border: 1px solid color-mix(in srgb, var(--brand-gold) 45%, var(--border-subtle));
   color: var(--brand-gold-ink);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   transition: transform var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -101,154 +107,546 @@
   border-color: var(--brand-gold);
 }
 
-/* Visual Vertical Learning Path */
-.unit-section {
+/* =========================================================
+   Malaysian Adventure Roadmap Zones & Winding Trail
+   ========================================================= */
+.adventure-roadmap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 
-.unit-banner {
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--brand-primary);
-  color: var(--text-on-brand);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.unit-banner-kicker {
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  opacity: 0.88;
-  margin-bottom: 2px;
-}
-
-.unit-banner-title {
-  font-size: 1.18rem;
-  color: var(--text-on-brand);
-  margin-bottom: 2px;
-}
-
-.unit-banner-sub {
-  font-size: 0.82rem;
-  opacity: 0.88;
-}
-
-.path-track {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-left: 6px;
-}
-
-/* Subtle vertical spine linking lesson nodes */
-.path-track::before {
-  content: '';
-  position: absolute;
-  top: 26px;
-  bottom: 26px;
-  left: 27px;
-  width: 3px;
-  border-radius: 99px;
-  background: var(--border-subtle);
-  z-index: 0;
-}
-
-.path-node-card {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
+.adventure-unit-zone {
+  border-radius: var(--radius-xl);
   border: 1.5px solid var(--border-subtle);
-  background: var(--bg-surface);
-  transition:
-    border-color var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.path-node-card.playable:hover {
-  border-color: var(--brand-primary);
-  transform: translateY(-1px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   box-shadow: var(--shadow-sm);
 }
 
-.path-node-card.current {
-  border-color: var(--brand-primary);
-  border-width: 2px;
-  background: color-mix(in srgb, var(--brand-primary-soft) 32%, var(--bg-surface));
+.adventure-unit-zone.locked {
+  border-style: dashed;
 }
 
-.path-node-card.planned {
-  opacity: 0.65;
+/* Scenery Destination Header */
+.adventure-unit-banner {
+  position: relative;
+  color: #FFFFFF;
+  overflow: hidden;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.adventure-banner-scenery {
+  position: absolute;
+  inset: 0;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.roadmap-scenery-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.adventure-banner-content {
+  position: relative;
+  z-index: 2;
+  padding: 14px 16px 15px;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 24, 18, 0.2) 0%,
+    rgba(6, 24, 18, 0.56) 55%,
+    rgba(6, 24, 18, 0.78) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.adventure-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.adventure-unit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+}
+
+.adventure-progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  white-space: nowrap;
+}
+
+.adventure-progress-chip.done {
+  background: #FCD34D;
+  color: #451A03;
+}
+
+.adventure-banner-title {
+  font-size: 1.18rem;
+  line-height: 1.2;
+  color: #FFFFFF;
+}
+
+.adventure-banner-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.adventure-banner-focus {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.84);
+  margin-top: 2px;
+}
+
+.unit-locked-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
   background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
-.path-node-circle {
-  width: 44px;
-  height: 44px;
+/* Winding Adventure Trail */
+.adventure-trail {
+  padding: 20px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adventure-stop-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 24px;
+}
+
+.adventure-stop-row:last-child {
+  padding-bottom: 4px;
+}
+
+.adventure-trail-connector {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(240px, 84%);
+  height: 76px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.adventure-stop-anchor {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 78%;
+  text-align: center;
+}
+
+.current-start-pill {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  box-shadow: 0 4px 12px rgba(15, 107, 79, 0.28);
+  animation: roadmapFloat 2.4s ease-in-out infinite;
+}
+
+.adventure-node-cluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.roadmap-rimau-companion {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.adventure-node-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 4px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.adventure-node-btn:hover {
+  transform: scale(1.05);
+}
+
+.adventure-node-btn:active {
+  transform: scale(0.96);
+}
+
+.adventure-node-disc {
+  position: relative;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.96rem;
-  border: 2px solid var(--border-strong);
+  border: 3px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  box-shadow: 0 5px 0 var(--border-strong);
+  transition: box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.adventure-node-disc.state-mastered {
+  background: var(--brand-primary);
+  border-color: #0B523C;
+  color: var(--text-on-brand);
+  box-shadow: 0 5px 0 #094431;
+}
+
+.adventure-node-disc.state-completed {
+  background: var(--brand-gold);
+  border-color: #A16207;
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #854D0E;
+}
+
+.adventure-node-disc.state-current,
+.adventure-node-disc.is-current-stop {
+  background: var(--brand-primary);
+  border-color: #FCD34D;
+  color: var(--text-on-brand);
+  box-shadow:
+    0 5px 0 #094431,
+    0 0 0 6px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  animation: roadmapPulseRing 2.2s ease-in-out infinite;
+}
+
+.adventure-node-disc.state-unlocked {
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary-ink);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--brand-primary) 42%, var(--border-strong));
+}
+
+.adventure-node-disc.state-locked {
   background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  box-shadow: 0 4px 0 var(--border-subtle);
+}
+
+.adventure-node-disc.is-capstone:not(.state-locked) {
+  border-color: #F59E0B;
+}
+
+.node-crown-pip {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FCD34D;
+  color: #78350F;
+  border: 2px solid var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-step-tag {
+  position: absolute;
+  bottom: -6px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adventure-stop-caption {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.adventure-stop-title {
+  font-weight: 800;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.adventure-stop-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
   color: var(--text-secondary);
 }
 
-.path-node-circle.mastered {
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-  color: var(--text-on-brand);
+.stop-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 0.7rem;
 }
 
-.path-node-circle.completed {
+.stop-status-tag.state-mastered {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary-ink);
+}
+
+.stop-status-tag.state-completed {
   background: var(--brand-gold-soft);
-  border-color: var(--brand-gold);
   color: var(--brand-gold-ink);
 }
 
-.path-node-circle.current {
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-  color: var(--text-on-brand);
-  box-shadow: 0 0 0 4px var(--brand-primary-soft);
+.stop-status-tag.state-current,
+.stop-status-tag.state-unlocked {
+  background: color-mix(in srgb, var(--brand-primary-soft) 80%, var(--bg-surface));
+  color: var(--brand-primary-ink);
 }
 
-.path-node-body {
-  flex: 1;
-  min-width: 0;
+.stop-status-tag.state-locked {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
 }
 
-.path-node-title {
-  font-size: 1.02rem;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-
-.path-node-meta {
-  font-size: 0.82rem;
+/* Rimau's Cultural Fact Strip beside current stop */
+.roadmap-cultural-note {
+  margin-top: 10px;
+  width: min(100%, 340px);
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
   color: var(--text-secondary);
+  line-height: 1.4;
+  text-align: left;
+  position: relative;
+  z-index: 2;
+}
+
+/* Inline Prerequisite Callout when tapping a locked lesson */
+.locked-prereq-callout {
+  margin-top: 10px;
+  width: min(100%, 340px);
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--brand-gold);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  position: relative;
+  z-index: 3;
+}
+
+.locked-prereq-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+/* Unit Stamp Footer */
+.adventure-unit-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
 }
 
-/* Secondary Collapsible Achievements & Progress Drawer */
+.unit-stamp-heading {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.unit-stamp-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* =========================================================
+   Malaysian Travel Passport Stamps & Future Destinations
+   ========================================================= */
+.passport-stamp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.passport-stamp-card.locked {
+  opacity: 0.62;
+}
+
+.passport-stamp-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.passport-stamp-card.earned .passport-stamp-svg {
+  transform: rotate(-5deg);
+}
+
+.passport-stamp-pop .passport-stamp-svg {
+  animation: stampSlam 0.55s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+}
+
+.passport-stamp-title {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.passport-stamp-motto {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.passport-drawer {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.passport-drawer-body {
+  padding: 0 16px 16px;
+}
+
+.passport-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Upcoming Regional Worlds */
+.future-worlds-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.future-worlds-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.future-worlds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.future-world-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.future-world-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.future-world-name {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.future-world-teaser {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+/* Achievements Drawer */
 .achievements-drawer {
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -260,11 +658,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 18px;
+  padding: 14px 16px;
   cursor: pointer;
   min-height: 52px;
   font-weight: 700;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
 }
 
 .achievements-summary::-webkit-details-marker {
@@ -272,7 +670,7 @@
 }
 
 .achievements-content {
-  padding: 0 18px 18px;
+  padding: 0 16px 16px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
@@ -292,9 +690,81 @@
   opacity: 0.56;
 }
 
+/* Lightweight GPU-only Animations */
+@keyframes roadmapPulseRing {
+  0%,
+  100% {
+    box-shadow:
+      0 5px 0 #094431,
+      0 0 0 5px color-mix(in srgb, var(--brand-primary) 22%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 5px 0 #094431,
+      0 0 0 10px color-mix(in srgb, var(--brand-primary) 10%, transparent);
+  }
+}
+
+@keyframes roadmapFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-5deg);
+  }
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  .current-start-pill,
+  .adventure-node-disc.state-current,
+  .adventure-node-disc.is-current-stop,
+  .passport-stamp-pop .passport-stamp-svg {
+    animation: none !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .current-start-pill,
+:root[data-reduced-motion='true'] .adventure-node-disc.state-current,
+:root[data-reduced-motion='true'] .adventure-node-disc.is-current-stop,
+:root[data-reduced-motion='true'] .passport-stamp-pop .passport-stamp-svg {
+  animation: none !important;
+}
+
+/* Compact 320px phone tweaks */
+@media (max-width: 360px) {
+  .roadmap-rimau-companion {
+    left: calc(100% + 4px);
+  }
+
+  .passport-stamps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .future-worlds-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (min-width: 720px) {
   .dashboard-shell {
-    gap: 20px;
+    gap: 18px;
   }
 
   .dashboard-top-row {
@@ -303,11 +773,11 @@
     justify-content: space-between;
   }
 
-  .next-lesson-card {
-    padding: 24px;
+  .future-worlds-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .achievements-content {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

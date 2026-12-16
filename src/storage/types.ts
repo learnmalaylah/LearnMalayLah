@@ -60,6 +60,15 @@ export interface ReviewItemRecord {
   lastReviewedAt: number | null;
 }
 
+export interface PassportStampRecord {
+  stampId: string;
+  unitId: string;
+  courseId: CourseDirection;
+  unitOrder: number;
+  earnedAt: number;
+  bonusXpAwarded: number;
+}
+
 export interface ProgressState {
   xp: number;
   streak: StreakState;
@@ -69,10 +78,16 @@ export interface ProgressState {
   achievements: string[];
   totalReviewsCompleted: number;
   bestAnswerCombo: number;
+  /** Unit IDs whose first-time completion celebration & bonus XP have been granted */
+  completedUnits: string[];
+  /** Malaysian Travel Passport stamps earned per completed unit (keyed by unitId) */
+  passportStamps: Record<string, PassportStampRecord>;
+  /** Extensible hook for a future placement test to unlock specific lessons early */
+  unlockedOverrides?: Partial<Record<CourseDirection, string[]>>;
 }
 
 export interface GuestAppState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   updatedAt: number;
   profile: UserProfile;
   progress: ProgressState;

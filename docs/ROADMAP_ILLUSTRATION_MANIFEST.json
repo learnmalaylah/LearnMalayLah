@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-16",
+  "project": "LearnMalayLah",
+  "purpose": "Structured roadmap scenery, decorative Malaysian cultural props, passport stamps, and future regional world artwork manifest for optional Google Colab NVIDIA GPU bulk generation by the second Antigravity agent. All assets currently ship with crisp, zero-network-cost original vector SVG fallbacks in src/components/RoadmapScenery.tsx and src/components/PassportStamp.tsx.",
+  "branchSafetyNote": "Prepared on main without modifying or merging feature/ai-speech-experiments. Store generated WebP artwork under public/roadmap/ and maintain inline SVG fallback for offline-first and zero-CLS resilience.",
+  "globalArtDirection": {
+    "style": "Warm Malaysian storybook illustration matching Rimau the Malayan tiger mascot — clean flat-vector gouache brushwork, welcoming tropical lighting, stylized cultural landmarks (never a literal geographic map), zero embedded text inside scenery banners, high legibility behind white hero text scrims.",
+    "paletteAnchors": {
+      "malaysianJungleGreen": "#0F6B4F",
+      "warmGold": "#C77D1A",
+      "hibiscusCoral": "#E11D48",
+      "creamParchment": "#FAF7F0",
+      "deepNightEmerald": "#0A2A20"
+    },
+    "outputFormat": "WebP (quality 80–84), lazy-loaded on runtime cache only (excluded from initial PWA precache)",
+    "lightAndDarkThemePolicy": "Every scenery banner must keep soft atmospheric contrast in both light and dark modes with a bottom gradient scrim safe zone (bottom 38% height) for AA/AAA text contrast. Decorative props and passport stamps must use transparent backgrounds or clean edge framing compatible with #FAF7F0 light cards and #11241E dark cards."
+  },
+  "activeUnitScenery": [
+    {
+      "assetId": "roadmap-scene-u1-kl-arrival",
+      "unitOrder": 1,
+      "sceneId": "kl-arrival",
+      "educationalPurpose": "Anchors Unit 1 (Greetings, Introductions, Everyday Words, Simple Questions, Numbers 1–10) in a newcomer's welcoming first week arriving in Malaysia.",
+      "malaysianCulturalReferences": [
+        "KLIA airport arrival arch and descending aircraft trail",
+        "Kuala Lumpur skyline with stylized twin towers and skybridge",
+        "Traditional timber Malay kampung house on stilts",
+        "Tropical palm fronds and Bunga Raya (hibiscus) accents"
+      ],
+      "artDirection": "Golden morning tropical sunlight behind twin towers and a welcoming wooden kampung home framed by palms; clean bottom safe-zone for white title typography; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/u1-kl-arrival.webp",
+      "darkVariantOutputPath": "/roadmap/scenes/u1-kl-arrival-dark.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": {
+        "light": "Bright morning emerald and warm cream-gold sky; high contrast against deep emerald gradient scrim.",
+        "dark": "Deep twilight emerald sky with warm illuminated tower windows and soft golden horizon."
+      },
+      "svgFallbackComponent": "src/components/RoadmapScenery.tsx (sceneId='kl-arrival')"
+    },
+    {
+      "assetId": "roadmap-scene-u2-mamak-pasar",
+      "unitOrder": 2,
+      "sceneId": "mamak-pasar",
+      "educationalPurpose": "Anchors Unit 2 (Prices & Ringgit, Food & Drinks, Ordering at a Mamak, Shopping, Asking for Directions) in vibrant Malaysian street dining and markets.",
+      "malaysianCulturalReferences": [
+        "Neighbourhood mamak restaurant striped awning and frothy teh tarik",
+        "Warm glowing pasar malam (night market) string lanterns",
+        "Malaysian heritage shophouse arches",
+        "Local street directional signpost and subtle Ringgit market atmosphere"
+      ],
+      "artDirection": "Warm golden-hour amber and deep emerald street bazaar ambiance with cozy glowing lanterns, mamak counter silhouette, and shophouse arches; no legible text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/u2-mamak-pasar.webp",
+      "darkVariantOutputPath": "/roadmap/scenes/u2-mamak-pasar-dark.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": {
+        "light": "Warm sunset terracotta-gold palette with glowing lanterns and crisp emerald accents.",
+        "dark": "Rich evening pasar malam glow with deeper amber shadows and warm lantern highlights."
+      },
+      "svgFallbackComponent": "src/components/RoadmapScenery.tsx (sceneId='mamak-pasar')"
+    },
+    {
+      "assetId": "roadmap-scene-u3-kehidupan-my",
+      "unitOrder": 3,
+      "sceneId": "kehidupan-my",
+      "educationalPurpose": "Anchors Unit 3 (Transportation, Family & Friends, Time & Daily Routines, Everyday Conversations, Unit Mastery Challenge) in daily Malaysian community life.",
+      "malaysianCulturalReferences": [
+        "Elevated urban Kuala Lumpur LRT train gliding along a viaduct",
+        "Welcoming Malaysian terrace family homes",
+        "Leafy neighbourhood lakeside park and community gazebo",
+        "Clear morning Malaysian sky"
+      ],
+      "artDirection": "Crisp teal-blue and lush green Malaysian neighbourhood panorama combining sleek elevated rail transit with cozy homes and community parkland; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/u3-kehidupan-my.webp",
+      "darkVariantOutputPath": "/roadmap/scenes/u3-kehidupan-my-dark.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": {
+        "light": "Fresh morning teal and leafy green tones with bright sunlit LRT train.",
+        "dark": "Calm evening neighbourhood lights with warm home windows and softly lit LRT viaduct."
+      },
+      "svgFallbackComponent": "src/components/RoadmapScenery.tsx (sceneId='kehidupan-my')"
+    }
+  ],
+  "passportStamps": [
+    {
+      "assetId": "stamp-u1-selamat-datang",
+      "unitOrder": 1,
+      "educationalPurpose": "First-time completion reward seal for Unit 1 (Selamat Datang / First Week in Malaysia).",
+      "malaysianCulturalReferences": ["Twin towers emblem", "Kuala Lumpur arrival gate stamp motif"],
+      "artDirection": "Clean circular vintage ink passport stamp in Malaysian jungle green (#0F6B4F) on transparent background.",
+      "dimensions": { "width": 256, "height": 256, "aspectRatio": "1:1" },
+      "targetOutputPath": "/roadmap/stamps/stamp-u1-kl-arrival.webp",
+      "maxFileSizeKB": 18,
+      "themeRequirements": {
+        "light": "Deep jungle green ink seal legible on cream parchment surface.",
+        "dark": "High-luminance mint-emerald ink seal legible on dark forest surface."
+      },
+      "svgFallbackComponent": "src/components/PassportStamp.tsx"
+    },
+    {
+      "assetId": "stamp-u2-makan-jalan",
+      "unitOrder": 2,
+      "educationalPurpose": "First-time completion reward seal for Unit 2 (Makan & Jalan-Jalan).",
+      "malaysianCulturalReferences": ["Steaming teh tarik cup", "Pasar malam lantern seal"],
+      "artDirection": "Clean circular vintage ink passport stamp in warm amber-gold (#B45309) on transparent background.",
+      "dimensions": { "width": 256, "height": 256, "aspectRatio": "1:1" },
+      "targetOutputPath": "/roadmap/stamps/stamp-u2-mamak-pasar.webp",
+      "maxFileSizeKB": 18,
+      "themeRequirements": {
+        "light": "Rich burnt-amber ink seal legible on cream surface.",
+        "dark": "Warm bright gold ink seal legible on dark forest surface."
+      },
+      "svgFallbackComponent": "src/components/PassportStamp.tsx"
+    },
+    {
+      "assetId": "stamp-u3-kehidupan-my",
+      "unitOrder": 3,
+      "educationalPurpose": "First-time completion reward seal for Unit 3 (Kehidupan di Malaysia).",
+      "malaysianCulturalReferences": ["LRT commuter rail emblem", "Malaysian community home motif"],
+      "artDirection": "Clean circular vintage ink passport stamp in deep teal (#0F766E) on transparent background.",
+      "dimensions": { "width": 256, "height": 256, "aspectRatio": "1:1" },
+      "targetOutputPath": "/roadmap/stamps/stamp-u3-kehidupan-my.webp",
+      "maxFileSizeKB": 18,
+      "themeRequirements": {
+        "light": "Deep teal ink seal legible on cream surface.",
+        "dark": "Bright turquoise-teal ink seal legible on dark forest surface."
+      },
+      "svgFallbackComponent": "src/components/PassportStamp.tsx"
+    }
+  ],
+  "futureRegionalWorlds": [
+    {
+      "assetId": "roadmap-scene-future-penang",
+      "sceneId": "penang-heritage",
+      "region": "Penang (Pulau Pinang)",
+      "educationalPurpose": "Future Unit 4+: Heritage storytelling, street food banter, and coastal travel.",
+      "malaysianCulturalReferences": ["George Town pastel shophouses", "Penang Bridge silhouette", "Trishaw motif"],
+      "artDirection": "Warm coastal storybook scene of pastel heritage shophouses and calm sea breeze; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/future-penang.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": { "light": "Sunny coastal cyan & pastel shophouses", "dark": "Twilight heritage lanterns by the strait" }
+    },
+    {
+      "assetId": "roadmap-scene-future-melaka",
+      "sceneId": "melaka-river",
+      "region": "Melaka",
+      "educationalPurpose": "Future Unit 5+: History, cultural etiquette, and polite storytelling.",
+      "malaysianCulturalReferences": ["Terracotta Dutch Square clocktower", "Melaka River promenade", "River cruise boat"],
+      "artDirection": "Warm terracotta heritage buildings reflected in gentle Melaka river water; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/future-melaka.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": { "light": "Sunlit terracotta red & river teal", "dark": "Evening riverside reflection lights" }
+    },
+    {
+      "assetId": "roadmap-scene-future-langkawi",
+      "sceneId": "langkawi-coast",
+      "region": "Langkawi",
+      "educationalPurpose": "Future Unit 6+: Weather, vacation planning, and leisure conversations.",
+      "malaysianCulturalReferences": ["Langkawi Sky Bridge in misty peaks", "Emerald Andaman coves", "Brahminy kite eagle silhouette"],
+      "artDirection": "Breezy island cliffs, curving sky bridge, and emerald bay in soft gouache style; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/future-langkawi.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": { "light": "Bright cerulean & emerald sea", "dark": "Moonlit tropical bay silhouette" }
+    },
+    {
+      "assetId": "roadmap-scene-future-cameron",
+      "sceneId": "cameron-highlands",
+      "region": "Cameron Highlands",
+      "educationalPurpose": "Future Unit 7+: Nature, seasons, feelings, and health conversations.",
+      "malaysianCulturalReferences": ["Rolling emerald tea plantation terraces", "Misty highland hills", "Warm tea pavilion"],
+      "artDirection": "Layered undulating lush green highland tea terraces with cool morning mist; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/future-cameron.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": { "light": "Fresh misty leaf-green & morning cream", "dark": "Cool pine-emerald dusk mist" }
+    },
+    {
+      "assetId": "roadmap-scene-future-sabah",
+      "sceneId": "sabah-kinabalu",
+      "region": "Sabah",
+      "educationalPurpose": "Future Unit 8+: Outdoor adventure, travel logistics, and East Malaysian culture.",
+      "malaysianCulturalReferences": ["Mount Kinabalu granite silhouette above clouds", "Borneo rainforest canopy", "Rafflesia accent"],
+      "artDirection": "Majestic misty mountain peak rising above lush rainforest in warm sunrise tones; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/future-sabah.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": { "light": "Golden highland dawn & indigo peaks", "dark": "Starlit mountain silhouette" }
+    },
+    {
+      "assetId": "roadmap-scene-future-sarawak",
+      "sceneId": "sarawak-hornbill",
+      "region": "Sarawak",
+      "educationalPurpose": "Future Unit 9+: Festivals, traditions, and advanced community conversations.",
+      "malaysianCulturalReferences": ["Kuching riverfront boardwalk", "Stylized rhinoceros hornbill silhouette", "Longhouse timber roof motif"],
+      "artDirection": "Warm golden riverfront twilight with Borneo rainforest silhouette and hornbill glide; no text.",
+      "dimensions": { "width": 1080, "height": 324, "aspectRatio": "10:3" },
+      "targetOutputPath": "/roadmap/scenes/future-sarawak.webp",
+      "maxFileSizeKB": 45,
+      "themeRequirements": { "light": "Warm golden river sunlight & deep green", "dark": "Lantern-lit Kuching waterfront night" }
+    }
+  ]
+}

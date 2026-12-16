@@ -8,11 +8,12 @@ import {
   Eye,
   Flame,
   HelpCircle,
+  Lock,
   RotateCcw,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import type { ParticlePreset } from '../components/CelebrationParticles';
 import {
@@ -39,6 +40,7 @@ import {
   type LessonComboState,
 } from '../engine/combo';
 import { evaluateExerciseResponse, type EvaluationResult } from '../engine/evaluator';
+import { getLessonAccessStatus } from '../engine/progression';
 import { stopSpeech } from '../engine/speech';
 import { useFeedback } from '../hooks/useFeedback';
 import './LessonPage.css';
@@ -117,11 +119,16 @@ function LessonSession({
   courseId: CourseDirection | undefined;
   lessonId: string | undefined;
 }) {
-  const { recordLessonCompletion } = useAppState();
+  const { state, isHydrated, recordLessonCompletion } = useAppState();
   const { playSfx, vibrate } = useFeedback();
+  const [searchParams] = useSearchParams();
 
   const validCourseId: CourseDirection = courseId === 'ms-to-en' ? 'ms-to-en' : 'en-to-ms';
   const lesson = lessonId ? getLessonById(validCourseId, lessonId) : undefined;
+  const devBypass = import.meta.env.DEV && searchParams.get('devUnlock') === '1';
+  const accessStatus = lesson
+    ? getLessonAccessStatus(validCourseId, lesson.id, state.progress)
+    : null;
 
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [queue, setQueue] = useState<Exercise[]>([]);
@@ -423,6 +430,10 @@ function LessonSession({
       newStreakCount: completion.newStreakCount,
       dailyGoalReachedNow: completion.dailyGoalReachedNow,
       unitCompletedNow: completion.unitCompletedNow,
+      completedUnitOrder: completion.completedUnitOrder,
+      unitBonusXpAwarded: completion.unitBonusXpAwarded,
+      earnedPassportStamp: completion.earnedPassportStamp,
+      unlockedNextUnitOrder: completion.unlockedNextUnitOrder,
       newlyUnlockedAchievements: completion.newlyUnlockedAchievements,
       missedExercises,
       nextLesson: nextSibling ? { id: nextSibling.id, title: nextSibling.title } : undefined,
@@ -441,6 +452,100 @@ function LessonSession({
           <Link to="/learn" className="btn btn-primary">
             Back to Learn
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Wait briefly for IndexedDB hydration before locking direct deep links so returning learners never flash locked
+  if (!isHydrated && !devBypass && lesson.order > 1 && !accessStatus?.allowed) {
+    return (
+      <div className="container-narrow" style={{ paddingTop: '56px', textAlign: 'center' }}>
+        <p style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Loading your adventure…</p>
+      </div>
+    );
+  }
+
+  // Route-level sequential progression enforcement: prevent accidental direct URL bypass
+  if (!devBypass && accessStatus && !accessStatus.allowed) {
+    const prereq = accessStatus.status?.prerequisiteLesson;
+    const isMsUi = validCourseId === 'ms-to-en';
+    const currentStop = accessStatus.currentLesson;
+
+    return (
+      <div className="container-narrow" style={{ paddingTop: '36px' }}>
+        <div
+          className="card-elevated card-padded animate-rise"
+          style={{
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '14px',
+          }}
+          role="region"
+          aria-label="Locked lesson notice"
+        >
+          <span
+            className="badge badge-neutral"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Lock size={14} aria-hidden="true" />
+            <span>{isMsUi ? 'Destinasi Terkunci' : 'Stop Locked'}</span>
+          </span>
+
+          <RimauMascot
+            size="sm"
+            mood="thinking"
+            priority
+            speech={
+              isMsUi
+                ? `Hampir sampai! Lengkapkan Pelajaran ${prereq?.order ?? lesson.order - 1} dahulu sebelum membuka hentian ini.`
+                : `Almost there! Finish Lesson ${prereq?.order ?? lesson.order - 1} first to unlock this Malaysian stop.`
+            }
+          />
+
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.6rem)', marginBottom: '6px' }}>
+              {isMsUi ? `Pelajaran ${lesson.order}: ${lesson.title}` : `Lesson ${lesson.order}: ${lesson.title}`}
+            </h1>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', maxWidth: '46ch' }}>
+              {prereq
+                ? isMsUi
+                  ? `Lengkapkan Pelajaran ${prereq.order} (${prereq.title}) terlebih dahulu untuk membuka pelajaran ini.`
+                  : `Complete Lesson ${prereq.order} (${prereq.title}) first to unlock this lesson.`
+                : isMsUi
+                  ? 'Lengkapkan pelajaran sebelumnya terlebih dahulu untuk meneruskan kembara anda.'
+                  : 'Complete your earlier stops first to continue your Malaysian adventure.'}
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              width: '100%',
+              maxWidth: '320px',
+              marginTop: '4px',
+            }}
+          >
+            {currentStop && (
+              <Link
+                to={`/lesson/${validCourseId}/${currentStop.id}`}
+                className="btn btn-primary btn-lg btn-block"
+              >
+                <span>
+                  {isMsUi
+                    ? `Pergi ke Pelajaran ${currentStop.order}: ${currentStop.title}`
+                    : `Go to Lesson ${currentStop.order}: ${currentStop.title}`}
+                </span>
+              </Link>
+            )}
+            <Link to="/learn" className="btn btn-secondary btn-block">
+              {isMsUi ? 'Kembali ke Peta Kembara' : 'Back to Adventure Roadmap'}
+            </Link>
+          </div>
         </div>
       </div>
     );

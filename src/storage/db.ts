@@ -1,14 +1,16 @@
-import type { GuestAppState } from './types';
+import { COURSE_LIST } from '../curriculum';
+import { getRoadmapWorldForUnit, UNIT_COMPLETION_BONUS_XP } from './migrationHelpers';
+import type { GuestAppState, PassportStampRecord } from './types';
 
 const DB_NAME = 'learnmalaylah-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'app_state';
 const STATE_KEY = 'guest_state_v1';
 const FALLBACK_LS_KEY = 'learnmalaylah_guest_state_v1';
 
 export function createDefaultGuestState(): GuestAppState {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: Date.now(),
     profile: {
       onboardingCompleted: false,
@@ -40,6 +42,8 @@ export function createDefaultGuestState(): GuestAppState {
       achievements: [],
       totalReviewsCompleted: 0,
       bestAnswerCombo: 0,
+      completedUnits: [],
+      passportStamps: {},
     },
   };
 }
@@ -54,6 +58,7 @@ function openDatabase(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = () => {
       const db = request.result;
+      // Non-destructive v1 -> v2 upgrade: preserve existing app_state store intact
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME);
       }
@@ -64,10 +69,21 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+/**
+ * Validates and non-destructively migrates GuestAppState from v1 or v2.
+ * Preserves all XP, streaks, completed lessons, review items, and achievements,
+ * and backfills completedUnits & passportStamps for any already-finished units.
+ */
 export function validateGuestState(candidate: unknown): GuestAppState | null {
   if (!candidate || typeof candidate !== 'object') return null;
-  const obj = candidate as Partial<GuestAppState>;
-  if (obj.schemaVersion !== 1) return null;
+  const obj = candidate as {
+    schemaVersion?: unknown;
+    updatedAt?: unknown;
+    profile?: Partial<GuestAppState['profile']>;
+    progress?: Partial<GuestAppState['progress']>;
+  };
+
+  if (obj.schemaVersion !== 1 && obj.schemaVersion !== 2) return null;
   if (!obj.profile || typeof obj.profile !== 'object') return null;
   if (!obj.progress || typeof obj.progress !== 'object') return null;
 
@@ -83,9 +99,54 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
       ? obj.profile.reducedMotion
       : base.profile.reducedMotion;
 
+  const lessons = obj.progress.lessons ?? {};
+  const completedUnitsSet = new Set<string>(
+    Array.isArray(obj.progress.completedUnits)
+      ? obj.progress.completedUnits.filter((u): u is string => typeof u === 'string')
+      : [],
+  );
+  const passportStamps: Record<string, PassportStampRecord> =
+    obj.progress.passportStamps && typeof obj.progress.passportStamps === 'object'
+      ? { ...obj.progress.passportStamps }
+      : {};
+
+  // Non-destructive migration backfill: if a learner previously finished every playable
+  // lesson in a unit, award them the corresponding unit stamp without wiping any progress.
+  const nowMs = typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now();
+  for (const course of COURSE_LIST) {
+    for (const unit of course.units) {
+      const playable = unit.lessons.filter((l) => l.status === 'playable');
+      const allDone =
+        playable.length > 0 &&
+        playable.every((l) => {
+          const rec = lessons[l.id];
+          return rec && (rec.status === 'completed' || rec.status === 'mastered');
+        });
+      if (allDone) {
+        completedUnitsSet.add(unit.id);
+        if (!passportStamps[unit.id]) {
+          const world = getRoadmapWorldForUnit(unit.order);
+          passportStamps[unit.id] = {
+            stampId: world.passportStamp.stampId,
+            unitId: unit.id,
+            courseId: course.id,
+            unitOrder: unit.order,
+            earnedAt: nowMs,
+            bonusXpAwarded: UNIT_COMPLETION_BONUS_XP,
+          };
+        }
+      }
+    }
+  }
+
+  const unlockedOverrides =
+    obj.progress.unlockedOverrides && typeof obj.progress.unlockedOverrides === 'object'
+      ? obj.progress.unlockedOverrides
+      : undefined;
+
   return {
-    schemaVersion: 1,
-    updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
+    schemaVersion: 2,
+    updatedAt: nowMs,
     profile: {
       ...base.profile,
       ...obj.profile,
@@ -100,7 +161,7 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
         ...(obj.progress.streak ?? {}),
       },
       dailyMinutes: obj.progress.dailyMinutes ?? {},
-      lessons: obj.progress.lessons ?? {},
+      lessons,
       reviewItems: obj.progress.reviewItems ?? {},
       achievements: Array.isArray(obj.progress.achievements) ? obj.progress.achievements : [],
       totalReviewsCompleted:
@@ -111,6 +172,9 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
         typeof obj.progress.bestAnswerCombo === 'number' && obj.progress.bestAnswerCombo >= 0
           ? obj.progress.bestAnswerCombo
           : 0,
+      completedUnits: Array.from(completedUnitsSet),
+      passportStamps,
+      ...(unlockedOverrides ? { unlockedOverrides } : {}),
     },
   };
 }
@@ -158,6 +222,7 @@ export async function loadGuestState(): Promise<GuestAppState> {
 export async function saveGuestState(state: GuestAppState): Promise<void> {
   const payload: GuestAppState = {
     ...state,
+    schemaVersion: 2,
     updatedAt: Date.now(),
   };
 

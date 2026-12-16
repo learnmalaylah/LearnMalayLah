@@ -215,6 +215,9 @@ export default function FeedbackLabPage() {
     newStreakCount: Math.max(1, state.progress.streak.current || 4),
     dailyGoalReachedNow: summaryPreset === 'standard',
     unitCompletedNow: summaryPreset === 'unit',
+    completedUnitOrder: summaryPreset === 'unit' ? 1 : undefined,
+    unitBonusXpAwarded: summaryPreset === 'unit' ? 50 : 0,
+    unlockedNextUnitOrder: summaryPreset === 'unit' ? 2 : undefined,
     newlyUnlockedAchievements: summaryPreset === 'perfect' ? ['first-lesson', 'mastery-focus'] : [],
     missedExercises: summaryPreset === 'standard' ? sampleMissed : [],
   };

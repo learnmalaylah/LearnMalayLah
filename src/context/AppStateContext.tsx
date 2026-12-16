@@ -11,6 +11,8 @@ import {
 import { getCourse, getLessonById } from '../curriculum';
 import type { CourseDirection } from '../curriculum/types';
 import { evaluateAchievements } from '../engine/achievements';
+import { isLessonCompletedRecord, UNIT_COMPLETION_BONUS_XP } from '../engine/progression';
+import { getRoadmapWorldForUnit } from '../engine/roadmapWorlds';
 import {
   createInitialReviewItem,
   getLocalDateKey,
@@ -25,7 +27,7 @@ import {
   parseImportedGuestState,
   saveGuestState,
 } from '../storage/db';
-import type { GuestAppState, UserProfile } from '../storage/types';
+import type { GuestAppState, PassportStampRecord, UserProfile } from '../storage/types';
 
 export interface LessonCompletionPayload {
   courseId: CourseDirection;
@@ -47,6 +49,11 @@ export interface LessonCompletionResult {
   previousBestCombo: number;
   dailyGoalReachedNow: boolean;
   unitCompletedNow: boolean;
+  completedUnitId?: string;
+  completedUnitOrder?: number;
+  unitBonusXpAwarded: number;
+  earnedPassportStamp?: PassportStampRecord;
+  unlockedNextUnitOrder?: number;
 }
 
 interface AppStateContextValue {
@@ -188,6 +195,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           previousBestCombo: state.progress.bestAnswerCombo,
           dailyGoalReachedNow: false,
           unitCompletedNow: false,
+          unitBonusXpAwarded: 0,
         };
       }
       if (completionToken) {
@@ -199,6 +207,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const lesson = getLessonById(courseId, lessonId);
       const course = getCourse(courseId);
       const owningUnit = course.units.find((u) => u.lessons.some((l) => l.id === lessonId));
+      const nextUnitInCourse = owningUnit
+        ? course.units.find((u) => u.order === owningUnit.order + 1)
+        : undefined;
 
       const computeUpdatedProgress = (prev: GuestAppState) => {
         const existingLesson = prev.progress.lessons[lessonId];
@@ -227,33 +238,68 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           }
         }
 
+        const nextLessons = {
+          ...prev.progress.lessons,
+          [lessonId]: {
+            lessonId,
+            courseId,
+            status: isMastered ? ('mastered' as const) : ('completed' as const),
+            bestScore,
+            lastScore: scorePercent,
+            attempts: (existingLesson?.attempts ?? 0) + 1,
+            completedAt: existingLesson?.completedAt ?? nowMs,
+            masteredAt: isMastered ? (existingLesson?.masteredAt ?? nowMs) : null,
+          },
+        };
+
+        // First-time unit completion check (never re-awards on replay)
+        const prevCompletedUnits = prev.progress.completedUnits ?? [];
+        const prevPassportStamps = prev.progress.passportStamps ?? {};
+        let nextCompletedUnits = prevCompletedUnits;
+        let nextPassportStamps = prevPassportStamps;
+        let unitBonusXp = 0;
+
+        if (owningUnit && !prevCompletedUnits.includes(owningUnit.id)) {
+          const playableUnitLessons = owningUnit.lessons.filter((l) => l.status === 'playable');
+          const allUnitLessonsDone =
+            playableUnitLessons.length > 0 &&
+            playableUnitLessons.every((l) => isLessonCompletedRecord(nextLessons[l.id]));
+
+          if (allUnitLessonsDone) {
+            unitBonusXp = UNIT_COMPLETION_BONUS_XP;
+            nextCompletedUnits = [...prevCompletedUnits, owningUnit.id];
+            const world = getRoadmapWorldForUnit(owningUnit.order);
+            nextPassportStamps = {
+              ...prevPassportStamps,
+              [owningUnit.id]: {
+                stampId: world.passportStamp.stampId,
+                unitId: owningUnit.id,
+                courseId,
+                unitOrder: owningUnit.order,
+                earnedAt: nowMs,
+                bonusXpAwarded: unitBonusXp,
+              },
+            };
+          }
+        }
+
         const nextStreak = prev.profile.streakEnabled
           ? updateDailyStreak(prev.progress.streak, todayKey)
           : prev.progress.streak;
 
         const nextProgress = {
           ...prev.progress,
-          xp: prev.progress.xp + xpEarned,
+          xp: prev.progress.xp + xpEarned + unitBonusXp,
           streak: nextStreak,
           dailyMinutes: {
             ...prev.progress.dailyMinutes,
             [todayKey]: (prev.progress.dailyMinutes[todayKey] ?? 0) + Math.max(1, minutesSpent),
           },
-          lessons: {
-            ...prev.progress.lessons,
-            [lessonId]: {
-              lessonId,
-              courseId,
-              status: isMastered ? ('mastered' as const) : ('completed' as const),
-              bestScore,
-              lastScore: scorePercent,
-              attempts: (existingLesson?.attempts ?? 0) + 1,
-              completedAt: existingLesson?.completedAt ?? nowMs,
-              masteredAt: isMastered ? (existingLesson?.masteredAt ?? nowMs) : null,
-            },
-          },
+          lessons: nextLessons,
           reviewItems: nextReviewItems,
           bestAnswerCombo: Math.max(prev.progress.bestAnswerCombo ?? 0, bestCombo),
+          completedUnits: nextCompletedUnits,
+          passportStamps: nextPassportStamps,
         };
 
         const updatedAchievements = evaluateAchievements(nextProgress);
@@ -281,19 +327,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         prevMinutesToday < state.profile.dailyGoalMinutes &&
         nextMinutesToday >= state.profile.dailyGoalMinutes;
 
-      let unitCompletedNow = false;
-      if (owningUnit) {
-        const playableUnitLessons = owningUnit.lessons.filter((l) => l.status === 'playable');
-        const wasUnitDone = playableUnitLessons.every((l) => {
-          const rec = state.progress.lessons[l.id];
-          return rec && (rec.status === 'completed' || rec.status === 'mastered');
-        });
-        const isUnitDoneNow = playableUnitLessons.every((l) => {
-          const rec = previewNext.lessons[l.id];
-          return rec && (rec.status === 'completed' || rec.status === 'mastered');
-        });
-        unitCompletedNow = !wasUnitDone && isUnitDoneNow;
-      }
+      const unitCompletedNow = Boolean(
+        owningUnit &&
+          !(state.progress.completedUnits ?? []).includes(owningUnit.id) &&
+          previewNext.completedUnits.includes(owningUnit.id),
+      );
+      const earnedPassportStamp =
+        unitCompletedNow && owningUnit ? previewNext.passportStamps[owningUnit.id] : undefined;
+      const unitBonusXpAwarded = unitCompletedNow ? UNIT_COMPLETION_BONUS_XP : 0;
 
       commitState((prev) => ({
         ...prev,
@@ -310,6 +351,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         previousBestCombo,
         dailyGoalReachedNow,
         unitCompletedNow,
+        completedUnitId: unitCompletedNow ? owningUnit?.id : undefined,
+        completedUnitOrder: unitCompletedNow ? owningUnit?.order : undefined,
+        unitBonusXpAwarded,
+        earnedPassportStamp,
+        unlockedNextUnitOrder: unitCompletedNow ? nextUnitInCourse?.order : undefined,
       };
     },
     [commitState, state],
