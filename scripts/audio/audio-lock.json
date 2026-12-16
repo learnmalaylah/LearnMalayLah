@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "provider": "gemini",
+  "updatedAt": "2026-12-16T08:04:41.461Z",
+  "clips": {
+    "en-us-excuse-me": {
+      "hash": "cc083795e0e0c738",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me",
+      "relFile": "audio/en-US/en-us-excuse-me.mp3"
+    },
+    "en-us-excuse-me-lrt": {
+      "hash": "b6ec0335e6ee9f23",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, where is the LRT station?",
+      "relFile": "audio/en-US/en-us-excuse-me-lrt.mp3"
+    },
+    "en-us-good-morning": {
+      "hash": "1ab234d836744545",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Good morning",
+      "relFile": "audio/en-US/en-us-good-morning.mp3"
+    },
+    "en-us-hello-my-name-is-nurul": {
+      "hash": "3da7fc8a3323b65e",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Hello, my name is Nurul.",
+      "relFile": "audio/en-US/en-us-hello-my-name-is-nurul.mp3"
+    },
+    "en-us-how-are-you": {
+      "hash": "cbc609ffc523fe69",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "How are you?",
+      "relFile": "audio/en-US/en-us-how-are-you.mp3"
+    },
+    "en-us-how-are-you-im-doing-well": {
+      "hash": "f6f2e075e8f58bcd",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "How are you? I'm doing well, thank you.",
+      "relFile": "audio/en-US/en-us-how-are-you-im-doing-well.mp3"
+    },
+    "en-us-i-am-from-johor-bahru": {
+      "hash": "79dfe8a5204de995",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I am from Johor Bahru.",
+      "relFile": "audio/en-US/en-us-i-am-from-johor-bahru.mp3"
+    },
+    "en-us-i-am-from-malaysia": {
+      "hash": "24668e114c9c0de1",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I am from Malaysia",
+      "relFile": "audio/en-US/en-us-i-am-from-malaysia.mp3"
+    },
+    "en-us-i-live-in-kl": {
+      "hash": "3af2c0db1cdb6e8d",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I live in Kuala Lumpur.",
+      "relFile": "audio/en-US/en-us-i-live-in-kl.mp3"
+    },
+    "en-us-i-would-like-a-coffee": {
+      "hash": "6d3d35475023e5d3",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I would like a coffee, please.",
+      "relFile": "audio/en-US/en-us-i-would-like-a-coffee.mp3"
+    },
+    "en-us-i-would-like-some-water": {
+      "hash": "52a59562572962b5",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I would like some water, please.",
+      "relFile": "audio/en-US/en-us-i-would-like-some-water.mp3"
+    },
+    "en-us-my-name-is-nurul": {
+      "hash": "7d485e2c259b3261",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My name is Nurul",
+      "relFile": "audio/en-US/en-us-my-name-is-nurul.mp3"
+    },
+    "en-us-nice-to-meet-you": {
+      "hash": "e72d2e073ceb4a16",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Nice to meet you",
+      "relFile": "audio/en-US/en-us-nice-to-meet-you.mp3"
+    },
+    "en-us-thank-you": {
+      "hash": "17e236a0ae7d0906",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Thank you",
+      "relFile": "audio/en-US/en-us-thank-you.mp3"
+    },
+    "en-us-thank-you-very-much": {
+      "hash": "966fc96cbd91f3f0",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Thank you very much",
+      "relFile": "audio/en-US/en-us-thank-you-very-much.mp3"
+    },
+    "en-us-thanks-a-lot": {
+      "hash": "b8d599cbf62c9d68",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Thanks a lot!",
+      "relFile": "audio/en-US/en-us-thanks-a-lot.mp3"
+    },
+    "en-us-youre-welcome": {
+      "hash": "9fee560990d959cd",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "You're welcome",
+      "relFile": "audio/en-US/en-us-youre-welcome.mp3"
+    },
+    "ms-my-apa-khabar-khabar-baik": {
+      "hash": "5d6c9bc9e94a4149",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Apa khabar? Khabar baik.",
+      "relFile": "audio/ms-MY/ms-my-apa-khabar-khabar-baik.mp3"
+    },
+    "ms-my-jom-makan": {
+      "hash": "9c14a75ad19e1c37",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Jom makan!",
+      "relFile": "audio/ms-MY/ms-my-jom-makan.mp3"
+    },
+    "ms-my-jom-makan-tengah-hari": {
+      "hash": "946b1248cc4c31b0",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Jom makan tengah hari!",
+      "relFile": "audio/ms-MY/ms-my-jom-makan-tengah-hari.mp3"
+    },
+    "ms-my-khabar-baik-terima-kasih": {
+      "hash": "a3fbda589170719c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Khabar baik, terima kasih",
+      "relFile": "audio/ms-MY/ms-my-khabar-baik-terima-kasih.mp3"
+    },
+    "ms-my-kita-makan-bersama": {
+      "hash": "7956faaa8060f286",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kita makan bersama",
+      "relFile": "audio/ms-MY/ms-my-kita-makan-bersama.mp3"
+    },
+    "ms-my-kita-minum-kopi": {
+      "hash": "7c5994b850aadb9f",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kita minum kopi",
+      "relFile": "audio/ms-MY/ms-my-kita-minum-kopi.mp3"
+    },
+    "ms-my-mari-kita-makan": {
+      "hash": "f2cd911c6632f785",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Mari kita makan tengah hari.",
+      "relFile": "audio/ms-MY/ms-my-mari-kita-makan.mp3"
+    },
+    "ms-my-nama-saya-amir": {
+      "hash": "a5885f379bd8980c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Nama saya Amir",
+      "relFile": "audio/ms-MY/ms-my-nama-saya-amir.mp3"
+    },
+    "ms-my-nama-saya-sara": {
+      "hash": "29174a0a67acb46b",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Nama saya Sara",
+      "relFile": "audio/ms-MY/ms-my-nama-saya-sara.mp3"
+    },
+    "ms-my-sama-sama": {
+      "hash": "61b9c6b2bf6f6c9c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Sama-sama",
+      "relFile": "audio/ms-MY/ms-my-sama-sama.mp3"
+    },
+    "ms-my-saya-mahu-makan": {
+      "hash": "16e6e2cfa1d93154",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya mahu makan.",
+      "relFile": "audio/ms-MY/ms-my-saya-mahu-makan.mp3"
+    },
+    "ms-my-saya-mahu-makan-saya-nak-makan": {
+      "hash": "3ff475a8432ee65c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya mahu makan. Saya nak makan.",
+      "relFile": "audio/ms-MY/ms-my-saya-mahu-makan-saya-nak-makan.mp3"
+    },
+    "ms-my-saya-mahu-minum-air": {
+      "hash": "94bee01fdc0caf41",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya mahu minum air.",
+      "relFile": "audio/ms-MY/ms-my-saya-mahu-minum-air.mp3"
+    },
+    "ms-my-saya-nak-makan": {
+      "hash": "349881071808abb4",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya nak makan.",
+      "relFile": "audio/ms-MY/ms-my-saya-nak-makan.mp3"
+    },
+    "ms-my-saya-tinggal-di-kl": {
+      "hash": "c6125760c7861e6a",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya tinggal di Kuala Lumpur",
+      "relFile": "audio/ms-MY/ms-my-saya-tinggal-di-kl.mp3"
+    },
+    "ms-my-saya-tinggal-di-pulau-pinang": {
+      "hash": "ff8b80f62ae2cd2d",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya tinggal di Pulau Pinang",
+      "relFile": "audio/ms-MY/ms-my-saya-tinggal-di-pulau-pinang.mp3"
+    },
+    "ms-my-selamat-pagi": {
+      "hash": "081aaf8b5da4d585",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Selamat pagi",
+      "relFile": "audio/ms-MY/ms-my-selamat-pagi.mp3"
+    },
+    "ms-my-selamat-petang": {
+      "hash": "ee4530185978f849",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Selamat petang, apa khabar?",
+      "relFile": "audio/ms-MY/ms-my-selamat-petang.mp3"
+    },
+    "ms-my-terima-kasih": {
+      "hash": "3f0be00a0235c1b3",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Terima kasih",
+      "relFile": "audio/ms-MY/ms-my-terima-kasih.mp3"
+    }
+  }
+}

@@ -32,10 +32,10 @@
   - Removed duplicate `public/assets/rimau-mascot.jpg` (50 KB) and unused template assets (`hero.png`, `vite.svg`).
   - Optimized PWA icons: `icon-512.png` `371.9 KB` → `33.7 KB` (**90.9% smaller**), `icon-192.png` `57.6 KB` → `8.1 KB` (**86.0% smaller**), `apple-touch-icon.png` `51.0 KB` → `7.4 KB` (**85.5% smaller**).
   - Switched above-the-fold logo & mascot to `loading="eager"` + `fetchPriority="high"` + explicit 1:1 dimensions (zero CLS).
-- **Automated Audio Pipeline & Voice Provider Strategy (`scripts/audio/`)**:
-  - Built zero-dependency automated CLI (`npm run audio:audit`, `npm run audio:sample`, `npm run audio:sync`) that extracts all spoken phrases from `src/curriculum/courses/*.ts` and `LandingPage.tsx`, deduplicates by `audioId` & normalized text (47 refs → 36 unique clips, 713 chars), tracks SHA-256 content hashes in `scripts/audio/audio-lock.json`, prunes orphaned files, and auto-regenerates `src/curriculum/audioManifest.ts`.
-  - Implemented official REST adapters for **Microsoft Azure AI Speech** (`ms-MY-YasminNeural` / `ms-MY-OsmanNeural`), **Google Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`), and **Google Cloud TTS** (`ms-MY-Wavenet-A/B`) plus Workbox `CacheFirst` offline audio caching (`mp3`/`wav`/`opus`).
-  - Documented verified Google AI Pro **\$10/month** developer credit benefits, licensing audit, and exact expansion cost projections in `docs/AUDIO_STRATEGY.md`.
+- **Automated Audio Pipeline & Live Neural Voice Integration (`scripts/audio/`, `public/audio/`)**:
+  - Built zero-dependency automated CLI (`npm run audio:audit`, `npm run audio:sample`, `npm run audio:sync`) that extracts all spoken phrases from `src/curriculum/courses/*.ts` and `LandingPage.tsx`, deduplicates by `audioId` & normalized text (47 refs → 36 unique clips, 713 chars), tracks SHA-256 content hashes in `scripts/audio/audio-lock.json`, prunes orphaned files, and auto-regenerates `src/curriculum/audioManifest.ts` + lazy `src/curriculum/audioInlineBundle.ts`.
+  - Generated 12 voice audition clips on free-tier Gemini TTS and built `/#/audition` (`VoiceAuditionPage.tsx`) for side-by-side comparison.
+  - Following founder voice approval (**`Kore`** for Malaysian Malay `ms-MY`, **`Aoede`** for English `en-US`), generated and `ffprobe`-verified all **36/36 unique curriculum MP3 clips** (`19 ms-MY` + `17 en-US`, `390.3 KB` total, `0` corrupt files) at **AED 0** on the free tier, wired across Landing, Lessons, Review, Reference, and Settings (`18/18` vocabulary clips + all sentence/exercise clips active) with Workbox `CacheFirst` offline caching and automatic lazy inline fallback for `blob:` cloud previews.
 
 ---
 
@@ -46,16 +46,14 @@
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
 | `npm run test` | Pass (6 test files, 20/20 Vitest tests passed — including automated audio pipeline extraction/dedup/caching/pruning tests) |
-| `npm run build` | Pass (PWA precache `490.24 KiB` with Workbox offline audio caching) |
-| `npm run audio:audit` | Pass (47 raw refs → 11 deduped → 36 unique clips, 713 chars, ~1.04 min) |
-| Remote Browser QA — Mobile `390×844` & `320×568` + Desktop `1280×800` + Zero-Iframe Phone View (`#/phone`) | Pass — 0 horizontal overflow, crisp inline WebP Rimau logo & mascot, 0 JS errors |
+| `npm run build` | Pass (48 precache entries, `890.27 KiB` total including all 36 static MP3 clips cached offline; lazy `audioInlineBundle` & `VoiceAuditionPage` excluded from precache) |
+| `npm run audio:sync` + `ffprobe` | Pass (36/36 unique MP3 clips cached & verified, `390.3 KB` total, `0` bad clips, `0` orphans) |
+| Remote Browser QA — Mobile `390×844` & `320×568`, Desktop `1280×800`, Phone View (`#/phone`), Voice Audition (`#/audition`), Live Static Lesson Audio | Pass — 0 horizontal overflow, crisp inline WebP Rimau logo & mascot, `18/18` Settings static audio coverage confirmed, Play/Slow/Stop verified on Landing, Lesson 1, Reference, and Voice Audition with 0 JS console errors |
 
 ---
 
-## 3. Pending Founder Decisions & Next Steps
+## 3. Next Steps
 
-1. **Choose & Provide One Free Voice API Key (`docs/AUDIO_STRATEGY.md`)**:
-   - **Option A (Best Malaysian Malay Consistency — AED 0)**: Create a free Azure AI Speech **F0** resource (`southeastasia`, 500,000 neural chars/month hard-capped, no auto-billing) and provide `AZURE_SPEECH_KEY` so we can run `npm run audio:sample` and `npm run audio:sync` automatically.
-   - **Option B (Fastest Setup — Zero Credit Card)**: Create a free Google AI Studio `GEMINI_API_KEY` (or claim your existing **Google AI Pro \$10/month** developer credits) so we can audition **Gemini 3.8 Flash TTS** (`ms-MY` + `en-US`) and sync all 36 clips automatically.
-2. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-3. **Milestone 4 Curriculum Expansion**: Expand Unit 1 lessons — and run `npm run audio:sync` after each new lesson to generate only the new clips automatically.
+1. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
+2. **Milestone 4 Curriculum Expansion**: Expand Unit 1 & Unit 2 lessons — and run `npm run audio:sync` after adding lessons so only new/changed clips are synthesized automatically using approved **`Kore` (`ms-MY`)** and **`Aoede` (`en-US`)** voices.
+3. **Optional Future Scaling**: When expanding beyond free-tier daily caps in one batch, either run `npm run audio:sync` incrementally across free-tier windows (AED 0), claim existing **Google AI Pro \$10/month** developer credits, or optionally add Azure AI Speech Free F0 (`ms-MY-YasminNeural`).

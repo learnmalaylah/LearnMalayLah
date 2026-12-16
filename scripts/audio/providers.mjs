@@ -16,12 +16,12 @@ export const VOICE_PRESETS = {
   },
   gemini: {
     'ms-MY': {
-      primary: { id: 'Kore', label: 'Kore (Warm Female · Gemini 3.8 Flash TTS)' },
-      secondary: { id: 'Puck', label: 'Puck (Friendly Male · Gemini 3.8 Flash TTS)' },
+      primary: { id: 'Kore', label: 'Kore (Warm Female · Gemini TTS)' },
+      secondary: { id: 'Puck', label: 'Puck (Friendly Male · Gemini TTS)' },
     },
     'en-US': {
-      primary: { id: 'Aoede', label: 'Aoede (Clear Female · Gemini 3.8 Flash TTS)' },
-      secondary: { id: 'Charon', label: 'Charon (Clear Male · Gemini 3.8 Flash TTS)' },
+      primary: { id: 'Aoede', label: 'Aoede (Clear Female · Gemini TTS)' },
+      secondary: { id: 'Charon', label: 'Charon (Clear Male · Gemini TTS)' },
     },
   },
   'google-cloud': {
@@ -132,19 +132,16 @@ function wrapPcm16AsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSamp
   return Buffer.concat([header, pcmBuffer]);
 }
 
-/**
- * Official Google Gemini API Text-to-Speech (gemini-3.8-flash-tts / gemini-2.5-flash-preview-tts).
- * Accepts any valid Gemini API key format (including AQ.* and AIza*) via x-goog-api-key.
- */
-async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
-  const apiKey = (process.env.GEMINI_API_KEY_RAW || process.env.GEMINI_API_KEY || '').trim();
-  const model = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
-  if (!apiKey) {
-    throw new Error(
-      'Missing GEMINI_API_KEY (or GEMINI_API_KEY_RAW) environment variable. Create a free API key in Google AI Studio.',
-    );
-  }
+const DEFAULT_GEMINI_TTS_MODELS = [
+  'gemini-3.8-flash-tts',
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts',
+];
 
+const exhaustedGeminiModels = new Set();
+
+function buildGeminiParts(model, text, lang, slow) {
   const style =
     lang === 'ms-MY'
       ? slow
@@ -154,57 +151,139 @@ async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
         ? 'Speak slowly, clearly, and warmly in natural international English for a beginner learner.'
         : 'Speak clearly, warmly, and naturally in conversational English.';
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const isGemini38 = model.includes('3.8');
-  const payload = {
-    contents: [
-      {
-        role: 'user',
-        parts: isGemini38
-          ? [{ text, speechMetadata: { style } }]
-          : [{ text: `${style}\n\n${text}` }],
-      },
-    ],
-    generationConfig: {
-      responseModalities: ['AUDIO'],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: {
-            voiceName: voiceId,
+  if (model.includes('3.8')) {
+    return [{ text, speechMetadata: { style } }];
+  }
+  if (model.includes('3.1')) {
+    const promptPrefix =
+      lang === 'ms-MY'
+        ? slow
+          ? 'Say slowly and clearly in authentic Malaysian Malay:'
+          : 'Say naturally in authentic Malaysian Malay:'
+        : slow
+          ? 'Say slowly and clearly in English:'
+          : 'Say naturally in English:';
+    return [{ text: `${promptPrefix} ${text}` }];
+  }
+  // gemini-2.5-*-preview-tts reliably emits audio with explicit verbatim read-aloud framing
+  return [
+    {
+      text:
+        lang === 'ms-MY'
+          ? `Read the following Malaysian Malay phrase aloud naturally, without adding any extra words: ${text}`
+          : `Read the following English phrase aloud naturally, without adding any extra words: ${text}`,
+    },
+  ];
+}
+
+/**
+ * Official Google Gemini API Text-to-Speech.
+ * Uses approved Kore (ms-MY) and Aoede (en-US) voices, accepting AQ.* and AIza* keys via x-goog-api-key.
+ * Automatically steps through available free-tier Gemini TTS models if a model hits its daily quota.
+ */
+async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
+  const apiKey = (process.env.GEMINI_API_KEY_RAW || process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    throw new Error(
+      'Missing GEMINI_API_KEY (or GEMINI_API_KEY_RAW) environment variable. Create a free API key in Google AI Studio.',
+    );
+  }
+
+  const configuredModels = process.env.GEMINI_TTS_MODEL
+    ? [process.env.GEMINI_TTS_MODEL]
+    : DEFAULT_GEMINI_TTS_MODELS;
+
+  const candidateModels = configuredModels.filter((m) => !exhaustedGeminiModels.has(m));
+  if (candidateModels.length === 0) {
+    throw new Error('All configured free-tier Gemini TTS models have reached their daily quota.');
+  }
+
+  let lastError = null;
+
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+    const maxAttempts = 4;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const parts =
+        attempt > 1 && !model.includes('3.8')
+          ? [{ text: `Say aloud: "${text}"` }]
+          : buildGeminiParts(model, text, lang, slow);
+
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: voiceId,
+              },
+            },
           },
         },
-      },
-    },
-  };
+      };
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify(payload),
-  });
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini TTS API error (${res.status}): ${errText.slice(0, 280)}`);
+      if (res.ok) {
+        const json = await res.json();
+        const part = json?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+        if (!part) {
+          lastError = new Error(`Gemini TTS (${model}) returned no inline audio data.`);
+          if (attempt < 3) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            continue;
+          }
+          break;
+        }
+
+        const rawBuf = Buffer.from(part.inlineData.data, 'base64');
+        const mime = String(part.inlineData.mimeType || '').toLowerCase();
+        if (mime.includes('mpeg') || mime.includes('mp3')) {
+          return { buffer: rawBuf, ext: 'mp3', model };
+        }
+        const hasRiffHeader = rawBuf.length >= 4 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
+        const wavBuf = hasRiffHeader ? rawBuf : wrapPcm16AsWav(rawBuf, 24000, 1, 16);
+        const transcoded = transcodeWavToMp3IfAvailable(wavBuf);
+        return { ...transcoded, model };
+      }
+
+      const errText = await res.text().catch(() => '');
+      const isRateLimit = res.status === 429;
+      const isDailyQuota =
+        /PerDay|GenerateRequestsPerDay|generate_content_free_tier_requests|daily/i.test(errText) &&
+        !/PerMinute/i.test(errText);
+
+      if (isRateLimit && isDailyQuota) {
+        console.log(`Gemini model "${model}" reached free-tier daily quota; trying next model...`);
+        exhaustedGeminiModels.add(model);
+        lastError = new Error(`Gemini TTS (${model}) daily quota reached.`);
+        break;
+      }
+
+      if (isRateLimit && attempt < maxAttempts) {
+        const retryMatch =
+          errText.match(/retry in\s+([\d.]+)s/i) || errText.match(/"retryDelay"\s*:\s*"(\d+)s"/i);
+        const waitSec = retryMatch ? Math.min(65, Math.ceil(Number(retryMatch[1])) + 2) : attempt * 15;
+        console.log(`Gemini TTS (${model}) per-minute pause (${attempt}/${maxAttempts}); waiting ${waitSec}s...`);
+        await new Promise((resolve) => setTimeout(resolve, waitSec * 1000));
+        continue;
+      }
+
+      lastError = new Error(`Gemini TTS API error (${model}, ${res.status}): ${errText.slice(0, 280)}`);
+      break;
+    }
   }
 
-  const json = await res.json();
-  const part = json?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
-  if (!part) {
-    throw new Error('Gemini TTS returned no inline audio data.');
-  }
-
-  const rawBuf = Buffer.from(part.inlineData.data, 'base64');
-  const mime = String(part.inlineData.mimeType || '').toLowerCase();
-  if (mime.includes('mpeg') || mime.includes('mp3')) {
-    return { buffer: rawBuf, ext: 'mp3' };
-  }
-  const hasRiffHeader = rawBuf.length >= 4 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
-  const wavBuf = hasRiffHeader ? rawBuf : wrapPcm16AsWav(rawBuf, 24000, 1, 16);
-  return transcodeWavToMp3IfAvailable(wavBuf);
+  throw lastError || new Error('Gemini TTS synthesis failed across all available models.');
 }
 
 /**

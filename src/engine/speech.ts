@@ -162,13 +162,18 @@ export function stopSpeech(): void {
   }
 }
 
-/**
- * Static-first audio playback:
- * 1. Plays bundled/cached prerecorded or pre-generated static clip when available in STATIC_AUDIO_MANIFEST.
- * 2. Falls back cleanly to the highest-ranked browser speech voice with async voice list support.
- */
-export function playLessonAudio({
-  audioId,
+let inlineAudioCachePromise: Promise<Record<string, string>> | null = null;
+
+function loadInlineAudioBundle(): Promise<Record<string, string>> {
+  if (!inlineAudioCachePromise) {
+    inlineAudioCachePromise = import('../curriculum/audioInlineBundle')
+      .then((m) => m.INLINE_AUDIO_DATA_URIS)
+      .catch(() => ({}));
+  }
+  return inlineAudioCachePromise;
+}
+
+function speakWithBrowserFallback({
   text,
   lang = 'ms-MY',
   rate = 0.94,
@@ -176,44 +181,8 @@ export function playLessonAudio({
   onStart,
   onEnd,
 }: PlayAudioOptions): AudioPlaybackResult {
-  stopSpeech();
-
-  const staticAsset = getStaticAudioAsset(audioId);
-  if (staticAsset && typeof Audio !== 'undefined') {
-    try {
-      const targetSrc = slow && staticAsset.slowSrc ? staticAsset.slowSrc : staticAsset.src;
-      let audio = audioElementCache.get(targetSrc);
-      if (!audio) {
-        audio = new Audio(targetSrc);
-        audio.preload = 'auto';
-        audioElementCache.set(targetSrc, audio);
-      }
-
-      audio.currentTime = 0;
-      audio.playbackRate = slow && !staticAsset.slowSrc ? 0.72 : 1.0;
-      audio.onended = () => {
-        activeHtmlAudio = null;
-        onEnd?.();
-      };
-      audio.onerror = () => {
-        activeHtmlAudio = null;
-        onEnd?.();
-      };
-
-      activeHtmlAudio = audio;
-      onStart?.();
-      void audio.play().catch(() => {
-        activeHtmlAudio = null;
-        onEnd?.();
-      });
-
-      return { ok: true, source: 'static', voiceName: staticAsset.speaker };
-    } catch {
-      // Fall through cleanly to browser voice fallback
-    }
-  }
-
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onEnd?.();
     return { ok: false, source: 'unavailable' };
   }
 
@@ -244,6 +213,111 @@ export function playLessonAudio({
     onEnd?.();
     return { ok: false, source: 'unavailable' };
   }
+}
+
+function playHtmlAudioSrc({
+  src,
+  playbackRate,
+  onStart,
+  onEnd,
+  onFailure,
+}: {
+  src: string;
+  playbackRate: number;
+  onStart?: () => void;
+  onEnd?: () => void;
+  onFailure?: () => void;
+}): void {
+  let audio = audioElementCache.get(src);
+  if (!audio) {
+    audio = new Audio(src);
+    audio.preload = 'auto';
+    audioElementCache.set(src, audio);
+  }
+
+  audio.currentTime = 0;
+  audio.playbackRate = playbackRate;
+  audio.onended = () => {
+    activeHtmlAudio = null;
+    onEnd?.();
+  };
+  audio.onerror = () => {
+    activeHtmlAudio = null;
+    if (onFailure) {
+      onFailure();
+    } else {
+      onEnd?.();
+    }
+  };
+
+  activeHtmlAudio = audio;
+  onStart?.();
+  void audio.play().catch(() => {
+    activeHtmlAudio = null;
+    if (onFailure) {
+      onFailure();
+    } else {
+      onEnd?.();
+    }
+  });
+}
+
+/**
+ * Static-first audio playback:
+ * 1. Plays bundled/cached prerecorded or pre-generated static MP3 clip when available in STATIC_AUDIO_MANIFEST.
+ * 2. Automatically uses the lazy-loaded inline MP3 bundle inside blob: preview environments or if static fetch fails.
+ * 3. Falls back cleanly to the highest-ranked browser speech voice when no static clip exists.
+ */
+export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult {
+  const { audioId, slow = false, onStart, onEnd } = options;
+  stopSpeech();
+
+  const staticAsset = getStaticAudioAsset(audioId);
+  if (staticAsset && typeof Audio !== 'undefined') {
+    const targetSrc = slow && staticAsset.slowSrc ? staticAsset.slowSrc : staticAsset.src;
+    const playbackRate = slow && !staticAsset.slowSrc ? 0.72 : 1.0;
+    const isBlobPreview = typeof window !== 'undefined' && window.location?.protocol === 'blob:';
+
+    const playInlineOrBrowserFallback = () => {
+      void loadInlineAudioBundle().then((bundle) => {
+        const inlineUri = bundle[staticAsset.audioId];
+        if (inlineUri) {
+          playHtmlAudioSrc({
+            src: inlineUri,
+            playbackRate,
+            onEnd,
+            onFailure: () => {
+              speakWithBrowserFallback(options);
+            },
+          });
+        } else {
+          speakWithBrowserFallback(options);
+        }
+      });
+    };
+
+    try {
+      if (isBlobPreview) {
+        onStart?.();
+        playInlineOrBrowserFallback();
+        return { ok: true, source: 'static', voiceName: staticAsset.speaker };
+      }
+
+      playHtmlAudioSrc({
+        src: targetSrc,
+        playbackRate,
+        onStart,
+        onEnd,
+        onFailure: playInlineOrBrowserFallback,
+      });
+
+      return { ok: true, source: 'static', voiceName: staticAsset.speaker };
+    } catch {
+      // Fall through cleanly to browser voice fallback
+    }
+  }
+
+  return speakWithBrowserFallback(options);
 }
 
 /** Backwards-compatible wrapper used by existing callers and tests */

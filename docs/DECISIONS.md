@@ -68,3 +68,11 @@
 - **Context**: The 640×640 JPEG Rimau mascot (50 KB, duplicated in `public/assets/`) loaded lazily above the fold, and default browser `speechSynthesis` sounded robotic when `voiceschanged` was unhandled.
 - **Decision**: Ship size-targeted WebP + progressive JPEG fallbacks (`rimau-logo.webp` ~2 KB inlined, `rimau-mascot-sm.webp` ~8.8 KB, `rimau-mascot-lg.webp` ~18 KB) with eager high-priority above-the-fold loading and optimized PWA icons. Upgrade `src/engine/speech.ts` to a static-first hybrid engine keyed by stable `audioId`s with Workbox `CacheFirst` audio caching and ranked natural browser voice fallback (`voiceschanged`-aware). Document voice provider evaluation in `docs/AUDIO_STRATEGY.md` pending founder approval before activating any external TTS account.
 - **Consequences**: Instant mascot/logo paint, >85% smaller PWA icons, better fallback voice selection today, and drop-in support for studio/neural static clips with zero billing enabled.
+
+## ADR-011: Approved Neural Voices — Gemini TTS (`Kore` ms-MY, `Aoede` en-US) & Resumable Automated Sync
+- **Date**: 2026-12-16
+- **Status**: Accepted
+- **Context**: After auditioning 12 free-tier Gemini TTS samples side by side at `/#/audition`, the founder approved **`Kore`** for Malaysian Malay (`ms-MY`) and **`Aoede`** for English (`en-US`), while maintaining the strict AED 0 / zero-billing policy.
+- **Decision**: Set `gemini` (`Kore` for `ms-MY`, `Aoede` for `en-US`) as the default provider in `scripts/audio/sync.mjs` and `scripts/audio/providers.mjs`. Support automatic free-tier model stepping across Gemini TTS models (`gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.1-flash-tts-preview`, `gemini-2.5-flash-preview-tts`), partial-progress lockfile persistence on rate-limit stops, `ffmpeg` 24 kHz 48 kbps mono MP3 transcoding, and auto-generation of `src/curriculum/audioManifest.ts` + lazy `src/curriculum/audioInlineBundle.ts` (for `blob:` preview fallback, excluded from Workbox precache).
+- **Consequences**: 100% of current curriculum audio (36/36 clips, 390.3 KB) is pre-generated, cached offline in the PWA, and plays identically across mobile, desktop, and cloud preview environments at AED 0; future lessons only require running `npm run audio:sync`.
+
