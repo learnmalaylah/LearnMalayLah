@@ -76,6 +76,7 @@
   border-width: 2px;
   background: var(--status-success-bg);
   color: var(--status-success-ink);
+  animation: answer-correct-pop 340ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
 }
 
 .option-btn.incorrect {
@@ -83,6 +84,7 @@
   border-width: 2px;
   background: var(--status-error-bg);
   color: var(--status-error-ink);
+  animation: answer-gentle-nudge 320ms ease-in-out both;
 }
 
 .option-key {
@@ -97,6 +99,86 @@
   font-size: 0.78rem;
   font-weight: 700;
   flex-shrink: 0;
+}
+
+.option-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: check-pop 320ms cubic-bezier(0.22, 1.45, 0.36, 1) both;
+}
+
+/* Compact in-lesson combo pill in header */
+.lesson-combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-ink);
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 45%, transparent);
+  white-space: nowrap;
+  flex-shrink: 0;
+  animation: combo-pill-pop 340ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.lesson-combo-pill.tier-flame {
+  background: linear-gradient(135deg, #fff1e6, #fed7aa);
+  color: #9a3412;
+  border-color: #fb923c;
+}
+
+.lesson-combo-pill.tier-gold,
+.lesson-combo-pill.tier-jump,
+.lesson-combo-pill.tier-tiger {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #78350f;
+  border-color: #f59e0b;
+}
+
+[data-theme='dark'] .lesson-combo-pill.tier-flame {
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.55);
+}
+
+[data-theme='dark'] .lesson-combo-pill.tier-gold,
+[data-theme='dark'] .lesson-combo-pill.tier-jump,
+[data-theme='dark'] .lesson-combo-pill.tier-tiger {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+/* Non-blocking milestone celebration banner inside exercise card */
+.combo-milestone-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--brand-gold-soft), var(--brand-primary-soft));
+  border: 1.5px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  animation: milestone-slide-in 360ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.xp-float-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  animation: xp-float-pop 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
 }
 
 .builder-tray {
@@ -133,6 +215,10 @@
   transform: translateY(-1px);
 }
 
+.word-tile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
 .word-tile.placed {
   background: var(--brand-primary-soft);
   border-color: var(--brand-primary);
@@ -165,6 +251,7 @@
   justify-content: center;
   gap: 5px;
   word-break: break-word;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
 .match-item.selected {
@@ -178,12 +265,14 @@
   border-color: var(--status-success-border);
   background: var(--status-success-bg);
   color: var(--status-success-ink);
+  animation: answer-correct-pop 280ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
 }
 
 .match-item.mismatch {
   border-color: var(--status-error-border);
   background: var(--status-error-bg);
   color: var(--status-error-ink);
+  animation: answer-gentle-nudge 300ms ease-in-out both;
 }
 
 .blank-sentence {
@@ -217,24 +306,136 @@
 }
 
 .feedback-panel {
+  position: relative;
   padding: 15px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid transparent;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow: hidden;
 }
 
 .feedback-panel.success {
   background: var(--status-success-bg);
   border-color: var(--status-success-border);
   color: var(--status-success-ink);
+  animation: feedback-pop-in 280ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
 
 .feedback-panel.error {
   background: var(--status-error-bg);
   border-color: var(--status-error-border);
   color: var(--status-error-ink);
+  animation: feedback-pop-in 260ms ease-out both;
+}
+
+.feedback-check-icon {
+  animation: check-pop 380ms cubic-bezier(0.22, 1.5, 0.36, 1) both;
+}
+
+/* Lesson Celebration Summary */
+.summary-celebration-card.summary-tier-perfect {
+  border-color: color-mix(in srgb, var(--brand-gold) 65%, transparent);
+  box-shadow: 0 12px 32px rgba(243, 181, 63, 0.16);
+}
+
+.summary-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary-metric-tile {
+  padding: 11px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.summary-metric-xp {
+  grid-column: 1 / -1;
+  background: var(--brand-primary-soft);
+  border-color: color-mix(in srgb, var(--brand-primary) 35%, transparent);
+}
+
+.summary-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.summary-metric-value {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.summary-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-highlight-pill {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary-pill-streak,
+.summary-pill-combo {
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-ink);
+}
+
+.summary-pill-goal,
+.summary-pill-unit {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary-ink);
+}
+
+.summary-pill-achievement {
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-ink);
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 50%, transparent);
+}
+
+.summary-mistakes-box {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  background: var(--bg-subtle);
+}
+
+.summary-mistakes-list {
+  display: grid;
+  gap: 8px;
+  padding: 8px 2px 4px;
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 6px;
+}
+
+.summary-mistake-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 /* Thumb-reachable sticky bottom action dock on mobile */
@@ -264,6 +465,107 @@
   width: 100%;
 }
 
+@keyframes answer-correct-pop {
+  0% {
+    transform: scale(0.97);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes answer-gentle-nudge {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  28% {
+    transform: translateX(-4px);
+  }
+  64% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes combo-pill-pop {
+  0% {
+    transform: scale(0.75);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes xp-float-pop {
+  0% {
+    transform: translateY(6px) scale(0.8);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(-2px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes milestone-slide-in {
+  0% {
+    transform: translateY(-6px) scale(0.97);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes feedback-pop-in {
+  0% {
+    transform: translateY(6px) scale(0.99);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+[data-reduced-motion='true'] .option-btn.correct,
+[data-reduced-motion='true'] .option-btn.incorrect,
+[data-reduced-motion='true'] .option-state-icon,
+[data-reduced-motion='true'] .lesson-combo-pill,
+[data-reduced-motion='true'] .combo-milestone-banner,
+[data-reduced-motion='true'] .xp-float-chip,
+[data-reduced-motion='true'] .feedback-panel,
+[data-reduced-motion='true'] .feedback-check-icon,
+[data-reduced-motion='true'] .match-item.matched,
+[data-reduced-motion='true'] .match-item.mismatch {
+  animation: none !important;
+}
+
 @media (min-width: 640px) {
   .lesson-stage {
     padding-top: 24px;
@@ -278,6 +580,14 @@
   .match-item {
     padding: 12px 14px;
     font-size: 0.95rem;
+  }
+
+  .summary-metrics-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .summary-metric-xp {
+    grid-column: auto;
   }
 
   .lesson-action-dock .btn {

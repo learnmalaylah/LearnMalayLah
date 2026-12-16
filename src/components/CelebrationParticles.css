@@ -1,0 +1,61 @@
+.particle-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.particle-dot {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: var(--p-size, 8px);
+  height: var(--p-size, 8px);
+  border-radius: var(--p-radius, 3px);
+  background: var(--p-color, #f3b53f);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: particle-burst var(--p-dur, 920ms) cubic-bezier(0.16, 0.84, 0.44, 1) var(--p-delay, 0ms) forwards;
+}
+
+.particle-dot.particle-star {
+  clip-path: polygon(
+    50% 0%,
+    63% 35%,
+    98% 35%,
+    70% 57%,
+    80% 92%,
+    50% 72%,
+    20% 92%,
+    30% 57%,
+    2% 35%,
+    37% 35%
+  );
+  border-radius: 0;
+}
+
+@keyframes particle-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.35) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--p-tx, 0px)),
+        calc(-50% + var(--p-ty, -60px)),
+        0
+      )
+      scale(1.05)
+      rotate(var(--p-rot, 160deg));
+  }
+}
+
+[data-page-hidden='true'] .particle-dot,
+[data-reduced-motion='true'] .particle-dot {
+  display: none !important;
+}

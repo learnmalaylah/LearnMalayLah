@@ -1,26 +1,41 @@
 import {
   AlertCircle,
   ArrowRight,
-  Award,
   Check,
   CheckCircle2,
   Eye,
+  Flame,
   HelpCircle,
   RotateCcw,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
+import { CelebrationParticles, type ParticlePreset } from '../components/CelebrationParticles';
+import {
+  LessonCelebrationSummary,
+  type LessonSummaryMetrics,
+} from '../components/LessonCelebrationSummary';
 import { RegisterBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
+import type { RimauAnimationState } from '../components/rimauStates';
 import { useAppState } from '../context/AppStateContext';
 import { getLessonById, getPlayableLessons } from '../curriculum';
 import type { CourseDirection, Exercise, WordMatchExercise } from '../curriculum/types';
-import { ACHIEVEMENTS } from '../engine/achievements';
+import {
+  createInitialComboState,
+  pickCorrectFeedbackPhrase,
+  pickIncorrectFeedbackPhrase,
+  recordGradedAnswerCombo,
+  type ComboMilestoneConfig,
+  type LessonComboState,
+} from '../engine/combo';
 import { evaluateExerciseResponse, type EvaluationResult } from '../engine/evaluator';
 import { stopSpeech } from '../engine/speech';
+import { useFeedback } from '../hooks/useFeedback';
 import './LessonPage.css';
 
 interface BankToken {
@@ -44,9 +59,40 @@ function deterministicShuffle<T>(items: T[], seed: string): T[] {
   return arr;
 }
 
-function computeElapsedMinutes(startedAt: number): number {
-  if (startedAt <= 0) return 1;
-  return Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+function computeElapsedSeconds(startedAt: number): number {
+  if (startedAt <= 0) return 30;
+  return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+}
+
+function getMilestoneParticlePreset(milestone: ComboMilestoneConfig | null): ParticlePreset | null {
+  if (!milestone) return null;
+  switch (milestone.tier) {
+    case 'small':
+      return 'sparkle';
+    case 'flame':
+      return 'flame';
+    case 'gold':
+      return 'gold';
+    case 'jump':
+      return 'gold';
+    case 'tiger':
+      return 'tiger';
+  }
+}
+
+function getMilestoneRimauMood(milestone: ComboMilestoneConfig): RimauAnimationState {
+  switch (milestone.tier) {
+    case 'small':
+      return 'thumbs-up';
+    case 'flame':
+      return 'combo';
+    case 'gold':
+      return 'cheering';
+    case 'jump':
+      return 'jumping';
+    case 'tiger':
+      return 'perfect';
+  }
 }
 
 export function LessonPage() {
@@ -68,6 +114,7 @@ function LessonSession({
   lessonId: string | undefined;
 }) {
   const { recordLessonCompletion } = useAppState();
+  const { playSfx, vibrate } = useFeedback();
 
   const validCourseId: CourseDirection = courseId === 'ms-to-en' ? 'ms-to-en' : 'en-to-ms';
   const lesson = lessonId ? getLessonById(validCourseId, lessonId) : undefined;
@@ -77,12 +124,16 @@ function LessonSession({
   const [currentIdx, setCurrentIdx] = useState(0);
   const [firstPassCorrect, setFirstPassCorrect] = useState<Set<string>>(() => new Set());
   const [attemptedIds, setAttemptedIds] = useState<Set<string>>(() => new Set());
+  const [missedExercises, setMissedExercises] = useState<Exercise[]>([]);
+  const [combo, setCombo] = useState<LessonComboState>(() => createInitialComboState());
+  const [correctCountTotal, setCorrectCountTotal] = useState(0);
+  const [incorrectCountTotal, setIncorrectCountTotal] = useState(0);
+  const [activeMilestone, setActiveMilestone] = useState<ComboMilestoneConfig | null>(null);
+  const [burstCounter, setBurstCounter] = useState(0);
+  const [burstPreset, setBurstPreset] = useState<ParticlePreset | null>(null);
   const [startedAt, setStartedAt] = useState<number>(0);
-  const [summaryData, setSummaryData] = useState<{
-    scorePercent: number;
-    xpEarned: number;
-    newlyUnlocked: string[];
-  } | null>(null);
+  const [summaryMetrics, setSummaryMetrics] = useState<LessonSummaryMetrics | null>(null);
+  const completionTokenRef = useRef<string>('');
 
   // Per-exercise interactive state
   const [selectedOption, setSelectedOption] = useState<string>('');
@@ -94,6 +145,11 @@ function LessonSession({
   const [matchedPairs, setMatchedPairs] = useState<Record<string, string>>({});
   const [mismatchFlash, setMismatchFlash] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
+  const [feedbackHeadline, setFeedbackHeadline] = useState<{
+    malay: string;
+    english: string;
+  } | null>(null);
+  const [earnedMicroXp, setEarnedMicroXp] = useState<number>(0);
 
   const currentExercise = queue[currentIdx];
 
@@ -114,16 +170,27 @@ function LessonSession({
     setMatchedPairs({});
     setMismatchFlash(null);
     setEvaluation(null);
+    setFeedbackHeadline(null);
+    setActiveMilestone(null);
+    setBurstPreset(null);
+    setEarnedMicroXp(0);
   };
 
   const startLesson = () => {
     if (!lesson) return;
+    playSfx('tap');
+    vibrate('tap');
+    completionTokenRef.current = `${lesson.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setQueue(lesson.exercises);
     setCurrentIdx(0);
     setFirstPassCorrect(new Set());
     setAttemptedIds(new Set());
+    setMissedExercises([]);
+    setCombo(createInitialComboState());
+    setCorrectCountTotal(0);
+    setIncorrectCountTotal(0);
     setStartedAt(Date.now());
-    setSummaryData(null);
+    setSummaryMetrics(null);
     resetExerciseState();
     setPhase('playing');
   };
@@ -155,15 +222,27 @@ function LessonSession({
       if (Object.keys(nextMatched).length === exercise.pairs.length) {
         const result = evaluateExerciseResponse(exercise, nextMatched);
         commitEvaluation(exercise, result);
+      } else {
+        playSfx('select');
+        vibrate('select');
       }
     } else {
+      playSfx('incorrect');
+      vibrate('incorrect');
       setMismatchFlash(rightValue);
       window.setTimeout(() => setMismatchFlash(null), 500);
     }
   };
 
   const commitEvaluation = (exercise: Exercise, result: EvaluationResult) => {
+    // Duplicate-submission protection: ignore if this slot was already evaluated
+    if (evaluation) return;
+    const submissionKey = `${exercise.id}#${currentIdx}`;
+    const comboUpdate = recordGradedAnswerCombo(combo, submissionKey, result.isCorrect);
+    if (comboUpdate.wasDuplicate) return;
+
     setEvaluation(result);
+    setCombo(comboUpdate.state);
 
     const alreadyAttempted = attemptedIds.has(exercise.id);
     if (!alreadyAttempted) {
@@ -176,9 +255,51 @@ function LessonSession({
         nextCorrect.add(exercise.id);
         setFirstPassCorrect(nextCorrect);
       } else {
+        setMissedExercises((prev) =>
+          prev.some((item) => item.id === exercise.id) ? prev : [...prev, exercise],
+        );
         // Non-punitive mastery: gently re-queue missed exercise once at end of lesson
         setQueue((prev) => [...prev, exercise]);
       }
+    }
+
+    if (result.isCorrect) {
+      const nextCorrectCount = correctCountTotal + 1;
+      setCorrectCountTotal(nextCorrectCount);
+      setFeedbackHeadline(
+        pickCorrectFeedbackPhrase(nextCorrectCount, Boolean(result.matchedVariant)),
+      );
+      setEarnedMicroXp(alreadyAttempted ? 3 : 5);
+
+      if (comboUpdate.milestoneHit) {
+        setActiveMilestone(comboUpdate.milestoneHit);
+        setBurstPreset(getMilestoneParticlePreset(comboUpdate.milestoneHit));
+        setBurstCounter((c) => c + 1);
+        playSfx('comboMilestone', comboUpdate.state.current);
+        vibrate('comboMilestone');
+        if (comboUpdate.milestoneHit.threshold >= 15) {
+          window.setTimeout(() => playSfx('tigerCelebrate'), 340);
+        }
+      } else {
+        setActiveMilestone(null);
+        setBurstPreset('sparkle');
+        setBurstCounter((c) => c + 1);
+        if (comboUpdate.state.current >= 2) {
+          playSfx('comboIncrease', comboUpdate.state.current);
+        } else {
+          playSfx('correct');
+        }
+        vibrate('correct');
+      }
+    } else {
+      const nextIncorrect = incorrectCountTotal + 1;
+      setIncorrectCountTotal(nextIncorrect);
+      setFeedbackHeadline(pickIncorrectFeedbackPhrase(nextIncorrect));
+      setActiveMilestone(null);
+      setBurstPreset(null);
+      setEarnedMicroXp(0);
+      playSfx('incorrect');
+      vibrate('incorrect');
     }
   };
 
@@ -218,28 +339,52 @@ function LessonSession({
   const handleNext = () => {
     if (!lesson) return;
     if (currentIdx + 1 < queue.length) {
+      playSfx('tap');
       setCurrentIdx((idx) => idx + 1);
       resetExerciseState();
       return;
     }
 
     const totalBase = Math.max(1, lesson.exercises.length);
-    const scorePercent = Math.round((firstPassCorrect.size / totalBase) * 100);
-    const xpEarned = 25 + Math.round(scorePercent * 0.25);
-    const elapsedMin = computeElapsedMinutes(startedAt);
+    const correctFirstPass = firstPassCorrect.size;
+    const scorePercent = Math.round((correctFirstPass / totalBase) * 100);
+    const isPerfect = correctFirstPass === totalBase && missedExercises.length === 0;
+    const xpEarned = 25 + Math.round(scorePercent * 0.25) + (isPerfect ? 10 : 0);
+    const elapsedSeconds = computeElapsedSeconds(startedAt);
+    const elapsedMin = Math.max(1, Math.min(15, Math.round(elapsedSeconds / 60)));
 
-    const { newlyUnlockedAchievements } = recordLessonCompletion({
+    const completion = recordLessonCompletion({
       courseId: lesson.courseId,
       lessonId: lesson.id,
       scorePercent,
       xpEarned,
-      minutesSpent: Math.min(15, elapsedMin),
+      minutesSpent: elapsedMin,
+      bestCombo: combo.highest,
+      completionToken: completionTokenRef.current,
     });
 
-    setSummaryData({
+    const playableSiblings = getPlayableLessons(lesson.courseId);
+    const nextSibling = playableSiblings.find((l) => l.order > lesson.order);
+
+    setSummaryMetrics({
+      lessonTitle: lesson.title,
+      courseId: lesson.courseId,
       scorePercent,
+      correctCount: correctFirstPass,
+      totalExercises: totalBase,
       xpEarned,
-      newlyUnlocked: newlyUnlockedAchievements,
+      bestCombo: combo.highest,
+      elapsedSeconds,
+      newVocabCount: lesson.vocabulary.length,
+      isPerfect,
+      isNewBestCombo: completion.isNewBestCombo,
+      streakIncreased: completion.streakIncreased,
+      newStreakCount: completion.newStreakCount,
+      dailyGoalReachedNow: completion.dailyGoalReachedNow,
+      unitCompletedNow: completion.unitCompletedNow,
+      newlyUnlockedAchievements: completion.newlyUnlockedAchievements,
+      missedExercises,
+      nextLesson: nextSibling ? { id: nextSibling.id, title: nextSibling.title } : undefined,
     });
     setPhase('summary');
   };
@@ -260,14 +405,40 @@ function LessonSession({
     );
   }
 
-  const playableSiblings = getPlayableLessons(lesson.courseId);
-  const nextSibling = playableSiblings.find((l) => l.order > lesson.order);
   const progressPct =
     phase === 'intro'
       ? 0
       : phase === 'summary'
         ? 100
         : Math.round(((currentIdx + (evaluation ? 1 : 0)) / Math.max(1, queue.length)) * 100);
+
+  const showRimauReaction =
+    evaluation &&
+    (!evaluation.isCorrect ||
+      Boolean(activeMilestone) ||
+      correctCountTotal === 1 ||
+      correctCountTotal % 3 === 0);
+
+  const reactionRimauMood: RimauAnimationState = !evaluation
+    ? 'thinking'
+    : !evaluation.isCorrect
+      ? 'incorrect'
+      : activeMilestone
+        ? getMilestoneRimauMood(activeMilestone)
+        : correctCountTotal % 2 === 0
+          ? 'thumbs-up'
+          : 'correct';
+
+  const comboTierClass =
+    combo.current >= 20
+      ? 'tier-tiger'
+      : combo.current >= 15
+        ? 'tier-jump'
+        : combo.current >= 10
+          ? 'tier-gold'
+          : combo.current >= 5
+            ? 'tier-flame'
+            : '';
 
   return (
     <div className="lesson-shell">
@@ -285,6 +456,18 @@ function LessonSession({
           <div className="progress-track" aria-label={`Lesson progress ${progressPct}%`}>
             <div className="progress-fill" style={{ width: `${progressPct}%` }} />
           </div>
+
+          {phase === 'playing' && combo.current >= 2 && (
+            <span
+              key={`combo-${combo.current}`}
+              className={`lesson-combo-pill ${comboTierClass}`}
+              aria-label={`Answer combo ${combo.current} in a row`}
+              title={`Current answer combo: ${combo.current} in a row`}
+            >
+              <Flame size={13} aria-hidden="true" />
+              <span>{combo.current}×</span>
+            </span>
+          )}
 
           <span
             style={{
@@ -360,6 +543,7 @@ function LessonSession({
 
             <RimauMascot
               size="xs"
+              mood="waving"
               priority
               speech={lesson.culturalMicroNote}
               caption="Rimau's Note · No hearts lost for mistakes — practice freely!"
@@ -371,13 +555,23 @@ function LessonSession({
           <form
             id="lesson-exercise-form"
             className="card-elevated exercise-card animate-rise"
+            style={{ position: 'relative' }}
             onSubmit={handleCheck}
             key={`${currentExercise.id}-${currentIdx}`}
           >
+            {burstPreset && (
+              <CelebrationParticles preset={burstPreset} burstKey={burstCounter} active />
+            )}
+
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <RegisterBadge register={currentExercise.register} />
               {currentIdx >= lesson.exercises.length && (
                 <span className="badge badge-culture">Quick Retry</span>
+              )}
+              {combo.highest >= 3 && combo.current === 0 && !evaluation && (
+                <span className="badge badge-neutral" style={{ fontSize: '0.74rem' }}>
+                  Best combo: {combo.highest}×
+                </span>
               )}
             </div>
 
@@ -397,8 +591,9 @@ function LessonSession({
               <div className="option-grid" role="radiogroup" aria-label="Answer choices">
                 {currentExercise.options.map((opt, idx) => {
                   const isSelected = selectedOption === opt.id;
+                  const isCorrectOpt = opt.id === currentExercise.correctOptionId;
                   const stateClass = evaluation
-                    ? opt.id === currentExercise.correctOptionId
+                    ? isCorrectOpt
                       ? 'correct'
                       : isSelected
                         ? 'incorrect'
@@ -415,7 +610,11 @@ function LessonSession({
                       aria-checked={isSelected}
                       disabled={Boolean(evaluation)}
                       className={`option-btn ${stateClass}`}
-                      onClick={() => setSelectedOption(opt.id)}
+                      onClick={() => {
+                        setSelectedOption(opt.id);
+                        playSfx('select');
+                        vibrate('select');
+                      }}
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span className="option-key" aria-hidden="true">
@@ -423,11 +622,23 @@ function LessonSession({
                         </span>
                         <span>{opt.label}</span>
                       </span>
-                      {opt.hint && (
-                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                          {opt.hint}
-                        </span>
-                      )}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        {opt.hint && (
+                          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                            {opt.hint}
+                          </span>
+                        )}
+                        {evaluation && isCorrectOpt && (
+                          <span className="option-state-icon" aria-hidden="true">
+                            <CheckCircle2 size={18} />
+                          </span>
+                        )}
+                        {evaluation && !isCorrectOpt && isSelected && (
+                          <span className="option-state-icon" aria-hidden="true">
+                            <AlertCircle size={18} />
+                          </span>
+                        )}
+                      </span>
                     </button>
                   );
                 })}
@@ -489,8 +700,9 @@ function LessonSession({
                 <div className="option-grid" role="radiogroup" aria-label="Listening answer choices">
                   {currentExercise.options.map((opt, idx) => {
                     const isSelected = selectedOption === opt.id;
+                    const isCorrectOpt = opt.id === currentExercise.correctOptionId;
                     const stateClass = evaluation
-                      ? opt.id === currentExercise.correctOptionId
+                      ? isCorrectOpt
                         ? 'correct'
                         : isSelected
                           ? 'incorrect'
@@ -506,7 +718,11 @@ function LessonSession({
                         aria-checked={isSelected}
                         disabled={Boolean(evaluation)}
                         className={`option-btn ${stateClass}`}
-                        onClick={() => setSelectedOption(opt.id)}
+                        onClick={() => {
+                          setSelectedOption(opt.id);
+                          playSfx('select');
+                          vibrate('select');
+                        }}
                       >
                         <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <span className="option-key" aria-hidden="true">
@@ -514,6 +730,16 @@ function LessonSession({
                           </span>
                           <span>{opt.label}</span>
                         </span>
+                        {evaluation && isCorrectOpt && (
+                          <span className="option-state-icon" aria-hidden="true">
+                            <CheckCircle2 size={18} />
+                          </span>
+                        )}
+                        {evaluation && !isCorrectOpt && isSelected && (
+                          <span className="option-state-icon" aria-hidden="true">
+                            <AlertCircle size={18} />
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -538,7 +764,10 @@ function LessonSession({
                           type="button"
                           disabled={isMatched || Boolean(evaluation)}
                           className={`match-item ${isMatched ? 'matched' : isSelected ? 'selected' : ''}`}
-                          onClick={() => setMatchSelectedLeft(pair.id)}
+                          onClick={() => {
+                            setMatchSelectedLeft(pair.id);
+                            playSfx('tap');
+                          }}
                         >
                           {isMatched && <Check size={15} aria-hidden="true" />}
                           <span>{pair.left}</span>
@@ -583,9 +812,10 @@ function LessonSession({
                         type="button"
                         disabled={Boolean(evaluation)}
                         className="word-tile placed"
-                        onClick={() =>
-                          setPlacedTokens((prev) => prev.filter((item) => item.key !== tok.key))
-                        }
+                        onClick={() => {
+                          playSfx('tap');
+                          setPlacedTokens((prev) => prev.filter((item) => item.key !== tok.key));
+                        }}
                       >
                         {tok.text}
                       </button>
@@ -603,7 +833,11 @@ function LessonSession({
                         disabled={isUsed || Boolean(evaluation)}
                         className="word-tile"
                         style={{ opacity: isUsed ? 0.35 : 1 }}
-                        onClick={() => setPlacedTokens((prev) => [...prev, tok])}
+                        onClick={() => {
+                          playSfx('select');
+                          vibrate('select');
+                          setPlacedTokens((prev) => [...prev, tok]);
+                        }}
                       >
                         {tok.text}
                       </button>
@@ -616,7 +850,10 @@ function LessonSession({
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
-                      onClick={() => setPlacedTokens([])}
+                      onClick={() => {
+                        playSfx('tap');
+                        setPlacedTokens([]);
+                      }}
                     >
                       <RotateCcw size={14} aria-hidden="true" />
                       <span>Clear</span>
@@ -646,7 +883,11 @@ function LessonSession({
                         aria-checked={isSelected}
                         disabled={Boolean(evaluation)}
                         className={`word-tile ${isSelected ? 'placed' : ''}`}
-                        onClick={() => setSelectedOption(choice)}
+                        onClick={() => {
+                          setSelectedOption(choice);
+                          playSfx('select');
+                          vibrate('select');
+                        }}
                       >
                         {choice}
                       </button>
@@ -691,25 +932,61 @@ function LessonSession({
               </div>
             )}
 
+            {/* Non-blocking Combo Milestone Celebration Banner */}
+            {activeMilestone && evaluation?.isCorrect && (
+              <div className="combo-milestone-banner" role="status" aria-live="polite">
+                <Sparkles size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--brand-gold-ink)' }} />
+                <div>
+                  <div style={{ fontWeight: 800 }}>{activeMilestone.malayTitle}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    {activeMilestone.englishSubtitle}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Evaluation Feedback Panel */}
             {evaluation && (
               <div
                 role="status"
                 aria-live="polite"
-                className={`feedback-panel animate-rise ${evaluation.isCorrect ? 'success' : 'error'}`}
+                className={`feedback-panel ${evaluation.isCorrect ? 'success' : 'error'}`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
-                  {evaluation.isCorrect ? (
-                    <CheckCircle2 size={20} aria-hidden="true" />
-                  ) : (
-                    <AlertCircle size={20} aria-hidden="true" />
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
+                    {evaluation.isCorrect ? (
+                      <CheckCircle2 size={20} className="feedback-check-icon" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={20} aria-hidden="true" />
+                    )}
+                    <span>
+                      {feedbackHeadline
+                        ? evaluation.isCorrect
+                          ? `${feedbackHeadline.malay} Correct! — ${feedbackHeadline.english}`
+                          : `${feedbackHeadline.malay} (${feedbackHeadline.english})`
+                        : evaluation.feedbackTitle}
+                    </span>
+                  </div>
+
+                  {evaluation.isCorrect && earnedMicroXp > 0 && (
+                    <span className="xp-float-chip">
+                      <Zap size={12} aria-hidden="true" />
+                      <span>+{earnedMicroXp} XP</span>
+                    </span>
                   )}
-                  <span>{evaluation.feedbackTitle}</span>
                 </div>
 
                 {!evaluation.isCorrect && (
-                  <p style={{ fontSize: '0.9rem' }}>
-                    <strong>Standard answer:</strong> {currentExercise.standardAnswer}
+                  <p style={{ fontSize: '0.92rem' }}>
+                    <strong>Correct answer:</strong> {currentExercise.standardAnswer}
                   </p>
                 )}
 
@@ -721,6 +998,23 @@ function LessonSession({
                   <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                     Tip: {currentExercise.usageTip}
                   </p>
+                )}
+
+                {showRimauReaction && (
+                  <div style={{ marginTop: '4px' }}>
+                    <RimauMascot
+                      size="xs"
+                      mood={reactionRimauMood}
+                      animationKey={`rx-${currentIdx}-${combo.current}`}
+                      speech={
+                        !evaluation.isCorrect
+                          ? 'Tak apa! Cuba lagi — we will practice this once more at the end.'
+                          : activeMilestone
+                            ? activeMilestone.malayTitle
+                            : 'Bagus! Keep that steady rhythm!'
+                      }
+                    />
+                  </div>
                 )}
 
                 {currentExercise.audioText && currentExercise.audioLang && (
@@ -740,117 +1034,12 @@ function LessonSession({
           </form>
         )}
 
-        {phase === 'summary' && summaryData && (
-          <div className="card-elevated exercise-card animate-rise" style={{ textAlign: 'center' }}>
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <RimauMascot
-                size="md"
-                priority
-                speech={
-                  summaryData.scorePercent >= 80
-                    ? 'Tahniah! Great mastery — your new phrases are ready in Review.'
-                    : 'Bagus! You completed every exercise. One more quick round locks in mastery.'
-                }
-              />
-            </div>
-
-            <div>
-              <span className="badge badge-standard" style={{ marginBottom: '8px' }}>
-                {summaryData.scorePercent >= 80 ? 'Lesson Mastered' : 'Lesson Completed'}
-              </span>
-              <h1 style={{ fontSize: '1.65rem', marginBottom: '4px' }}>{lesson.title}</h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Progress saved on this device.
-              </p>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: '8px',
-              }}
-            >
-              <div className="card" style={{ padding: '12px 8px' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Accuracy</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800 }}>
-                  {summaryData.scorePercent}%
-                </div>
-              </div>
-              <div className="card" style={{ padding: '12px 8px' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Earned</div>
-                <div
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '1.4rem',
-                    fontWeight: 800,
-                    color: 'var(--brand-primary-ink)',
-                  }}
-                >
-                  +{summaryData.xpEarned} XP
-                </div>
-              </div>
-              <div className="card" style={{ padding: '12px 8px' }}>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>New Cards</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800 }}>
-                  {lesson.vocabulary.length}
-                </div>
-              </div>
-            </div>
-
-            {summaryData.newlyUnlocked.length > 0 && (
-              <div
-                style={{
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--brand-gold-soft)',
-                  color: 'var(--brand-gold-ink)',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                  fontSize: '0.9rem',
-                }}
-              >
-                <Award size={18} aria-hidden="true" />
-                <span>
-                  Unlocked:{' '}
-                  {summaryData.newlyUnlocked
-                    .map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.title ?? id)
-                    .join(', ')}
-                </span>
-              </div>
-            )}
-
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                marginTop: '6px',
-              }}
-            >
-              {nextSibling && (
-                <Link
-                  to={`/lesson/${lesson.courseId}/${nextSibling.id}`}
-                  className="btn btn-primary btn-lg btn-block"
-                  onClick={() => setPhase('intro')}
-                >
-                  <Sparkles size={17} aria-hidden="true" />
-                  <span>Next: {nextSibling.title}</span>
-                </Link>
-              )}
-              <Link to="/learn" className="btn btn-secondary btn-lg btn-block">
-                Back to Learn
-              </Link>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={startLesson}>
-                <RotateCcw size={16} aria-hidden="true" />
-                <span>Practice Again</span>
-              </button>
-            </div>
-          </div>
+        {phase === 'summary' && summaryMetrics && (
+          <LessonCelebrationSummary
+            metrics={summaryMetrics}
+            onPracticeAgain={startLesson}
+            onStartNextLesson={() => setPhase('intro')}
+          />
         )}
       </main>
 

@@ -4,10 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { getLessonById } from '../curriculum';
+import { getCourse, getLessonById } from '../curriculum';
 import type { CourseDirection } from '../curriculum/types';
 import { evaluateAchievements } from '../engine/achievements';
 import {
@@ -26,23 +27,36 @@ import {
 } from '../storage/db';
 import type { GuestAppState, UserProfile } from '../storage/types';
 
-interface LessonCompletionPayload {
+export interface LessonCompletionPayload {
   courseId: CourseDirection;
   lessonId: string;
   scorePercent: number;
   xpEarned: number;
   minutesSpent: number;
+  bestCombo?: number;
+  /** Unique token per legitimate completion run to prevent duplicate XP/achievement awards */
+  completionToken?: string;
+}
+
+export interface LessonCompletionResult {
+  alreadyRecorded: boolean;
+  newlyUnlockedAchievements: string[];
+  streakIncreased: boolean;
+  newStreakCount: number;
+  isNewBestCombo: boolean;
+  previousBestCombo: number;
+  dailyGoalReachedNow: boolean;
+  unitCompletedNow: boolean;
 }
 
 interface AppStateContextValue {
   state: GuestAppState;
   isHydrated: boolean;
   resolvedTheme: 'light' | 'dark';
+  effectiveReducedMotion: boolean;
   updateProfile: (patch: Partial<UserProfile>) => void;
   setActiveCourse: (courseId: CourseDirection) => void;
-  recordLessonCompletion: (payload: LessonCompletionPayload) => {
-    newlyUnlockedAchievements: string[];
-  };
+  recordLessonCompletion: (payload: LessonCompletionPayload) => LessonCompletionResult;
   recordReviewRating: (vocabId: string, rating: ReviewRating) => void;
   importStateJson: (rawJson: string) => boolean;
   resetAllProgress: () => Promise<void>;
@@ -58,9 +72,18 @@ function resolveTheme(preference: UserProfile['theme']): 'light' | 'dark' {
   return 'light';
 }
 
+function getSystemReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GuestAppState>(() => createDefaultGuestState());
   const [isHydrated, setIsHydrated] = useState(false);
+  const [systemReducedMotion, setSystemReducedMotion] = useState<boolean>(() =>
+    getSystemReducedMotion(),
+  );
+  const recordedTokensRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
@@ -75,11 +98,46 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setSystemReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Pause non-essential CSS animations cleanly when the tab or PWA is backgrounded
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncVisibility = () => {
+      document.documentElement.setAttribute(
+        'data-page-hidden',
+        document.visibilityState === 'hidden' ? 'true' : 'false',
+      );
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
+  }, []);
+
   const resolvedTheme = resolveTheme(state.profile.theme);
+  const effectiveReducedMotion =
+    state.profile.reducedMotion === 'on'
+      ? true
+      : state.profile.reducedMotion === 'off'
+        ? false
+        : systemReducedMotion;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolvedTheme);
   }, [resolvedTheme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute(
+      'data-reduced-motion',
+      effectiveReducedMotion ? 'true' : 'false',
+    );
+  }, [effectiveReducedMotion]);
 
   const commitState = useCallback((updater: (prev: GuestAppState) => GuestAppState) => {
     setState((prev) => {
@@ -111,10 +169,36 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const recordLessonCompletion = useCallback(
-    ({ courseId, lessonId, scorePercent, xpEarned, minutesSpent }: LessonCompletionPayload) => {
+    ({
+      courseId,
+      lessonId,
+      scorePercent,
+      xpEarned,
+      minutesSpent,
+      bestCombo = 0,
+      completionToken,
+    }: LessonCompletionPayload): LessonCompletionResult => {
+      if (completionToken && recordedTokensRef.current.has(completionToken)) {
+        return {
+          alreadyRecorded: true,
+          newlyUnlockedAchievements: [],
+          streakIncreased: false,
+          newStreakCount: state.progress.streak.current,
+          isNewBestCombo: false,
+          previousBestCombo: state.progress.bestAnswerCombo,
+          dailyGoalReachedNow: false,
+          unitCompletedNow: false,
+        };
+      }
+      if (completionToken) {
+        recordedTokensRef.current.add(completionToken);
+      }
+
       const todayKey = getLocalDateKey();
       const nowMs = Date.now();
       const lesson = getLessonById(courseId, lessonId);
+      const course = getCourse(courseId);
+      const owningUnit = course.units.find((u) => u.lessons.some((l) => l.id === lessonId));
 
       const computeUpdatedProgress = (prev: GuestAppState) => {
         const existingLesson = prev.progress.lessons[lessonId];
@@ -161,6 +245,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             },
           },
           reviewItems: nextReviewItems,
+          bestAnswerCombo: Math.max(prev.progress.bestAnswerCombo ?? 0, bestCombo),
         };
 
         const updatedAchievements = evaluateAchievements(nextProgress);
@@ -176,6 +261,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           previewNext.achievements.filter((id) => !state.progress.achievements.includes(id)),
         ),
       );
+      const streakIncreased =
+        state.profile.streakEnabled &&
+        previewNext.streak.current > state.progress.streak.current;
+      const previousBestCombo = state.progress.bestAnswerCombo ?? 0;
+      const isNewBestCombo = bestCombo > 0 && bestCombo > previousBestCombo;
+
+      const prevMinutesToday = state.progress.dailyMinutes[todayKey] ?? 0;
+      const nextMinutesToday = previewNext.dailyMinutes[todayKey] ?? 0;
+      const dailyGoalReachedNow =
+        prevMinutesToday < state.profile.dailyGoalMinutes &&
+        nextMinutesToday >= state.profile.dailyGoalMinutes;
+
+      let unitCompletedNow = false;
+      if (owningUnit) {
+        const playableUnitLessons = owningUnit.lessons.filter((l) => l.status === 'playable');
+        const wasUnitDone = playableUnitLessons.every((l) => {
+          const rec = state.progress.lessons[l.id];
+          return rec && (rec.status === 'completed' || rec.status === 'mastered');
+        });
+        const isUnitDoneNow = playableUnitLessons.every((l) => {
+          const rec = previewNext.lessons[l.id];
+          return rec && (rec.status === 'completed' || rec.status === 'mastered');
+        });
+        unitCompletedNow = !wasUnitDone && isUnitDoneNow;
+      }
 
       commitState((prev) => ({
         ...prev,
@@ -183,7 +293,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         progress: computeUpdatedProgress(prev),
       }));
 
-      return { newlyUnlockedAchievements: newlyUnlocked };
+      return {
+        alreadyRecorded: false,
+        newlyUnlockedAchievements: newlyUnlocked,
+        streakIncreased,
+        newStreakCount: previewNext.streak.current,
+        isNewBestCombo,
+        previousBestCombo,
+        dailyGoalReachedNow,
+        unitCompletedNow,
+      };
     },
     [commitState, state],
   );
@@ -238,6 +357,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetAllProgress = useCallback(async () => {
+    recordedTokensRef.current.clear();
     const fresh = await clearGuestState();
     setState(fresh);
   }, []);
@@ -247,6 +367,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       state,
       isHydrated,
       resolvedTheme,
+      effectiveReducedMotion,
       updateProfile,
       setActiveCourse,
       recordLessonCompletion,
@@ -258,6 +379,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       state,
       isHydrated,
       resolvedTheme,
+      effectiveReducedMotion,
       updateProfile,
       setActiveCourse,
       recordLessonCompletion,

@@ -20,6 +20,12 @@ export function createDefaultGuestState(): GuestAppState {
       audioEnabled: true,
       speechRate: 0.92,
       streakEnabled: true,
+      sfxEnabled: true,
+      sfxVolume: 0.7,
+      hapticsEnabled: true,
+      mascotAnimationsEnabled: true,
+      celebrationsEnabled: true,
+      reducedMotion: 'system',
     },
     progress: {
       xp: 0,
@@ -33,6 +39,7 @@ export function createDefaultGuestState(): GuestAppState {
       reviewItems: {},
       achievements: [],
       totalReviewsCompleted: 0,
+      bestAnswerCombo: 0,
     },
   };
 }
@@ -65,12 +72,25 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
   if (!obj.progress || typeof obj.progress !== 'object') return null;
 
   const base = createDefaultGuestState();
+  const rawSfxVolume =
+    typeof obj.profile.sfxVolume === 'number' && Number.isFinite(obj.profile.sfxVolume)
+      ? Math.min(1, Math.max(0, obj.profile.sfxVolume))
+      : base.profile.sfxVolume;
+  const rawReducedMotion =
+    obj.profile.reducedMotion === 'on' ||
+    obj.profile.reducedMotion === 'off' ||
+    obj.profile.reducedMotion === 'system'
+      ? obj.profile.reducedMotion
+      : base.profile.reducedMotion;
+
   return {
     schemaVersion: 1,
     updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
     profile: {
       ...base.profile,
       ...obj.profile,
+      sfxVolume: rawSfxVolume,
+      reducedMotion: rawReducedMotion,
     },
     progress: {
       ...base.progress,
@@ -86,6 +106,10 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
       totalReviewsCompleted:
         typeof obj.progress.totalReviewsCompleted === 'number'
           ? obj.progress.totalReviewsCompleted
+          : 0,
+      bestAnswerCombo:
+        typeof obj.progress.bestAnswerCombo === 'number' && obj.progress.bestAnswerCombo >= 0
+          ? obj.progress.bestAnswerCombo
           : 0,
     },
   };

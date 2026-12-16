@@ -11,6 +11,8 @@ export type ExperienceLevel = 'brand-new' | 'know-basics' | 'conversational';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type ReducedMotionPreference = 'system' | 'on' | 'off';
+
 export interface UserProfile {
   onboardingCompleted: boolean;
   activeCourse: CourseDirection;
@@ -21,6 +23,12 @@ export interface UserProfile {
   audioEnabled: boolean;
   speechRate: number;
   streakEnabled: boolean;
+  sfxEnabled: boolean;
+  sfxVolume: number;
+  hapticsEnabled: boolean;
+  mascotAnimationsEnabled: boolean;
+  celebrationsEnabled: boolean;
+  reducedMotion: ReducedMotionPreference;
 }
 
 export interface StreakState {
@@ -60,6 +68,7 @@ export interface ProgressState {
   reviewItems: Record<string, ReviewItemRecord>;
   achievements: string[];
   totalReviewsCompleted: number;
+  bestAnswerCombo: number;
 }
 
 export interface GuestAppState {

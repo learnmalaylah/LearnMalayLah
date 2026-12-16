@@ -1,4 +1,5 @@
 import { getStaticAudioAsset } from '../curriculum/audioManifest';
+import { stopSoundEffects } from './soundEffects';
 
 export interface SpeechAvailability {
   supported: boolean;
@@ -143,6 +144,20 @@ export function getSpeechAvailability(): SpeechAvailability {
   };
 }
 
+export function isLessonSpeechActive(): boolean {
+  if (activeHtmlAudio && !activeHtmlAudio.paused && !activeHtmlAudio.ended) {
+    return true;
+  }
+  if (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    Boolean(window.speechSynthesis.speaking)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function stopSpeech(): void {
   const previousOnEnd = activeOnEnd;
   activeOnEnd = null;
@@ -281,6 +296,7 @@ function playHtmlAudioSrc({
 export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult {
   const { audioId, slow = false, onStart, onEnd } = options;
   stopSpeech();
+  stopSoundEffects();
 
   const staticAsset = getStaticAudioAsset(audioId);
   if (staticAsset && typeof Audio !== 'undefined') {
