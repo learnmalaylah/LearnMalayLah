@@ -1,8 +1,9 @@
-import { ArrowRight, CheckCircle2, Globe2, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Globe2, Moon, ShieldCheck, Smartphone, Sparkles, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import { BrandLogo } from '../components/BrandLogo';
+import { setPhonePreviewMode } from '../components/MobilePreviewShell';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import './LandingPage.css';
@@ -99,6 +100,15 @@ export function LandingPage() {
                 Learn
               </Link>
             )}
+            <Link
+              to="/phone"
+              className="icon-btn desktop-only-btn"
+              aria-label="Open interactive phone view"
+              title="Phone View (390×844)"
+              onClick={() => setPhonePreviewMode(true)}
+            >
+              <Smartphone size={18} aria-hidden="true" />
+            </Link>
             <button
               type="button"
               id="landing-theme-toggle"

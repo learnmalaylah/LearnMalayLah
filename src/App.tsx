@@ -1,6 +1,7 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppLayout } from './components/AppLayout';
+import { MobilePreviewShell } from './components/MobilePreviewShell';
 import { AppStateProvider } from './context/AppStateContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
@@ -14,6 +15,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/phone" element={<DashboardPage />} />
+      <Route path="/mobile" element={<DashboardPage />} />
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
       <Route element={<AppLayout />}>
@@ -32,7 +35,9 @@ export default function App() {
     <AppErrorBoundary>
       <AppStateProvider>
         <HashRouter>
-          <AppRoutes />
+          <MobilePreviewShell>
+            <AppRoutes />
+          </MobilePreviewShell>
         </HashRouter>
       </AppStateProvider>
     </AppErrorBoundary>

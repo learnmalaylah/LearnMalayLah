@@ -633,3 +633,170 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Interactive Phone View Shell (activated only via #/phone or ?preview=mobile) */
+.phone-preview-backdrop {
+  min-height: 100dvh;
+  padding: 12px 10px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: radial-gradient(circle at top, #132c23 0%, #091410 72%);
+}
+
+.phone-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.phone-preview-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #8ef0c9;
+  margin-right: 4px;
+}
+
+.phone-size-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #2c4c40;
+  background: #14251f;
+  color: #c2d1cb;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.phone-size-btn.active {
+  background: #34c38f;
+  color: #071e16;
+  border-color: #34c38f;
+}
+
+.phone-preview-bezel {
+  padding: 9px;
+  border-radius: 36px;
+  background: #0b1411;
+  border: 2px solid #2b473d;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52);
+  max-width: 100%;
+}
+
+.phone-preview-screen {
+  position: relative;
+  border-radius: 27px;
+  overflow: hidden;
+  max-width: calc(100vw - 34px);
+  max-height: calc(100dvh - 82px);
+  transform: translateZ(0);
+  background: var(--bg-canvas);
+}
+
+.phone-preview-scroll {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: clip;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Force genuine mobile layouts inside Phone View even on a desktop browser */
+[data-preview='mobile'] .desktop-nav {
+  display: none !important;
+}
+
+[data-preview='mobile'] .mobile-tabs {
+  display: grid !important;
+}
+
+[data-preview='mobile'] .app-header,
+[data-preview='mobile'] .landing-nav {
+  min-height: 58px !important;
+}
+
+[data-preview='mobile'] .app-header-inner,
+[data-preview='mobile'] .landing-nav-inner {
+  height: 58px !important;
+  gap: 8px !important;
+}
+
+[data-preview='mobile'] .main-with-tabs {
+  padding-top: 16px !important;
+  padding-bottom: calc(var(--mobile-tab-height) + 28px) !important;
+}
+
+[data-preview='mobile'] .container,
+[data-preview='mobile'] .container-narrow {
+  padding: 0 14px !important;
+}
+
+[data-preview='mobile'] .course-switcher {
+  display: grid !important;
+  width: 100% !important;
+}
+
+[data-preview='mobile'] .dashboard-top-row,
+[data-preview='mobile'] .register-demo-header {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+[data-preview='mobile'] .hero-section {
+  padding: 20px 0 28px !important;
+}
+
+[data-preview='mobile'] .hero-grid,
+[data-preview='mobile'] .pillars-grid,
+[data-preview='mobile'] .direction-grid,
+[data-preview='mobile'] .achievements-content {
+  grid-template-columns: 1fr !important;
+  gap: 14px !important;
+}
+
+[data-preview='mobile'] .hero-cta-row {
+  flex-direction: column !important;
+}
+
+[data-preview='mobile'] .hero-cta-row .btn,
+[data-preview='mobile'] .lesson-action-dock .btn {
+  width: 100% !important;
+}
+
+[data-preview='mobile'] .register-demo-tabs {
+  display: grid !important;
+}
+
+[data-preview='mobile'] .is-compact-phone .brand-lockup {
+  font-size: 0.9rem !important;
+  gap: 6px !important;
+}
+
+[data-preview='mobile'] .is-compact-phone .course-switcher-btn {
+  font-size: 0.74rem !important;
+  padding: 6px 4px !important;
+}
+
+.desktop-only-btn {
+  display: none;
+}
+
+@media (min-width: 820px) {
+  .desktop-only-btn {
+    display: inline-flex;
+  }
+}
+
+[data-preview='mobile'] .desktop-only-btn {
+  display: none !important;
+}

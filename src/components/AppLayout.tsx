@@ -1,8 +1,9 @@
-import { BookMarked, Compass, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { BookMarked, Compass, Moon, RefreshCw, Settings, Smartphone, Sun } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { getDueReviewItems } from '../engine/srs';
 import { BrandLogo } from './BrandLogo';
+import { setPhonePreviewMode } from './MobilePreviewShell';
 
 export function AppLayout() {
   const { state, resolvedTheme, updateProfile } = useAppState();
@@ -65,6 +66,15 @@ export function AppLayout() {
             >
               {state.progress.xp} XP
             </span>
+            <Link
+              to="/phone"
+              className="icon-btn desktop-only-btn"
+              aria-label="Open interactive phone view"
+              title="Phone View (390×844)"
+              onClick={() => setPhonePreviewMode(true)}
+            >
+              <Smartphone size={18} aria-hidden="true" />
+            </Link>
             <button
               type="button"
               id="theme-toggle-btn"
