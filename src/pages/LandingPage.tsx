@@ -189,6 +189,7 @@ export function LandingPage() {
               <div style={{ display: 'flex', justifyContent: 'center' }}>
                 <RimauMascot
                   size="md"
+                  mood="waving"
                   priority
                   speech="Selamat datang! I'm Rimau — I'll show you textbook Malay alongside what Malaysians actually say."
                 />

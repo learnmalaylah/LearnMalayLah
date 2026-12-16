@@ -126,6 +126,7 @@ export function OnboardingPage() {
         <div style={{ marginBottom: '16px' }}>
           <RimauMascot
             size="xs"
+            mood={step === 1 ? 'waving' : step === 2 ? 'thinking' : 'thumbs-up'}
             priority
             speech={
               step === 1

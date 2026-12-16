@@ -1,0 +1,694 @@
+import {
+  AlertCircle,
+  ArrowLeft,
+  Award,
+  CheckCircle2,
+  Crown,
+  Flame,
+  Moon,
+  Play,
+  RotateCcw,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Trophy,
+  Vibrate,
+  Volume2,
+  Zap,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AudioButton } from '../components/AudioButton';
+import { BrandLogo } from '../components/BrandLogo';
+import { CelebrationParticles, type ParticlePreset } from '../components/CelebrationParticles';
+import {
+  LessonCelebrationSummary,
+  type LessonSummaryMetrics,
+} from '../components/LessonCelebrationSummary';
+import { setPhonePreviewMode } from '../components/MobilePreviewShell';
+import { RimauMascot } from '../components/RimauMascot';
+import { RIMAU_ANIMATION_STATES, type RimauAnimationState } from '../components/rimauStates';
+import { useAppState } from '../context/AppStateContext';
+import { getLessonById } from '../curriculum';
+import { DEFAULT_COMBO_MILESTONES, type ComboMilestoneConfig } from '../engine/combo';
+import { getHapticSupport, triggerHaptic, type HapticPattern } from '../engine/haptics';
+import { SOUND_EFFECT_CATALOG, type SoundEffectId } from '../engine/soundEffects';
+import { useFeedback } from '../hooks/useFeedback';
+
+const HAPTIC_PATTERNS: { id: HapticPattern; label: string }[] = [
+  { id: 'tap', label: 'Tap' },
+  { id: 'select', label: 'Select' },
+  { id: 'correct', label: 'Correct' },
+  { id: 'incorrect', label: 'Incorrect' },
+  { id: 'comboMilestone', label: 'Combo Milestone' },
+  { id: 'lessonComplete', label: 'Lesson Complete' },
+  { id: 'achievement', label: 'Achievement' },
+];
+
+type SummaryPreset = 'standard' | 'perfect' | 'best-combo' | 'unit';
+
+export default function FeedbackLabPage() {
+  const { state, resolvedTheme, effectiveReducedMotion, updateProfile } = useAppState();
+  const { playSfx, vibrate } = useFeedback();
+  const hapticInfo = getHapticSupport();
+
+  const [answerDemo, setAnswerDemo] = useState<'none' | 'correct' | 'incorrect'>('none');
+  const [answerBurstKey, setAnswerBurstKey] = useState(0);
+
+  const [selectedRimauMood, setSelectedRimauMood] = useState<RimauAnimationState>('waving');
+  const [rimauReplayKey, setRimauReplayKey] = useState(0);
+
+  const [demoCombo, setDemoCombo] = useState(0);
+  const [demoMilestone, setDemoMilestone] = useState<ComboMilestoneConfig | null>(null);
+  const [comboBurstKey, setComboBurstKey] = useState(0);
+  const [comboPreset, setComboPreset] = useState<ParticlePreset>('sparkle');
+
+  const [xpCounter, setXpCounter] = useState(0);
+  const [streakBannerCount, setStreakBannerCount] = useState(3);
+  const [streakAnimKey, setStreakAnimKey] = useState(0);
+  const [achievementAnimKey, setAchievementAnimKey] = useState(0);
+
+  const [summaryPreset, setSummaryPreset] = useState<SummaryPreset>('perfect');
+  const [summaryReplayKey, setSummaryReplayKey] = useState(0);
+
+  const [lastSfxPlayed, setLastSfxPlayed] = useState<string>('None yet');
+  const [lastHapticResult, setLastHapticResult] = useState<string>('Tap a pattern to test');
+
+  const sampleLesson = getLessonById('en-to-ms', 'en-ms-u1-l1');
+  const sampleMissed = sampleLesson ? sampleLesson.exercises.slice(0, 2) : [];
+
+  const triggerAnswerDemo = (kind: 'correct' | 'incorrect') => {
+    setAnswerDemo(kind);
+    setAnswerBurstKey((k) => k + 1);
+    if (kind === 'correct') {
+      playSfx('correct');
+      vibrate('correct');
+    } else {
+      playSfx('incorrect');
+      vibrate('incorrect');
+    }
+  };
+
+  const triggerRimauState = (mood: RimauAnimationState) => {
+    setSelectedRimauMood(mood);
+    setRimauReplayKey((k) => k + 1);
+    if (mood === 'correct' || mood === 'thumbs-up') playSfx('correct');
+    else if (mood === 'incorrect') playSfx('incorrect');
+    else if (mood === 'combo') playSfx('comboMilestone', 5);
+    else if (mood === 'perfect') playSfx('perfectLesson');
+    else if (mood === 'streak') playSfx('streakIncreased');
+    else if (mood === 'achievement') playSfx('achievementUnlocked');
+    else if (mood === 'jumping' || mood === 'cheering') playSfx('tigerCelebrate');
+    else playSfx('tap');
+  };
+
+  const triggerComboMilestone = (threshold: number) => {
+    const found = DEFAULT_COMBO_MILESTONES.find((m) => m.threshold === threshold) ?? null;
+    setDemoCombo(threshold);
+    setDemoMilestone(found);
+    setComboBurstKey((k) => k + 1);
+    const preset: ParticlePreset =
+      threshold >= 20 ? 'tiger' : threshold >= 10 ? 'gold' : threshold >= 5 ? 'flame' : 'sparkle';
+    setComboPreset(preset);
+    playSfx('comboMilestone', threshold);
+    vibrate('comboMilestone');
+    if (threshold >= 15) {
+      window.setTimeout(() => playSfx('tigerCelebrate'), 340);
+    }
+  };
+
+  const triggerXpPulse = () => {
+    setXpCounter((prev) => prev + 15);
+    playSfx('xpEarned');
+    vibrate('correct');
+  };
+
+  const triggerStreakDemo = () => {
+    setStreakBannerCount((c) => c + 1);
+    setStreakAnimKey((k) => k + 1);
+    playSfx('streakIncreased');
+    vibrate('comboMilestone');
+  };
+
+  const triggerAchievementDemo = () => {
+    setAchievementAnimKey((k) => k + 1);
+    playSfx('achievementUnlocked');
+    vibrate('achievement');
+  };
+
+  const playSoundboardItem = (id: SoundEffectId, label: string) => {
+    const ok = playSfx(id, id === 'comboIncrease' ? Math.max(2, demoCombo || 4) : 1);
+    setLastSfxPlayed(
+      ok
+        ? `Played "${label}" (${Math.round(state.profile.sfxVolume * 100)}% vol)`
+        : state.profile.sfxEnabled
+          ? `Suppressed or ducked "${label}" (speech active or browser audio locked)`
+          : 'Sound effects are turned off in Settings.',
+    );
+  };
+
+  const testHapticPattern = (pattern: HapticPattern, label: string) => {
+    const fired = triggerHaptic(pattern, state.profile.hapticsEnabled);
+    setLastHapticResult(
+      fired
+        ? `Triggered "${label}" vibration pattern on device.`
+        : !state.profile.hapticsEnabled
+          ? 'Vibration is turned off in Settings.'
+          : 'Vibration API unavailable on this browser/device (gracefully ignored).',
+    );
+  };
+
+  const summaryMetrics: LessonSummaryMetrics = {
+    lessonTitle: 'Greetings & Politeness',
+    courseId: 'en-to-ms',
+    scorePercent: summaryPreset === 'perfect' ? 100 : summaryPreset === 'unit' ? 92 : 86,
+    correctCount: summaryPreset === 'perfect' ? 7 : 6,
+    totalExercises: 7,
+    xpEarned: summaryPreset === 'perfect' ? 60 : summaryPreset === 'unit' ? 50 : 45,
+    bestCombo: summaryPreset === 'best-combo' ? 10 : summaryPreset === 'perfect' ? 7 : 5,
+    elapsedSeconds: 142,
+    newVocabCount: 5,
+    isPerfect: summaryPreset === 'perfect',
+    isNewBestCombo: summaryPreset === 'best-combo',
+    streakIncreased: summaryPreset === 'perfect' || summaryPreset === 'standard',
+    newStreakCount: Math.max(1, state.progress.streak.current || 4),
+    dailyGoalReachedNow: summaryPreset === 'standard',
+    unitCompletedNow: summaryPreset === 'unit',
+    newlyUnlockedAchievements: summaryPreset === 'perfect' ? ['first-lesson', 'mastery-focus'] : [],
+    missedExercises: summaryPreset === 'standard' ? sampleMissed : [],
+  };
+
+  const activeRimauMeta =
+    RIMAU_ANIMATION_STATES.find((s) => s.id === selectedRimauMood) ?? RIMAU_ANIMATION_STATES[0];
+
+  return (
+    <div style={{ minHeight: '100dvh', paddingBottom: '56px' }}>
+      <header className="app-header">
+        <div className="container app-header-inner">
+          <Link to="/" className="brand-lockup" aria-label="LearnMalayLah Home">
+            <BrandLogo size={34} />
+            <span>LearnMalayLah</span>
+          </Link>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setPhonePreviewMode(true)}
+              title="Preview Lab in 390×844 phone viewport"
+            >
+              <Smartphone size={15} aria-hidden="true" />
+              <span>Phone View</span>
+            </button>
+            <Link to="/learn" className="btn btn-ghost btn-sm">
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Learn</span>
+            </Link>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => updateProfile({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })}
+              aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun size={18} aria-hidden="true" />
+              ) : (
+                <Moon size={18} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main
+        className="container-narrow animate-rise"
+        style={{ paddingTop: '20px', display: 'grid', gap: '16px' }}
+      >
+        {/* Intro & Quick Preference Bar */}
+        <section className="card-elevated card-padded" style={{ display: 'grid', gap: '12px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <span className="badge badge-culture">Dev-Only Lab</span>
+            <span className="badge badge-standard">15 Rimau States · 13 Original SFX</span>
+            <span className="badge badge-neutral">
+              Motion: {effectiveReducedMotion ? 'Reduced' : 'Full'}
+            </span>
+          </div>
+          <div>
+            <h1 style={{ fontSize: 'clamp(1.4rem, 4.8vw, 1.85rem)', marginBottom: '4px' }}>
+              Animation &amp; Feedback Lab
+            </h1>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              Test every answer reaction, Rimau animation state, combo milestone, celebration screen,
+              synthesized sound effect, and vibration pattern without changing saved lesson progress.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${state.profile.sfxEnabled ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => updateProfile({ sfxEnabled: !state.profile.sfxEnabled })}
+            >
+              SFX: {state.profile.sfxEnabled ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${state.profile.mascotAnimationsEnabled ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() =>
+                updateProfile({ mascotAnimationsEnabled: !state.profile.mascotAnimationsEnabled })
+              }
+            >
+              Mascot Anim: {state.profile.mascotAnimationsEnabled ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${state.profile.celebrationsEnabled ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() =>
+                updateProfile({ celebrationsEnabled: !state.profile.celebrationsEnabled })
+              }
+            >
+              Particles: {state.profile.celebrationsEnabled ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${effectiveReducedMotion ? 'btn-gold' : 'btn-secondary'}`}
+              onClick={() =>
+                updateProfile({ reducedMotion: effectiveReducedMotion ? 'off' : 'on' })
+              }
+            >
+              Reduced Motion: {effectiveReducedMotion ? 'On' : 'Off'}
+            </button>
+          </div>
+        </section>
+
+        {/* 1. Correct & Incorrect Answer Feedback */}
+        <section
+          className="card card-padded"
+          style={{ display: 'grid', gap: '12px', position: 'relative', overflow: 'hidden' }}
+        >
+          {answerDemo === 'correct' && (
+            <CelebrationParticles preset="sparkle" burstKey={answerBurstKey} active />
+          )}
+          <h2 style={{ fontSize: '1.12rem' }}>1. Answer Feedback States</h2>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => triggerAnswerDemo('correct')}
+            >
+              <CheckCircle2 size={15} aria-hidden="true" />
+              <span>Trigger Correct Answer</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => triggerAnswerDemo('incorrect')}
+            >
+              <AlertCircle size={15} aria-hidden="true" />
+              <span>Trigger Incorrect Answer</span>
+            </button>
+          </div>
+
+          {answerDemo === 'correct' && (
+            <div key={`ans-ok-${answerBurstKey}`} className="feedback-panel success" role="status">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
+                  <CheckCircle2 size={20} className="feedback-check-icon" aria-hidden="true" />
+                  <span>Bagus! Correct! — Great job!</span>
+                </div>
+                <span className="xp-float-chip">
+                  <Zap size={12} aria-hidden="true" />
+                  <span>+5 XP</span>
+                </span>
+              </div>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                “Selamat pagi” means “Good morning” in Malaysian Malay.
+              </p>
+              <RimauMascot
+                size="xs"
+                mood="correct"
+                animationKey={`ok-rx-${answerBurstKey}`}
+                speech="Hebat! Keep that rhythm going!"
+              />
+            </div>
+          )}
+
+          {answerDemo === 'incorrect' && (
+            <div key={`ans-err-${answerBurstKey}`} className="feedback-panel error" role="status">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
+                <AlertCircle size={20} aria-hidden="true" />
+                <span>Tak apa! Cuba lagi. (No worries — every try builds memory.)</span>
+              </div>
+              <p style={{ fontSize: '0.9rem' }}>
+                <strong>Correct answer:</strong> Selamat pagi
+              </p>
+              <RimauMascot
+                size="xs"
+                mood="incorrect"
+                animationKey={`err-rx-${answerBurstKey}`}
+                speech="Tak apa! Cuba lagi — no hearts lost, we'll revisit this gently."
+              />
+            </div>
+          )}
+        </section>
+
+        {/* 2. All 15 Rimau Character Animation States */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '14px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <h2 style={{ fontSize: '1.12rem' }}>2. Rimau 15-State Character Animations</h2>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => triggerRimauState(selectedRimauMood)}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Replay State</span>
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              padding: '16px 12px',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--bg-subtle)',
+            }}
+          >
+            <RimauMascot
+              size="md"
+              mood={selectedRimauMood}
+              animationKey={`${selectedRimauMood}-${rimauReplayKey}`}
+              speech={activeRimauMeta.sampleCaption}
+              caption={`Active state: ${activeRimauMeta.label} (${activeRimauMeta.id})`}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {RIMAU_ANIMATION_STATES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`btn btn-sm ${selectedRimauMood === item.id ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => triggerRimauState(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. Consecutive Answer Combos */}
+        <section
+          className="card card-padded"
+          style={{ display: 'grid', gap: '12px', position: 'relative', overflow: 'hidden' }}
+        >
+          {demoCombo >= 3 && (
+            <CelebrationParticles preset={comboPreset} burstKey={comboBurstKey} active />
+          )}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <h2 style={{ fontSize: '1.12rem' }}>3. Consecutive Answer Combos</h2>
+            {demoCombo > 0 && (
+              <span
+                key={`lab-combo-${demoCombo}-${comboBurstKey}`}
+                className={`lesson-combo-pill ${
+                  demoCombo >= 20
+                    ? 'tier-tiger'
+                    : demoCombo >= 10
+                      ? 'tier-gold'
+                      : demoCombo >= 5
+                        ? 'tier-flame'
+                        : ''
+                }`}
+              >
+                <Flame size={13} aria-hidden="true" />
+                <span>{demoCombo}× Combo</span>
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {DEFAULT_COMBO_MILESTONES.map((m) => (
+              <button
+                key={m.threshold}
+                type="button"
+                className={`btn btn-sm ${demoCombo === m.threshold ? 'btn-gold' : 'btn-secondary'}`}
+                onClick={() => triggerComboMilestone(m.threshold)}
+              >
+                {m.threshold}× Combo
+              </button>
+            ))}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setDemoCombo(0);
+                setDemoMilestone(null);
+              }}
+            >
+              Reset
+            </button>
+          </div>
+
+          {demoMilestone && (
+            <div key={`ms-${comboBurstKey}`} className="combo-milestone-banner" role="status">
+              <RimauMascot
+                size="xs"
+                mood={
+                  demoCombo >= 20
+                    ? 'perfect'
+                    : demoCombo >= 15
+                      ? 'jumping'
+                      : demoCombo >= 10
+                        ? 'cheering'
+                        : demoCombo >= 5
+                          ? 'combo'
+                          : 'thumbs-up'
+                }
+                animationKey={`combo-rimau-${comboBurstKey}`}
+              />
+              <div>
+                <div style={{ fontWeight: 800 }}>{demoMilestone.malayTitle}</div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                  {demoMilestone.englishSubtitle}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 4. XP, Daily Streak & Achievement Animations */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+          <h2 style={{ fontSize: '1.12rem' }}>4. XP, Streak &amp; Achievement Celebrations</h2>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={triggerXpPulse}>
+              <Zap size={15} aria-hidden="true" />
+              <span>+15 XP ({xpCounter} XP)</span>
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={triggerStreakDemo}>
+              <Flame size={15} aria-hidden="true" />
+              <span>Streak +1 ({streakBannerCount}d)</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-gold btn-sm"
+              onClick={triggerAchievementDemo}
+            >
+              <Award size={15} aria-hidden="true" />
+              <span>Unlock Achievement</span>
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            {streakAnimKey > 0 && (
+              <div
+                key={`streak-${streakAnimKey}`}
+                className="summary-highlight-pill summary-pill-streak animate-rise"
+              >
+                <RimauMascot size="xs" mood="streak" animationKey={`s-${streakAnimKey}`} />
+                <span>
+                  <strong>{streakBannerCount}-day streak!</strong> Teruskan momentum harian anda!
+                </span>
+              </div>
+            )}
+
+            {achievementAnimKey > 0 && (
+              <div
+                key={`ach-${achievementAnimKey}`}
+                className="summary-highlight-pill summary-pill-achievement animate-rise"
+              >
+                <RimauMascot size="xs" mood="achievement" animationKey={`a-${achievementAnimKey}`} />
+                <span>
+                  <strong>Achievement Unlocked:</strong> Sharp Focus (Fokus Hebat)
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 5. Lesson Completion & Perfect Lesson Celebrations */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+          <h2 style={{ fontSize: '1.12rem' }}>5. Lesson Completion Celebrations</h2>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {(
+              [
+                { id: 'standard', label: 'Standard + Mistakes', icon: Sparkles },
+                { id: 'perfect', label: 'Perfect Lesson (100%)', icon: Crown },
+                { id: 'best-combo', label: 'New Best Combo', icon: Flame },
+                { id: 'unit', label: 'Unit Completed', icon: Trophy },
+              ] as const
+            ).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={`btn btn-sm ${summaryPreset === id ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => {
+                  setSummaryPreset(id);
+                  setSummaryReplayKey((k) => k + 1);
+                  if (id === 'perfect') playSfx('perfectLesson');
+                  else if (id === 'unit') playSfx('unitComplete');
+                  else if (id === 'best-combo') playSfx('comboMilestone', 10);
+                  else playSfx('lessonComplete');
+                }}
+              >
+                <Icon size={14} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <LessonCelebrationSummary
+            key={`${summaryPreset}-${summaryReplayKey}`}
+            metrics={summaryMetrics}
+            previewMode
+            onPracticeAgain={() => {
+              setSummaryReplayKey((k) => k + 1);
+              playSfx(summaryPreset === 'perfect' ? 'perfectLesson' : 'lessonComplete');
+            }}
+          />
+        </section>
+
+        {/* 6. Original Sound Effect Soundboard & Speech Priority */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <h2 style={{ fontSize: '1.12rem' }}>6. Original Sound Effects (13 Web Audio Clips)</h2>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              {lastSfxPlayed}
+            </span>
+          </div>
+
+          <div
+            style={{
+              padding: '10px 12px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--bg-subtle)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              <strong>Speech Priority Check:</strong> Start Kore audio, then tap any celebration SFX
+              — speech stays clear without overlap.
+            </span>
+            <AudioButton
+              audioId="ms-my-apa-khabar-khabar-baik"
+              text="Apa khabar? Khabar baik."
+              lang="ms-MY"
+              compact
+              label="Play Kore Speech"
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
+              gap: '8px',
+            }}
+          >
+            {SOUND_EFFECT_CATALOG.map((sfx) => (
+              <button
+                key={sfx.id}
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ justifyContent: 'flex-start', textAlign: 'left', height: 'auto', padding: '10px 12px' }}
+                onClick={() => playSoundboardItem(sfx.id, sfx.label)}
+              >
+                <Play size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span style={{ display: 'grid', gap: '1px' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.84rem' }}>{sfx.label}</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {sfx.description}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 7. Haptic Feedback Tester */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Vibrate size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <h2 style={{ fontSize: '1.12rem' }}>7. Haptic Feedback Tester</h2>
+          </div>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            <strong>Status:</strong> {hapticInfo.supported ? 'API Detected' : 'Not Supported'} —{' '}
+            {hapticInfo.note}
+          </p>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {HAPTIC_PATTERNS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => testHapticPattern(p.id, p.label)}
+              >
+                <Volume2 size={13} aria-hidden="true" />
+                <span>{p.label}</span>
+              </button>
+            ))}
+          </div>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }} role="status">
+            {lastHapticResult}
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}

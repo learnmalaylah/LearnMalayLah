@@ -125,7 +125,11 @@ export function DashboardPage() {
               <h2 className="next-lesson-title">{nextLesson.title}</h2>
               <p className="next-lesson-sub">{nextLesson.objective}</p>
             </div>
-            <RimauMascot size="sm" priority />
+            <RimauMascot
+              size="sm"
+              mood={state.progress.streak.current > 0 ? 'welcome-back' : 'waving'}
+              priority
+            />
           </div>
 
           <Link

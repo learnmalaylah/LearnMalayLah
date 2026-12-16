@@ -1,13 +1,23 @@
-import { Download, Info, RotateCcw, Shield, Upload, Volume2 } from 'lucide-react';
+import {
+  Download,
+  Info,
+  RotateCcw,
+  Shield,
+  Sliders,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { COURSES, getAllVocabulary, getPlayableLessons } from '../curriculum';
 import { getStaticAudioCoverage } from '../curriculum/audioManifest';
+import { getHapticSupport, triggerHaptic } from '../engine/haptics';
+import { playSoundEffect } from '../engine/soundEffects';
 import { getSpeechAvailability } from '../engine/speech';
 import { getLocalDateKey } from '../engine/srs';
 import { serializeGuestState } from '../storage/db';
-import type { ThemePreference } from '../storage/types';
+import type { ReducedMotionPreference, ThemePreference } from '../storage/types';
 
 export function SettingsPage() {
   const { state, updateProfile, importStateJson, resetAllProgress } = useAppState();
@@ -205,6 +215,199 @@ export function SettingsPage() {
               style={{ width: '22px', height: '22px', accentColor: 'var(--brand-primary)' }}
             />
           </label>
+        </section>
+
+        {/* Feedback, Sound & Motion Preferences */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Sliders size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <h2 style={{ fontSize: '1.15rem' }}>Feedback, Sound &amp; Motion</h2>
+          </div>
+
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>Sound Effects</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                Original chimes for answers, combos, and celebrations (always yields to spoken
+                pronunciation).
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Sound effects on or off"
+              checked={state.profile.sfxEnabled}
+              onChange={(e) => {
+                const next = e.target.checked;
+                updateProfile({ sfxEnabled: next });
+                if (next) {
+                  playSoundEffect('correct', { enabled: true, volume: state.profile.sfxVolume });
+                }
+              }}
+              style={{ width: '22px', height: '22px', accentColor: 'var(--brand-primary)' }}
+            />
+          </label>
+
+          <div
+            style={{
+              display: 'grid',
+              gap: '8px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--border-subtle)',
+              opacity: state.profile.sfxEnabled ? 1 : 0.55,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+              }}
+            >
+              <label
+                htmlFor="sfx-volume-slider"
+                style={{ fontWeight: 600, fontSize: '0.92rem' }}
+              >
+                Sound Effect Volume: {Math.round(state.profile.sfxVolume * 100)}%
+              </label>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={!state.profile.sfxEnabled}
+                onClick={() =>
+                  playSoundEffect('correct', {
+                    enabled: state.profile.sfxEnabled,
+                    volume: state.profile.sfxVolume,
+                  })
+                }
+              >
+                Test Chime
+              </button>
+            </div>
+            <input
+              id="sfx-volume-slider"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              disabled={!state.profile.sfxEnabled}
+              value={Math.round(state.profile.sfxVolume * 100)}
+              onChange={(e) => updateProfile({ sfxVolume: Number(e.target.value) / 100 })}
+              style={{ width: '100%', accentColor: 'var(--brand-primary)', minHeight: '32px' }}
+            />
+          </div>
+
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>Vibration / Haptics</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                {getHapticSupport().note}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Vibration feedback on or off"
+              checked={state.profile.hapticsEnabled}
+              onChange={(e) => {
+                const next = e.target.checked;
+                updateProfile({ hapticsEnabled: next });
+                if (next) triggerHaptic('correct', true);
+              }}
+              style={{ width: '22px', height: '22px', accentColor: 'var(--brand-primary)' }}
+            />
+          </label>
+
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>Rimau Mascot Animations</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                Idle breathing, waves, and gentle reactions during lessons.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Mascot animations on or off"
+              checked={state.profile.mascotAnimationsEnabled}
+              onChange={(e) => updateProfile({ mascotAnimationsEnabled: e.target.checked })}
+              style={{ width: '22px', height: '22px', accentColor: 'var(--brand-primary)' }}
+            />
+          </label>
+
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>Celebration Effects</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                Confetti, sparkle bursts, and animated XP counters on milestones.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Celebration effects on or off"
+              checked={state.profile.celebrationsEnabled}
+              onChange={(e) => updateProfile({ celebrationsEnabled: e.target.checked })}
+              style={{ width: '22px', height: '22px', accentColor: 'var(--brand-primary)' }}
+            />
+          </label>
+
+          <div
+            style={{
+              paddingTop: '10px',
+              borderTop: '1px solid var(--border-subtle)',
+            }}
+          >
+            <p style={{ fontWeight: 600, marginBottom: '4px', fontSize: '0.92rem' }}>
+              Reduced Motion
+            </p>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+              “System” automatically follows your device’s prefers-reduced-motion setting.
+            </p>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {(['system', 'on', 'off'] as ReducedMotionPreference[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`btn btn-sm ${state.profile.reducedMotion === mode ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => updateProfile({ reducedMotion: mode })}
+                >
+                  {mode === 'system' ? 'System' : mode === 'on' ? 'On (Calm)' : 'Off'}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* Local Guest Mode & Backup */}

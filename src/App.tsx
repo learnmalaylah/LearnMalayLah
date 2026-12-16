@@ -13,6 +13,7 @@ import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
+const FeedbackLabPage = lazy(() => import('./pages/FeedbackLabPage'));
 
 export function AppRoutes() {
   return (
@@ -31,6 +32,20 @@ export function AppRoutes() {
             }
           >
             <VoiceAuditionPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/lab"
+        element={
+          <Suspense
+            fallback={
+              <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
+                Loading Animation &amp; Feedback Lab...
+              </div>
+            }
+          >
+            <FeedbackLabPage />
           </Suspense>
         }
       />
