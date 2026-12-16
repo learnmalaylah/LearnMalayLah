@@ -171,3 +171,27 @@ Extend `ReviewItemRecord` in `src/storage/types.ts` (incrementing IndexedDB `sch
 | **Stage 0 (Now — MVP & Beta)** | GitHub Pages / Cloudflare Pages (unlimited bandwidth) + Workbox offline audio cache | **On-device WASM** (`Scicom-intl/Tiny-Malaysian-STT-CTC` Apache-2.0, ~44 MB cached lazily) — zero server GPU needed! | Structured offline Rimau dialogues | **AED 0** |
 | **Stage 1 (Early Traction, 1k–10k MAU)** | Cloudflare Pages + R2 free tier (10 GB storage, 0 egress fees) | On-device WASM primary + optional serverless CPU fallback (e.g., Modal / Cloud Run scale-to-zero using CTranslate2 `int8`) | Rate-limited Gemini Flash / open-weight API behind Cloudflare Worker proxy (only after age/privacy/billing approval) | **\$0–\$15/mo** |
 | **Stage 2 (Scale, 10k+ MAU)** | Cloudflare Pages + R2 + Supabase (optional sync) | Dedicated quantized `faster-whisper` or `sherpa-onnx` microservice + Azure Pronunciation Assessment (`ms-MY`) for premium tier | Multi-provider routed LLM with caching & turn budgets | Funded by Pro tier / grants |
+
+## Colab T4 GPU vs CPU (Notebook 01, run by founder)
+
+Raw data: `ai/results/colab-t4-summary.json` (40 FLEURS ms_my clips, 441.7 s, greedy decoding, Tesla T4 fp16 vs Colab CPU **1 thread** fp32).
+
+| Model | WER (GPU / CPU) | CER (GPU / CPU) | RTF GPU | RTF CPU (1 thr) | GPU speedup |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| malaysian-whisper-base | 0.2211 / 0.2211 | 0.0619 / 0.0623 | 0.035 | 0.283 | 8.1x |
+| malaysian-whisper-small-v3 | 0.1287 / 0.1287 | 0.0449 / 0.0445 | 0.053 | 0.735 | 13.9x |
+| openai/whisper-base | 0.3511 / 0.3511 | 0.1206 / 0.1206 | 0.032 | 0.250 | 7.8x |
+| openai/whisper-small | 0.2146 / 0.2107 | 0.0715 / 0.0702 | 0.053 | 0.737 | 13.9x |
+
+Findings / caveats:
+- Accuracy is effectively identical on GPU (fp16) and CPU (fp32); differences are fp16 rounding noise.
+- GPU gives 8-14x speed, but CPU is already faster than real time (RTF < 1), so **a GPU is not required for short speaking exercises**. The VM's 4-thread CPU got RTF 0.139 (base) / 0.354 (small-v3).
+- Load times are not comparable (CPU run reused cached weights).
+- Mesolitica model licences remain undeclared: not cleared for commercial use.
+
+## Speaking architecture without a paid GPU server
+
+1. Primary: on-device Tiny-Malaysian-STT (Apache-2.0, ~44 MB int8) via sherpa-onnx WASM/onnxruntime-web, opt-in download, cached; no server, audio never leaves the phone. Offline-capable. Untested on real iOS/Android; memory on iOS Safari must be verified.
+2. Optional: CPU-only int8 server (CT2 faster-whisper) scaling to zero on a verified free tier; blocked for Mesolitica weights until licence is confirmed.
+3. Fallback: text/typed answer, or labelled browser Web Speech API.
+4. Colab is for experiments only, never production. Transcript comparison is not pronunciation assessment.
