@@ -66,7 +66,10 @@ export function evaluateExerciseResponse(
 ): EvaluationResult {
   switch (exercise.type) {
     case 'multiple-choice':
-    case 'listening': {
+    case 'listening':
+    case 'picture-choice':
+    case 'audio-to-picture':
+    case 'dialogue-choice': {
       const selectedId = typeof response === 'string' ? response : '';
       const isCorrect = selectedId === exercise.correctOptionId;
       return {
@@ -82,7 +85,8 @@ export function evaluateExerciseResponse(
       const assembled = Array.isArray(response) ? response.join(' ') : String(response);
       return evaluateTextAnswer(assembled, exercise.standardAnswer, exercise.acceptedVariants);
     }
-    case 'translation': {
+    case 'translation':
+    case 'vocab-recall': {
       const text = typeof response === 'string' ? response : '';
       return evaluateTextAnswer(text, exercise.standardAnswer, exercise.acceptedVariants);
     }

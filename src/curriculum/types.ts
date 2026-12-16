@@ -25,6 +25,7 @@ export interface VocabularyEntry {
   audioId: string;
   audioText: string;
   audioLang: 'ms-MY' | 'en-US';
+  illustrationId?: string;
   usageTip?: string;
   tags: string[];
   reviewStatus: ReviewStatus;
@@ -42,6 +43,7 @@ interface ExerciseBase {
   audioId?: string;
   audioText?: string;
   audioLang?: 'ms-MY' | 'en-US';
+  illustrationId?: string;
   sourceNotes: string;
   reviewStatus: ReviewStatus;
 }
@@ -95,13 +97,59 @@ export interface ListeningExercise extends ExerciseBase {
   correctOptionId: string;
 }
 
+export interface PictureChoiceExercise extends ExerciseBase {
+  type: 'picture-choice';
+  options: {
+    id: string;
+    label: string;
+    illustrationId: string;
+  }[];
+  correctOptionId: string;
+}
+
+export interface AudioToPictureExercise extends ExerciseBase {
+  type: 'audio-to-picture';
+  transcript: string;
+  transcriptTranslation: string;
+  options: {
+    id: string;
+    label: string;
+    illustrationId: string;
+  }[];
+  correctOptionId: string;
+}
+
+export interface DialogueChoiceExercise extends ExerciseBase {
+  type: 'dialogue-choice';
+  speakerName: string;
+  speakerLine: string;
+  speakerTranslation: string;
+  options: {
+    id: string;
+    label: string;
+    hint?: string;
+  }[];
+  correctOptionId: string;
+}
+
+export interface VocabRecallExercise extends ExerciseBase {
+  type: 'vocab-recall';
+  cueText: string;
+  placeholder: string;
+  hintText?: string;
+}
+
 export type Exercise =
   | MultipleChoiceExercise
   | SentenceBuilderExercise
   | TranslationExercise
   | WordMatchExercise
   | FillBlankExercise
-  | ListeningExercise;
+  | ListeningExercise
+  | PictureChoiceExercise
+  | AudioToPictureExercise
+  | DialogueChoiceExercise
+  | VocabRecallExercise;
 
 export interface Lesson {
   id: string;

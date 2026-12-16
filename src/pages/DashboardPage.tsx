@@ -45,7 +45,9 @@ export function DashboardPage() {
     }) ?? playableLessons[0];
 
   const nextLessonRecord = nextLesson ? state.progress.lessons[nextLesson.id] : undefined;
-  const activeUnit = activeCourse.units[0];
+  const activeUnit =
+    activeCourse.units.find((u) => u.lessons.some((l) => l.id === nextLesson?.id)) ??
+    activeCourse.units[0];
 
   return (
     <div className="container-narrow animate-rise dashboard-shell">
@@ -56,7 +58,7 @@ export function DashboardPage() {
             {activeCourse.id === 'en-to-ms' ? 'Learn Malay' : 'Belajar Bahasa Inggeris'}
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
-            {activeCourse.subtitle}
+            {activeCourse.subtitle} · {playableLessons.length} lessons
           </p>
         </div>
 
@@ -161,105 +163,131 @@ export function DashboardPage() {
         </Link>
       )}
 
-      {/* Visual Vertical Learning Path */}
-      {activeCourse.units.map((unit) => (
-        <section key={unit.id} className="unit-section" aria-label={unit.title}>
-          <div className="unit-banner">
-            <div>
-              <p className="unit-banner-kicker">
-                Unit {unit.order} · {unit.stage}
-              </p>
-              <h2 className="unit-banner-title">{unit.title}</h2>
-              <p className="unit-banner-sub">{unit.subtitle}</p>
-            </div>
-            <span
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                padding: '5px 10px',
-                borderRadius: 'var(--radius-pill)',
-                background: 'rgba(255, 255, 255, 0.16)',
-                whiteSpace: 'nowrap',
-              }}
+      {/* Visual Vertical Learning Path grouped cleanly by Unit */}
+      {activeCourse.units.map((unit) => {
+        const unitPlayable = unit.lessons.filter((l) => l.status === 'playable');
+        const unitDoneCount = unitPlayable.filter((l) => {
+          const rec = state.progress.lessons[l.id];
+          return rec && (rec.status === 'completed' || rec.status === 'mastered');
+        }).length;
+        const isCurrentUnit = activeUnit?.id === unit.id;
+
+        return (
+          <details
+            key={unit.id}
+            className="unit-section"
+            open={isCurrentUnit || activeCourse.units.length === 1}
+          >
+            <summary
+              className="unit-banner"
+              style={{ listStyle: 'none', cursor: 'pointer' }}
+              aria-label={`Unit ${unit.order}: ${unit.title}`}
             >
-              {courseMastery}% mastered
-            </span>
-          </div>
+              <div>
+                <p className="unit-banner-kicker">
+                  Unit {unit.order} · {unit.stage}
+                </p>
+                <h2 className="unit-banner-title">{unit.title}</h2>
+                <p className="unit-banner-sub">{unit.subtitle}</p>
+              </div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <span
+                  style={{
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-pill)',
+                    background: 'rgba(255, 255, 255, 0.18)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {unitDoneCount}/{unitPlayable.length} done
+                </span>
+                <ChevronDown size={17} aria-hidden="true" style={{ opacity: 0.9 }} />
+              </div>
+            </summary>
 
-          <div className="path-track">
-            {unit.lessons.map((lesson) => {
-              const rec = state.progress.lessons[lesson.id];
-              const isPlayable = lesson.status === 'playable';
-              const isCurrent = nextLesson?.id === lesson.id;
-              const isMastered = rec?.status === 'mastered';
-              const isCompleted = rec?.status === 'completed';
+            <div className="path-track">
+              {unit.lessons.map((lesson) => {
+                const rec = state.progress.lessons[lesson.id];
+                const isPlayable = lesson.status === 'playable';
+                const isCurrent = nextLesson?.id === lesson.id;
+                const isMastered = rec?.status === 'mastered';
+                const isCompleted = rec?.status === 'completed';
+                const isMasteryChallenge = lesson.order === 15;
 
-              const circleState = isMastered
-                ? 'mastered'
-                : isCurrent
-                  ? 'current'
-                  : isCompleted
-                    ? 'completed'
-                    : '';
+                const circleState = isMastered
+                  ? 'mastered'
+                  : isCurrent
+                    ? 'current'
+                    : isCompleted
+                      ? 'completed'
+                      : '';
 
-              const nodeContent = (
-                <>
-                  <span className={`path-node-circle ${circleState}`} aria-hidden="true">
-                    {isMastered ? (
-                      <Check size={20} strokeWidth={2.6} />
-                    ) : !isPlayable ? (
-                      <Lock size={17} />
-                    ) : isCurrent ? (
-                      <Play size={18} />
-                    ) : (
-                      lesson.order
-                    )}
-                  </span>
-
-                  <div className="path-node-body">
-                    <h3 className="path-node-title">{lesson.title}</h3>
-                    <div className="path-node-meta">
-                      <span>{lesson.subtitle}</span>
-                      <span>· ~{lesson.estimatedMinutes} min</span>
-                      {isMastered && <span className="badge badge-standard">Mastered</span>}
-                      {isCompleted && (
-                        <span className="badge badge-conversational">{rec.bestScore}%</span>
+                const nodeContent = (
+                  <>
+                    <span className={`path-node-circle ${circleState}`} aria-hidden="true">
+                      {isMastered ? (
+                        <Check size={20} strokeWidth={2.6} />
+                      ) : !isPlayable ? (
+                        <Lock size={17} />
+                      ) : isMasteryChallenge ? (
+                        <Award size={19} />
+                      ) : isCurrent ? (
+                        <Play size={18} />
+                      ) : (
+                        lesson.order
                       )}
-                      {!isPlayable && <span className="badge badge-neutral">Coming soon</span>}
+                    </span>
+
+                    <div className="path-node-body">
+                      <h3 className="path-node-title">{lesson.title}</h3>
+                      <div className="path-node-meta">
+                        <span>{lesson.subtitle}</span>
+                        <span>· ~{lesson.estimatedMinutes} min</span>
+                        {isMasteryChallenge && !isMastered && (
+                          <span className="badge badge-culture">Challenge</span>
+                        )}
+                        {isMastered && <span className="badge badge-standard">Mastered</span>}
+                        {isCompleted && (
+                          <span className="badge badge-conversational">{rec.bestScore}%</span>
+                        )}
+                        {!isPlayable && <span className="badge badge-neutral">Coming soon</span>}
+                      </div>
                     </div>
-                  </div>
 
-                  {isPlayable && (
-                    <ChevronRight
-                      size={19}
-                      aria-hidden="true"
-                      style={{ color: 'var(--text-muted)', flexShrink: 0 }}
-                    />
-                  )}
-                </>
-              );
-
-              if (isPlayable) {
-                return (
-                  <Link
-                    key={lesson.id}
-                    to={`/lesson/${activeCourse.id}/${lesson.id}`}
-                    className={`path-node-card playable ${isCurrent ? 'current' : ''}`}
-                  >
-                    {nodeContent}
-                  </Link>
+                    {isPlayable && (
+                      <ChevronRight
+                        size={19}
+                        aria-hidden="true"
+                        style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                      />
+                    )}
+                  </>
                 );
-              }
 
-              return (
-                <div key={lesson.id} className="path-node-card planned" aria-disabled="true">
-                  {nodeContent}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+                if (isPlayable) {
+                  return (
+                    <Link
+                      key={lesson.id}
+                      to={`/lesson/${activeCourse.id}/${lesson.id}`}
+                      className={`path-node-card playable ${isCurrent ? 'current' : ''}`}
+                    >
+                      {nodeContent}
+                    </Link>
+                  );
+                }
+
+                return (
+                  <div key={lesson.id} className="path-node-card planned" aria-disabled="true">
+                    {nodeContent}
+                  </div>
+                );
+              })}
+            </div>
+          </details>
+        );
+      })}
 
       {/* Secondary Collapsible Achievements & Milestones (tucked cleanly below the path) */}
       <details className="card achievements-drawer">

@@ -26,6 +26,7 @@ import {
 import { RegisterBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
 import type { RimauAnimationState } from '../components/rimauStates';
+import { VocabIllustration } from '../components/VocabIllustration';
 import { useAppState } from '../context/AppStateContext';
 import { getLessonById, getPlayableLessons } from '../curriculum';
 import type { CourseDirection, Exercise, WordMatchExercise } from '../curriculum/types';
@@ -343,7 +344,7 @@ function LessonSession({
     if (!currentExercise || evaluation) return;
 
     let response: string | string[] | Record<string, string> = selectedOption;
-    if (currentExercise.type === 'translation') {
+    if (currentExercise.type === 'translation' || currentExercise.type === 'vocab-recall') {
       response = typedAnswer;
     } else if (currentExercise.type === 'sentence-builder') {
       response = placedTokens.map((t) => t.text);
@@ -360,9 +361,13 @@ function LessonSession({
     switch (currentExercise.type) {
       case 'multiple-choice':
       case 'listening':
+      case 'picture-choice':
+      case 'audio-to-picture':
+      case 'dialogue-choice':
       case 'fill-blank':
         return selectedOption.length > 0;
       case 'translation':
+      case 'vocab-recall':
         return typedAnswer.trim().length > 0;
       case 'sentence-builder':
         return placedTokens.length > 0;
@@ -914,6 +919,255 @@ function LessonSession({
                 </label>
                 <input
                   id="translation-answer-input"
+                  type="text"
+                  className="translation-input"
+                  value={typedAnswer}
+                  disabled={Boolean(evaluation)}
+                  placeholder={currentExercise.placeholder}
+                  onChange={(e) => setTypedAnswer(e.target.value)}
+                  onFocus={(e) =>
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                  }
+                  autoComplete="off"
+                  autoCapitalize="sentences"
+                />
+                {currentExercise.hintText && !evaluation && (
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setShowHint((v) => !v)}
+                    >
+                      <HelpCircle size={14} aria-hidden="true" />
+                      <span>{showHint ? currentExercise.hintText : 'Hint'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Illustrated Vocabulary Recognition (Picture Choice) */}
+            {currentExercise.type === 'picture-choice' && (
+              <div className="picture-grid" role="radiogroup" aria-label="Illustrated answer choices">
+                {currentExercise.options.map((opt) => {
+                  const isSelected = selectedOption === opt.id;
+                  const isCorrectOpt = opt.id === currentExercise.correctOptionId;
+                  const stateClass = evaluation
+                    ? isCorrectOpt
+                      ? 'correct'
+                      : isSelected
+                        ? 'incorrect'
+                        : ''
+                    : isSelected
+                      ? 'selected'
+                      : '';
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      disabled={Boolean(evaluation)}
+                      className={`picture-tile ${stateClass}`}
+                      onClick={() => {
+                        setSelectedOption(opt.id);
+                        playSfx('select');
+                        vibrate('select');
+                      }}
+                    >
+                      <VocabIllustration illustrationId={opt.illustrationId} size={52} />
+                      <span>{opt.label}</span>
+                      {evaluation && isCorrectOpt && (
+                        <span className="picture-tile-badge option-state-icon" aria-hidden="true">
+                          <CheckCircle2 size={17} />
+                        </span>
+                      )}
+                      {evaluation && !isCorrectOpt && isSelected && (
+                        <span className="picture-tile-badge option-state-icon" aria-hidden="true">
+                          <AlertCircle size={17} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Audio-to-Picture Matching */}
+            {currentExercise.type === 'audio-to-picture' && (
+              <div style={{ display: 'grid', gap: '8px' }}>
+                <div className="listening-audio-bar">
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '6px',
+                    }}
+                  >
+                    <AudioButton
+                      audioId={currentExercise.audioId}
+                      text={currentExercise.audioText ?? currentExercise.transcript}
+                      lang={currentExercise.audioLang ?? 'ms-MY'}
+                      showSlow
+                      compact
+                      label="Play"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setShowTranscript((v) => !v)}
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                      <span>{showTranscript ? 'Hide Text' : 'Transcript'}</span>
+                    </button>
+                  </div>
+                  {showTranscript && (
+                    <p
+                      style={{
+                        fontFamily: 'var(--font-display)',
+                        fontWeight: 700,
+                        fontSize: '0.96rem',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      “{currentExercise.transcript}”
+                    </p>
+                  )}
+                </div>
+
+                <div className="picture-grid" role="radiogroup" aria-label="Matching picture choices">
+                  {currentExercise.options.map((opt) => {
+                    const isSelected = selectedOption === opt.id;
+                    const isCorrectOpt = opt.id === currentExercise.correctOptionId;
+                    const stateClass = evaluation
+                      ? isCorrectOpt
+                        ? 'correct'
+                        : isSelected
+                          ? 'incorrect'
+                          : ''
+                      : isSelected
+                        ? 'selected'
+                        : '';
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={Boolean(evaluation)}
+                        className={`picture-tile ${stateClass}`}
+                        onClick={() => {
+                          setSelectedOption(opt.id);
+                          playSfx('select');
+                          vibrate('select');
+                        }}
+                      >
+                        <VocabIllustration illustrationId={opt.illustrationId} size={48} />
+                        <span>{opt.label}</span>
+                        {evaluation && isCorrectOpt && (
+                          <span className="picture-tile-badge option-state-icon" aria-hidden="true">
+                            <CheckCircle2 size={17} />
+                          </span>
+                        )}
+                        {evaluation && !isCorrectOpt && isSelected && (
+                          <span className="picture-tile-badge option-state-icon" aria-hidden="true">
+                            <AlertCircle size={17} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Structured Dialogue / Real-Life Scenario Choice */}
+            {currentExercise.type === 'dialogue-choice' && (
+              <div style={{ display: 'grid', gap: '8px' }}>
+                <div className="dialogue-card">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="dialogue-speaker">{currentExercise.speakerName}</div>
+                    <div className="dialogue-line">“{currentExercise.speakerLine}”</div>
+                    <div className="dialogue-trans">{currentExercise.speakerTranslation}</div>
+                  </div>
+                  {currentExercise.illustrationId && (
+                    <VocabIllustration illustrationId={currentExercise.illustrationId} size={46} />
+                  )}
+                </div>
+
+                <div className="option-grid" role="radiogroup" aria-label="Dialogue replies">
+                  {currentExercise.options.map((opt, idx) => {
+                    const isSelected = selectedOption === opt.id;
+                    const isCorrectOpt = opt.id === currentExercise.correctOptionId;
+                    const stateClass = evaluation
+                      ? isCorrectOpt
+                        ? 'correct'
+                        : isSelected
+                          ? 'incorrect'
+                          : ''
+                      : isSelected
+                        ? 'selected'
+                        : '';
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={Boolean(evaluation)}
+                        className={`option-btn ${stateClass}`}
+                        onClick={() => {
+                          setSelectedOption(opt.id);
+                          playSfx('select');
+                          vibrate('select');
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                          <span className="option-key" aria-hidden="true">
+                            {idx + 1}
+                          </span>
+                          <span>{opt.label}</span>
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          {opt.hint && (
+                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                              {opt.hint}
+                            </span>
+                          )}
+                          {evaluation && isCorrectOpt && (
+                            <span className="option-state-icon" aria-hidden="true">
+                              <CheckCircle2 size={17} />
+                            </span>
+                          )}
+                          {evaluation && !isCorrectOpt && isSelected && (
+                            <span className="option-state-icon" aria-hidden="true">
+                              <AlertCircle size={17} />
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Illustrated Vocabulary Recall */}
+            {currentExercise.type === 'vocab-recall' && (
+              <div style={{ display: 'grid', gap: '8px' }}>
+                <div className="vocab-recall-cue">
+                  {currentExercise.illustrationId && (
+                    <VocabIllustration illustrationId={currentExercise.illustrationId} size={52} />
+                  )}
+                  <div className="vocab-recall-text">{currentExercise.cueText}</div>
+                </div>
+                <label htmlFor="vocab-recall-input" className="sr-only">
+                  Your answer
+                </label>
+                <input
+                  id="vocab-recall-input"
                   type="text"
                   className="translation-input"
                   value={typedAnswer}

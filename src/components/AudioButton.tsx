@@ -54,7 +54,11 @@ export function AudioButton({
 
     if (!result.ok) {
       setPlayingMode(null);
-      setStatusMessage('Audio unavailable in this browser — use the text transcript.');
+      setStatusMessage(
+        result.source === 'pending-recording'
+          ? 'Kore/Aoede audio queued (free-tier batch) — read transcript above.'
+          : 'Audio unavailable in this browser — use the text transcript.',
+      );
     } else {
       setStatusMessage(null);
     }

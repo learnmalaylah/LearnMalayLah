@@ -2,6 +2,7 @@ import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AudioButton } from '../components/AudioButton';
 import { RegisterBadge } from '../components/RegisterBadge';
+import { VocabIllustration } from '../components/VocabIllustration';
 import { useAppState } from '../context/AppStateContext';
 import { getAllVocabulary } from '../curriculum';
 import type { RegisterType } from '../curriculum/types';
@@ -148,11 +149,14 @@ export function ReferencePage() {
               <RegisterBadge register={item.register} />
             </div>
 
-            <div>
-              <h2 style={{ fontSize: '1.22rem', marginBottom: '2px' }}>{item.lemma}</h2>
-              <p style={{ color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.94rem' }}>
-                {item.meaning}
-              </p>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.22rem', marginBottom: '2px' }}>{item.lemma}</h2>
+                <p style={{ color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.94rem' }}>
+                  {item.meaning}
+                </p>
+              </div>
+              {item.illustrationId && <VocabIllustration illustrationId={item.illustrationId} size={48} />}
             </div>
 
             <div

@@ -12,23 +12,42 @@ const LANDING_FILE = path.join(ROOT_DIR, 'src', 'pages', 'LandingPage.tsx');
  * Evaluates a pure data TypeScript module (such as src/curriculum/courses/*.ts)
  * using the installed TypeScript compiler so the pipeline needs zero extra runtimes.
  */
-function loadTsDataModule(filePath) {
-  const source = fs.readFileSync(filePath, 'utf8');
+function loadTsDataModule(filePath, cache = new Map()) {
+  const absPath = path.resolve(filePath);
+  if (cache.has(absPath)) return cache.get(absPath);
+
+  const source = fs.readFileSync(absPath, 'utf8');
   const transpiled = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
     },
-    fileName: filePath,
+    fileName: absPath,
   });
 
   const moduleObj = { exports: {} };
+  cache.set(absPath, moduleObj.exports);
+
+  const localRequire = (specifier) => {
+    if (specifier.startsWith('.')) {
+      const base = path.resolve(path.dirname(absPath), specifier);
+      const candidates = [base, `${base}.ts`, path.join(base, 'index.ts')];
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return loadTsDataModule(candidate, cache);
+        }
+      }
+    }
+    return {};
+  };
+
   const context = vm.createContext({
     exports: moduleObj.exports,
     module: moduleObj,
-    require: () => ({}),
+    require: localRequire,
   });
-  vm.runInContext(transpiled.outputText, context, { filename: filePath });
+  vm.runInContext(transpiled.outputText, context, { filename: absPath });
+  cache.set(absPath, moduleObj.exports);
   return moduleObj.exports;
 }
 

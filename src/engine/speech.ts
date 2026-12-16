@@ -11,7 +11,7 @@ export interface SpeechAvailability {
 
 export interface AudioPlaybackResult {
   ok: boolean;
-  source: 'static' | 'device-tts' | 'unavailable';
+  source: 'static' | 'device-tts' | 'pending-recording' | 'unavailable';
   voiceName?: string;
 }
 
@@ -21,6 +21,8 @@ export interface PlayAudioOptions {
   lang?: 'ms-MY' | 'en-US';
   rate?: number;
   slow?: boolean;
+  /** When true, explicitly allows browser device TTS preview even if static neural clip is pending */
+  allowDeviceFallback?: boolean;
   onStart?: () => void;
   onEnd?: () => void;
 }
@@ -341,6 +343,11 @@ export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult 
     } catch {
       // Fall through cleanly to browser voice fallback
     }
+  }
+
+  if (audioId && !options.allowDeviceFallback) {
+    onEnd?.();
+    return { ok: false, source: 'pending-recording' };
   }
 
   return speakWithBrowserFallback(options);
