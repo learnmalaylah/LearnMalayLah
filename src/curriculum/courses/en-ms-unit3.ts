@@ -890,7 +890,7 @@ export const enMsUnit3: Unit = {
           audioId: 'ms-my-boleh-bantu-saya',
           audioText: 'Maaf, boleh bantu saya?',
           audioLang: 'ms-MY',
-          illustrationId: 'help-tolong',
+          illustrationId: 'speech-bubble',
           tags: ['polite', 'essential', 'capstone'],
           reviewStatus: 'REVIEW_REQUIRED',
         },

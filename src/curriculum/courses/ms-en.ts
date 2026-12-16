@@ -1,4 +1,7 @@
 import type { Course } from '../types';
+import { msEnUnit1ExtraLessons } from './ms-en-unit1-extra';
+import { msEnUnit2 } from './ms-en-unit2';
+import { msEnUnit3 } from './ms-en-unit3';
 
 export const msToEnCourse: Course = {
   id: 'ms-to-en',
@@ -7,9 +10,9 @@ export const msToEnCourse: Course = {
   subtitle: 'Bahasa Inggeris harian & sopan dalam Bahasa Melayu',
   sourceLocale: 'ms-MY',
   targetLocale: 'en',
-  level: 'Asas · Unit 1',
+  level: 'Asas · 3 Unit (15 Pelajaran)',
   description:
-    'Belajar Bahasa Inggeris yang jelas, sopan dan semula jadi — dengan penerangan ringkas dalam Bahasa Melayu Malaysia serta panduan gaya formal dan santai.',
+    'Belajar Bahasa Inggeris yang jelas, sopan dan semula jadi — dari ucapan asas hingga memesan di kafe, pengangkutan, kerja, dan perbualan harian.',
   units: [
     {
       id: 'ms-en-unit-1',
@@ -19,9 +22,9 @@ export const msToEnCourse: Course = {
       title: 'Asas Bahasa Inggeris Harian',
       subtitle: 'Everyday English Essentials',
       objectives: [
-        'Mengucapkan salam dan berbual sopan dalam Bahasa Inggeris',
-        'Membezakan ungkapan Inggeris formal dan santai',
-        'Memperkenalkan diri dan membuat pesanan dengan sopan',
+        'Mengucapkan salam, berkenalan, dan memesan dengan sopan',
+        'Menggunakan kata benda asas, soalan mudah, dan nombor 1–10',
+        'Membezakan gaya Bahasa Inggeris formal dan santai dengan yakin',
       ],
       lessons: [
         {
@@ -457,29 +460,10 @@ export const msToEnCourse: Course = {
             },
           ],
         },
-        {
-          id: 'ms-en-u1-l3',
-          courseId: 'ms-to-en',
-          unitId: 'ms-en-unit-1',
-          order: 3,
-          title: 'Di Kafe & Restoran',
-          subtitle: 'Ordering Food & Drinks',
-          estimatedMinutes: 6,
-          objective: 'Memesan makanan, bertanya harga dan membuat permintaan khas.',
-          status: 'planned',
-          registerFocus: {
-            standardForm: 'Could I have the menu, please?',
-            conversationalForm: 'Can I see the menu, please?',
-            contextNote: 'Akan datang dalam Unit 1.',
-            doNotOvergeneralize: 'Sentiasa sertakan "please" untuk nada yang mesra.',
-          },
-          culturalMicroNote: 'Pelajaran seterusnya.',
-          reviewTags: ['food', 'ms-to-en'],
-          reviewStatus: 'REVIEW_REQUIRED',
-          exercises: [],
-          vocabulary: [],
-        },
+        ...msEnUnit1ExtraLessons,
       ],
     },
+    msEnUnit2,
+    msEnUnit3,
   ],
 };

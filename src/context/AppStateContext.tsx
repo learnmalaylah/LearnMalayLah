@@ -207,14 +207,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
         const nextReviewItems = { ...prev.progress.reviewItems };
         if (lesson) {
+          const needsImmediateReview = scorePercent < 100;
           for (const vocab of lesson.vocabulary) {
-            if (!nextReviewItems[vocab.id]) {
+            const existingReview = nextReviewItems[vocab.id];
+            if (!existingReview) {
               nextReviewItems[vocab.id] = createInitialReviewItem(
                 vocab.id,
                 courseId,
                 lessonId,
                 nowMs,
               );
+            } else if (needsImmediateReview && existingReview.dueAt > nowMs) {
+              nextReviewItems[vocab.id] = {
+                ...existingReview,
+                dueAt: nowMs,
+                lastResult: 'again',
+              };
             }
           }
         }
