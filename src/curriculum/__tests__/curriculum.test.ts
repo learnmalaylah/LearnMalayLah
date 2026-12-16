@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STATIC_AUDIO_MANIFEST } from '../audioManifest';
 import { COURSE_LIST, getAllLessons, getAllVocabulary, getPlayableLessons } from '../index';
 
 describe('curriculum data integrity', () => {
@@ -36,6 +37,37 @@ describe('curriculum data integrity', () => {
     expect(vocabIds.size).toBe(vocab.length);
     for (const item of vocab) {
       expect(item.audioId.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('maps 100% of playable lesson vocabulary and spoken exercises to approved static Kore/Aoede audio', () => {
+    const playableLessons = getAllLessons().filter((l) => l.status === 'playable');
+    expect(playableLessons.length).toBeGreaterThanOrEqual(4);
+
+    for (const lesson of playableLessons) {
+      for (const vocab of lesson.vocabulary) {
+        const asset = STATIC_AUDIO_MANIFEST[vocab.audioId];
+        expect(asset, `Missing static audio for vocab ${vocab.audioId}`).toBeDefined();
+        expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
+        if (asset.lang === 'ms-MY') {
+          expect(asset.speaker).toMatch(/Kore|Native/i);
+        } else {
+          expect(asset.speaker).toMatch(/Aoede|Native/i);
+        }
+      }
+
+      for (const ex of lesson.exercises) {
+        if ('audioText' in ex && ex.audioText) {
+          expect(ex.audioId, `Spoken exercise ${ex.id} must declare audioId`).toBeTruthy();
+          const asset = STATIC_AUDIO_MANIFEST[ex.audioId!];
+          expect(asset, `Missing static audio for exercise ${ex.id} (${ex.audioId})`).toBeDefined();
+          if (asset.lang === 'ms-MY') {
+            expect(asset.speaker).toMatch(/Kore|Native/i);
+          } else {
+            expect(asset.speaker).toMatch(/Aoede|Native/i);
+          }
+        }
+      }
     }
   });
 

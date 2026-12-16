@@ -50,3 +50,17 @@ AI Draft -> DBP / Reference Verification -> Adversarial Register Check -> Native
 ```
 
 Never claim provisional lessons are native-certified or officially CEFR-accredited.
+
+## 5. Automated Audio Workflow for Future Lessons
+
+Every new vocabulary item and spoken exercise (`audioText`) MUST include a stable `audioId` (e.g., `ms-my-berapa-harga-ini`, `en-us-how-much-is-this`).
+
+After adding or editing lessons under `src/curriculum/courses/`:
+
+1. Run `npm run audio:audit` to preview newly detected phrases, deduplication stats, and zero-cost coverage without calling any external API.
+2. Run `npm run audio:sync` to automatically generate **only new or changed clips** using the approved default voices configured in `scripts/audio/providers.mjs` and `scripts/audio/sync.mjs`:
+   - **Malaysian Malay (`ms-MY`)**: **`Kore`** (Gemini TTS, 24 kHz 48 kbps mono MP3)
+   - **English (`en-US`)**: **`Aoede`** (Gemini TTS, 24 kHz 48 kbps mono MP3)
+3. The pipeline automatically skips all existing unchanged clips via SHA-256 content hashes in `scripts/audio/audio-lock.json` (zero redundant regeneration), prunes orphaned audio files, and regenerates `src/curriculum/audioManifest.ts` and `src/curriculum/audioInlineBundle.ts`.
+4. Run `npm run test` — the curriculum integrity suite (`src/curriculum/__tests__/curriculum.test.ts`) automatically verifies 100% static Kore/Aoede audio coverage for every playable lesson before any commit can pass.
+

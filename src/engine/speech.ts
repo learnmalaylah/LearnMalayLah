@@ -27,6 +27,7 @@ export interface PlayAudioOptions {
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesListenerAttached = false;
 let activeHtmlAudio: HTMLAudioElement | null = null;
+let activeOnEnd: (() => void) | null = null;
 const audioElementCache = new Map<string, HTMLAudioElement>();
 
 function refreshCachedVoices(): SpeechSynthesisVoice[] {
@@ -143,6 +144,9 @@ export function getSpeechAvailability(): SpeechAvailability {
 }
 
 export function stopSpeech(): void {
+  const previousOnEnd = activeOnEnd;
+  activeOnEnd = null;
+
   if (activeHtmlAudio) {
     try {
       activeHtmlAudio.pause();
@@ -160,6 +164,8 @@ export function stopSpeech(): void {
       // ignore cancellation failures in constrained browsers
     }
   }
+
+  previousOnEnd?.();
 }
 
 let inlineAudioCachePromise: Promise<Record<string, string>> | null = null;
@@ -239,10 +245,12 @@ function playHtmlAudioSrc({
   audio.playbackRate = playbackRate;
   audio.onended = () => {
     activeHtmlAudio = null;
+    if (activeOnEnd === onEnd) activeOnEnd = null;
     onEnd?.();
   };
   audio.onerror = () => {
     activeHtmlAudio = null;
+    if (activeOnEnd === onEnd) activeOnEnd = null;
     if (onFailure) {
       onFailure();
     } else {
@@ -251,9 +259,11 @@ function playHtmlAudioSrc({
   };
 
   activeHtmlAudio = audio;
+  activeOnEnd = onEnd ?? null;
   onStart?.();
   void audio.play().catch(() => {
     activeHtmlAudio = null;
+    if (activeOnEnd === onEnd) activeOnEnd = null;
     if (onFailure) {
       onFailure();
     } else {

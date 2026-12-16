@@ -22,7 +22,15 @@ export function SettingsPage() {
     ];
     const pendingReview = playable.filter((l) => l.reviewStatus === 'REVIEW_REQUIRED').length;
     const allVocab = [...getAllVocabulary('en-to-ms'), ...getAllVocabulary('ms-to-en')];
-    const audioCoverage = getStaticAudioCoverage(allVocab.map((v) => v.audioId));
+    const exerciseAudioIds = playable.flatMap((lesson) =>
+      lesson.exercises
+        .map((ex) => ('audioId' in ex ? ex.audioId : undefined))
+        .filter((id): id is string => Boolean(id)),
+    );
+    const audioCoverage = getStaticAudioCoverage([
+      ...allVocab.map((v) => v.audioId),
+      ...exerciseAudioIds,
+    ]);
     const speech = getSpeechAvailability();
     return {
       courseCount: Object.keys(COURSES).length,
@@ -306,7 +314,7 @@ export function SettingsPage() {
               <div>
                 <strong>Audio engine:</strong>{' '}
                 {curriculumSummary.audioCoverage.staticCount > 0
-                  ? `${curriculumSummary.audioCoverage.staticCount}/${curriculumSummary.audioCoverage.total} prerecorded static clips active.`
+                  ? `${curriculumSummary.audioCoverage.staticCount}/${curriculumSummary.audioCoverage.total} lesson & vocabulary MP3 clips active (Kore for Malay · Aoede for English).`
                   : 'Currently using your browser’s best available speech voice as a fallback until native Malaysian studio recordings or approved neural clips are added.'}
                 {curriculumSummary.speech.bestMalayVoiceName && (
                   <span style={{ display: 'block', color: 'var(--text-secondary)', marginTop: '2px' }}>
