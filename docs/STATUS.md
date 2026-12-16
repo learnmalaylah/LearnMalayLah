@@ -1,7 +1,7 @@
 # LearnMalayLah — Project Status Checkpoint
 
 **Last Updated**: 2026-12-16  
-**Current Phase**: Milestones 1–3 + Mobile-First UX, Performance, Audio Architecture & Content Polish Sprint completed  
+**Current Phase**: Milestones 1–4 — 30-Lesson Bilingual Curriculum, Visual Vocabulary System, Gamification & Seamless Mobile Experience completed  
 **Incremental Spend**: AED 0  
 
 ---
@@ -10,42 +10,29 @@
 
 ### Milestones 1–3: Foundation, Core Learning Loop & Branding
 - Zero-budget React 19 + TypeScript + Vite 8 + Vanilla CSS + IndexedDB + PWA (`vite-plugin-pwa`) architecture.
-- Dual course directions (**English → Malaysian Malay** & **Malay → English**), 4 playable starter lessons, 6 interactive exercise types, non-punitive mastery (zero hearts), local-first IndexedDB persistence with JSON export/import, SM-2 spaced-repetition review (`/review`), searchable Phrasebook (`/reference`), and Settings (`/settings`).
+- Dual course directions (**English → Malaysian Malay** & **Malay → English**), non-punitive mastery (zero hearts), local-first IndexedDB persistence with JSON export/import, SM-2 spaced-repetition review (`/review`), searchable Phrasebook (`/reference`), and Settings (`/settings`).
 
 ### Founder Feedback & Mobile-First Quality Sprint (2026-12-16)
 - **Preserved Navigation & Identity**: Retained exact primary navigation (`Learn`, `Review`, `Reference`, `Settings`), **LearnMalayLah** brand, existing **Rimau** mascot artwork, Malaysian green/gold palette, light/dark themes, dual course switcher, and full IndexedDB progress compatibility.
-- **Simplified Mobile-First Dashboard (`/learn`)**:
-  - Replaced 4 large metric tiles with a single compact progress strip (streak, XP, mastery %, daily goal bar).
-  - Simplified the hero to one focused **Continue Lesson** primary CTA with compact Rimau.
-  - Replaced redundant review cards/buttons with a single slim review nudge when cards are due.
-  - Built a visual, vertical stepping-stone learning path with clear completion indicators and shortened beginner-friendly lesson titles.
-  - Tucked Achievements into a clean collapsible drawer below the path and moved internal curriculum/audio review status into **Settings → Curriculum & Audio Status**.
-- **Mobile-First Polish Across All Views**:
-  - Safe-area-aware (`viewport-fit=cover`) mobile bottom tab bar (`Learn`, `Review` with compact badge, `Reference`, `Settings`) and compact top bar.
-  - Distraction-free lesson player with sticky thumb-reachable bottom action dock and keyboard-safe translation input scrolling.
-  - Fixed mobile Landing Page header horizontal overflow (verified clean down to 320px & 390px).
-  - Switched routing to `HashRouter` + direct fallback rendering so cloud preview proxies and static hosting never hit blank subpath screens.
-- **Mascot, Logo & PWA Asset Performance**:
-  - Header logo (`rimau-logo.webp`): `50,070 B` → **`1,992 B`** (**96.0% smaller**, inlined by Vite for 0-request first paint).
-  - Dashboard/Lesson mascot (`rimau-mascot-sm.webp`): `50,070 B` → **`8,760 B`** (**82.5% smaller**).
-  - Landing hero mascot (`rimau-mascot-lg.webp`): `50,070 B` → **`18,104 B`** (**63.8% smaller**).
-  - Removed duplicate `public/assets/rimau-mascot.jpg` (50 KB) and unused template assets (`hero.png`, `vite.svg`).
-  - Optimized PWA icons: `icon-512.png` `371.9 KB` → `33.7 KB` (**90.9% smaller**), `icon-192.png` `57.6 KB` → `8.1 KB` (**86.0% smaller**), `apple-touch-icon.png` `51.0 KB` → `7.4 KB` (**85.5% smaller**).
-  - Switched above-the-fold logo & mascot to `loading="eager"` + `fetchPriority="high"` + explicit 1:1 dimensions (zero CLS).
-- **Automated Audio Pipeline & Live Neural Voice Integration (`scripts/audio/`, `public/audio/`)**:
-  - Built zero-dependency automated CLI (`npm run audio:audit`, `npm run audio:sample`, `npm run audio:sync`) that extracts all spoken phrases from `src/curriculum/courses/*.ts` and `LandingPage.tsx`, deduplicates by `audioId` & normalized text (47 refs → 36 unique clips, 713 chars), tracks SHA-256 content hashes in `scripts/audio/audio-lock.json`, prunes orphaned files, and auto-regenerates `src/curriculum/audioManifest.ts` + lazy `src/curriculum/audioInlineBundle.ts`.
-  - Following founder voice approval (**`Kore`** for Malaysian Malay `ms-MY`, **`Aoede`** for English `en-US`), generated and `ffprobe`-verified all **36/36 unique curriculum MP3 clips** (`19 ms-MY` + `17 en-US`, `390.3 KB` total, `0` corrupt files) at **AED 0** on the free tier, wired across Landing, Lessons, Review, Reference, and Settings (`34/34` lesson & vocabulary clips + 2 landing demo clips = `36/36`), enforced by automated tests.
-- **Gamification, Rimau 15-State Animation & Satisfying Learning Experience Sprint (2026-12-16)**:
-  - **Expressive Answer Feedback (`LessonPage.tsx`)**: Green highlight transition, animated checkmark pop, floating `+XP` pill, authentic Malaysian praise (`Bagus!`, `Hebat!`, `Terbaik!`, `Pandai!`, `Syabas!`, `Jom teruskan!`) with beginner English context, and gentle non-punitive incorrect feedback (`Tak apa! Cuba lagi.`) with standard answer, explanation, and encouraging Rimau.
-  - **In-Lesson Consecutive Answer Combos (`src/engine/combo.ts`)**: Strictly separate from daily streaks, duplicate-submission-proof, configurable milestones (`3`, `5`, `10`, `15`, `20`), compact top-bar flame/tiger indicator, non-blocking milestone banners, and particle bursts.
-  - **15-State Rimau Character Animation System (`RimauMascot.tsx`, `RimauMascot.css`)**: GPU-accelerated (`transform`/`opacity`) states preserving Rimau's existing WebP artwork (`idle`, `blinking`, `waving`, `thinking`, `correct`, `incorrect`, `thumbs-up`, `jumping`, `cheering`, `combo`, `perfect`, `streak`, `achievement`, `welcome-back`, `loading`), paused automatically when hidden or under reduced motion.
-  - **Redesigned Lesson Celebration Summary (`LessonCelebrationSummary.tsx`)**: Distinct tiers for Standard, Perfect Lesson (100%), New Personal Best Combo, Unit Completed, Daily Goal Reached, and New Achievements, with animated Rimau victory pose, capped GPU confetti/stars, animated XP count-up + **Skip** button, real metrics, single-award idempotency guard, and expandable **Review Mistakes** with audio replay.
-  - **Original Procedural Web Audio SFX (`src/engine/soundEffects.ts`) & Haptics (`src/engine/haptics.ts`)**: 13 original synthesized Web Audio effects with educational speech priority (yields to Kore/Aoede pronunciation), plus feature-detected Vibration API service with native mobile bridge hook.
-  - **Settings Preferences & Dev-Only Animation Lab (`SettingsPage.tsx`, `/#/lab`)**: Persistent Sound Effects On/Off, Volume slider + Test Chime, Vibration toggle with honest browser support readout, Mascot Animations toggle, Celebration Effects toggle, and Reduced Motion (`System` / `On` / `Off`), plus lazy-loaded dev-only Animation & Feedback Lab at `/#/lab` (excluded from primary nav & PWA precache).
-- **Seamless Zero-Scroll Mobile Lesson Refinement (2026-12-16)**:
-  - **Single-Viewport Exercise Layout (`LessonPage.tsx`, `LessonPage.css`)**: Reduced post-answer exercise form height from **`892px` → `393px`** with **`0px` layout shift** across all 4 options when feedback appears; verified clean fit without horizontal overflow across **`320×568`**, **`375×812`**, **`390×844`**, and **`430×932`** viewports and all 6 exercise types (`multiple-choice`, `listening`, `word-match`, `sentence-builder`, `fill-blank`, `translation`).
-  - **Temporary Non-Blocking Celebration Overlays (`LessonOverlayEffects.tsx`, `celebrationConfig.ts`)**: Configurable auto-dismissing overlays (`440ms` checkmark pop, `820ms` floating `+XP`, `1000ms` 3× combo, `1200ms` 5× combo, `1500ms` 10× combo, `1900ms` major milestones, `1150ms` temporary Rimau companion peek) rendered with `pointer-events: none` and anti-stacking single-event replacement so Continue is never blocked.
-  - **Compact Anchored Bottom Feedback Sheet**: Replaced oversized permanent in-card feedback with a compact bottom sheet (`Hear` audio + expandable `More`/`Less` details & Slow audio on correct answers; persistent correction + explanation until learner taps `Continue` on incorrect answers).
+- **Simplified Mobile-First Dashboard (`/learn`)**: Compact combined progress strip, focused Continue CTA, slim review nudge, visual vertical stepping-stone path, collapsible achievements drawer, and internal disclosures cleanly placed in Settings.
+- **Mascot, Logo & PWA Asset Performance**: Header logo `1,992 B` (inlined, 0-request first paint), mascot `8.8 KB` / `18.1 KB`, PWA icons reduced >85%, eager high-priority above-the-fold loading (zero CLS).
+- **Gamification, Rimau 15-State Animation & Seamless Zero-Scroll Mobile Lesson Experience**:
+  - 15-state GPU-accelerated Rimau animations (`RimauMascot.tsx`), duplicate-safe consecutive answer combos (`src/engine/combo.ts`), 13 original procedural Web Audio SFX (`src/engine/soundEffects.ts`) yielding to educational speech, centralized Vibration API haptics (`src/engine/haptics.ts`), single-viewport zero-scroll lesson layout (`deltaY = 0`), temporary non-blocking celebration overlays (`LessonOverlayEffects.tsx`), Lesson Celebration Summary (`LessonCelebrationSummary.tsx`), Settings Sound/Motion preferences, and lazy dev-only `/#/lab`.
+
+### Milestone 4: 30-Lesson Curriculum Expansion & Visual Learning Sprint (2026-12-16)
+- **30 Playable Bilingual Lessons (`15 EN→MS` + `15 MS→EN`) across 3 Collapsible Units per Course**:
+  - Tailored independently per course direction (zero mechanical reversals, zero Indonesian comparisons, authentic DBP + everyday Malaysian Malay `nak`/`tak`/`dah`/`jom`), covering all 15 beginner topics from Greetings & Politeness through Mamak Ordering, Prices/Ringgit, Directions, Transport, Family, Time/Routines, Everyday Conversations, and Unit Mastery Challenge.
+  - **`157` validated exercises** across **10 compact single-viewport types** (original 6 + new `picture-choice`, `audio-to-picture`, `dialogue-choice`, `vocab-recall`), **`117` unique vocabulary items**, all marked `reviewStatus: 'REVIEW_REQUIRED'` and cataloged in `docs/CURRICULUM_REVIEW_QUEUE.md`.
+  - **Personalized Mistake Review**: Completing a lesson with mistakes (`scorePercent < 100`) automatically brings that lesson's vocabulary due immediately in `/review`.
+- **Reusable Visual Vocabulary Illustration System (`src/curriculum/illustrations.ts`, `VocabIllustration.tsx`)**:
+  - **`39` original Malaysian-palette vector SVG illustrations** across 8 categories (`food-drinks`, `animals`, `household`, `transportation`, `clothing`, `family`, `numbers-money`, `activities`), `37` directly referenced across lessons & illustrated Phrasebook — zero extra image network requests or precache bloat.
+  - Machine-readable Colab NVIDIA GPU bulk-generation manifest exported at `docs/ILLUSTRATION_MANIFEST.json` + coordination guide `docs/ASSETS_AND_ILLUSTRATIONS.md` (safe from parallel `feature/ai-speech-experiments` branch).
+- **Automated Free-Tier Audio Sync & Non-Robotic Pending Policy**:
+  - Preserved all `36` original clips and synthesized **`33` additional free-tier `Aoede` MP3 clips** at **AED 0** (`69/137` unique clips active: `19/77 ms-MY Kore` + `50/60 en-US Aoede`, `67/135` lesson/vocab clips + `2/2` landing clips, `829.2 KB` total, `0` corrupt files via `ffprobe`).
+  - Hardened `scripts/audio/sync.mjs` partial-progress saving so interrupted free-tier quota runs preserve all existing cached clips cleanly; remaining `68` clips (`58 ms-MY`, `10 en-US`) resume automatically on next free-tier refresh via `npm run audio:sync`.
+  - Unsynced clips **never silently fall back to robotic browser TTS** — learners see `"Kore/Aoede audio queued (free-tier batch) — read transcript above."`
+- **Curriculum Validation Tooling (`scripts/curriculum/validate.mjs`, `npm run curriculum:validate`)**:
+  - Enforces exact 15+15 sequential lessons, unique IDs, all 10 exercise types, answer-key & variant evaluator pass, valid illustration IDs, disk MP3 verification, and zero Indonesian comparisons.
 
 ---
 
@@ -53,16 +40,21 @@
 
 | Check | Result |
 | :--- | :--- |
+| `npm run curriculum:validate` | Pass — 30 playable lessons (`15 EN→MS`, `15 MS→EN`), `157` exercises, `117` vocabulary items, `39` illustrations (`37` used), `0` errors |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
-| `npm run test` | Pass (7 test files, 30/30 Vitest tests passed — including configurable overlay timings, persistent error correction, combo/duplicate protection, 13 SFX + speech priority, haptics, legacy state hydration, Settings persistence, reduced motion, and 100% Kore/Aoede audio coverage) |
-| `npm run build` | Pass (48 precache entries including all 36 static MP3s; lazy `FeedbackLabPage`, `VoiceAuditionPage`, and `audioInlineBundle` excluded from precache) |
-| Remote Browser QA — `320×568`, `375×812`, `390×844`, `430×932`, Desktop `1280×800`, all 6 exercise types, `/#/lab` | Pass — `deltaY: 0px` post-answer option stability, overlays auto-dismiss cleanly while error corrections persist, 0 horizontal clipping, 0 console errors |
+| `npm run test` | Pass (7 test files, 32/32 Vitest tests passed) |
+| `npm run build` | Pass (`984ms`, `index.css` `10.08 kB` gzip, `index.js` `200.48 kB` gzip, `81` PWA precache entries / `1578.24 KiB`; `FeedbackLabPage`, `VoiceAuditionPage`, `audioInlineBundle` excluded from precache) |
+| `ffprobe` Audio Integrity | Pass (`69/69` MP3 files valid, `0` corrupt, `829.2 KB` total) |
+| Remote Browser QA (`320×568`, `390×844`, `1280×800`) | Pass — 3 collapsible Units × 5 lessons in both courses, `verticalScrollDistance = 0` & `deltaY = 0` on new `picture-choice`, `audio-to-picture`, and `dialogue-choice` mobile exercises, live Aoede MP3 playback + honest queued-clip message verified, Light/Dark modes & Reference illustrations clean, 0 horizontal overflow, 0 console errors |
+| Physical Phone Haptics | **Not yet tested on physical hardware** (browser emulation only — Vibration API feature-detected & guarded) |
 
 ---
 
 ## 3. Next Steps
 
-1. **Founder Review of Mobile Experience & Animation Lab**: Test the interactive Mobile Preview (`/#/phone`) and Animation & Feedback Lab (`/#/lab`) and confirm pacing, sounds, and animations feel great.
-2. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-3. **Milestone 4 Curriculum Expansion**: Expand Unit 1 & Unit 2 lessons — and run `npm run audio:sync` after adding lessons so only new/changed clips are synthesized automatically using approved **`Kore` (`ms-MY`)** and **`Aoede` (`en-US`)** voices.
+1. **Resume Free-Tier Audio Sync After Daily Quota Refresh**: Run `npm run audio:sync -- --provider=gemini` to automatically synthesize the remaining `68` clips (`58 ms-MY Kore` + `10 en-US Aoede`) at AED 0 without regenerating any of the `69` completed clips.
+2. **Native Malaysian Educator Curriculum Review**: Work through `docs/CURRICULUM_REVIEW_QUEUE.md` (`30` lessons, `117` vocabulary items) to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
+3. **Optional Colab NVIDIA GPU Illustration Upgrade**: Second agent can consume `docs/ILLUSTRATION_MANIFEST.json` to bulk-generate 512×512 WebP upgrades into `public/illustrations/` with zero manual renaming.
+4. **Physical Phone Verification**: Test real-device haptics and installed PWA offline feel on iOS Safari and Android Chrome.
+

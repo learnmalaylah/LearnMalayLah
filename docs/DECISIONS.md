@@ -87,4 +87,12 @@
   4. Persist Sound, Volume, Vibration, Mascot Animation, Celebration, and Reduced Motion preferences in `UserProfile` (backwards-compatible `schemaVersion: 1`), and ship a lazy-loaded dev-only Animation & Feedback Lab at `/#/lab` excluded from production navigation and PWA precache.
 - **Consequences**: Responsive, playful Malaysian learning experience with minimal bundle overhead (~35 KB JS / ~15 KB CSS gzipped delta), full WCAG/reduced-motion accessibility, and zero ongoing asset or API cost.
 
-
+## ADR-013: 30-Lesson Bilingual Curriculum, Visual Illustration Architecture & Non-Robotic Pending-Audio Policy
+- **Date**: 2026-12-16
+- **Status**: Accepted
+- **Context**: Expanding LearnMalayLah from 4 starter lessons to 30 full beginner lessons (`15 EN→MS` + `15 MS→EN`) introduces visual vocabulary exercises, multi-unit dashboard progression, and `137` deduplicated audio phrases that exceed a single day's free-tier Gemini TTS quota while keeping incremental spend strictly at AED 0.
+- **Decision**:
+  1. Organize each course into 3 collapsible Units × 5 Lessons (`1..15` sequential ordering) stored in modular TypeScript files under `src/curriculum/courses/`, tailored independently to each learner group with zero Indonesian comparisons and explicit `reviewStatus: 'REVIEW_REQUIRED'` tracking (`docs/CURRICULUM_REVIEW_QUEUE.md`).
+  2. Add 4 compact single-viewport exercise types (`picture-choice`, `audio-to-picture`, `dialogue-choice`, `vocab-recall`) backed by a reusable 39-asset visual vocabulary catalog (`src/curriculum/illustrations.ts`, `VocabIllustration.tsx`) rendering lightweight original vector SVGs today and structured with `docs/ILLUSTRATION_MANIFEST.json` for optional bulk WebP upgrades via the separate Google Colab NVIDIA GPU pipeline (without touching `feature/ai-speech-experiments`).
+  3. Enforce a **non-robotic pending-audio policy** (`src/engine/speech.ts` & `AudioButton.tsx`): lessons never silently substitute robotic browser `speechSynthesis` for unsynced neural clips; instead, pending clips show an honest queued status with full transcripts while `scripts/audio/sync.mjs` preserves partial free-tier progress cleanly across daily quota refreshes.
+- **Consequences**: 30 playable lessons, 157 validated exercises, 117 vocabulary items, 39 zero-network-cost vector illustrations, and 69/137 active Kore/Aoede MP3 clips immediately live at AED 0, with the remaining 68 clips resumable automatically via `npm run audio:sync`.
