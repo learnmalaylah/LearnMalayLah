@@ -63,8 +63,8 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       // Dev-only same-origin routes to the local Malaysian Whisper dev servers (ai/asr/serve.py).
-      '/asr/base': { target: 'http://127.0.0.1:8765', rewrite: (p: string) => p.replace(/^\/asr\/base/, '') },
-      '/asr/small': { target: 'http://127.0.0.1:8766', rewrite: (p: string) => p.replace(/^\/asr\/small/, '') },
+      '/asr/base': { target: 'http://127.0.0.1:8765', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/asr\/base/, '') },
+      '/asr/small': { target: 'http://127.0.0.1:8766', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/asr\/small/, '') },
     },
   },
   preview: {
@@ -74,8 +74,8 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       // Dev-only same-origin routes to the local Malaysian Whisper dev servers (ai/asr/serve.py).
-      '/asr/base': { target: 'http://127.0.0.1:8765', rewrite: (p: string) => p.replace(/^\/asr\/base/, '') },
-      '/asr/small': { target: 'http://127.0.0.1:8766', rewrite: (p: string) => p.replace(/^\/asr\/small/, '') },
+      '/asr/base': { target: 'http://127.0.0.1:8765', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/asr\/base/, '') },
+      '/asr/small': { target: 'http://127.0.0.1:8766', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/asr\/small/, '') },
     },
   },
   test: {

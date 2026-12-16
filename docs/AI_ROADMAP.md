@@ -1,0 +1,173 @@
+# LearnMalayLah — AI Learning Features & Cloud GPU Roadmap (`AI_ROADMAP.md`)
+
+**Last Updated**: 2026-12-16  
+**Branch**: `feature/ai-speech-experiments` (experimental, isolated from `main`)  
+**Additional Budget**: **AED 0** (cloud-first via Antigravity Remote Agents, Google AI Pro Colab compute units, and open-source models)
+
+---
+
+## 1. Safest Implementation Order & Guardrails
+
+Every AI feature in LearnMalayLah follows five non-negotiable engineering rules (anchored to `AGENTS.md`):
+1. **AED 0 additional spend**: No paid APIs, no billing activation, no commercial SDKs requiring payment.
+2. **Authentic Malaysian Malay (`ms-MY`) directly**: Teach standard DBP forms and natural Malaysian everyday speech without cross-country comparisons with Indonesian in any learner-facing content.
+3. **Honest capabilities**: Never call speech-to-text comparison "AI pronunciation scoring", never call deterministic branching "AI Tutor", and never claim AI-generated curriculum is native-certified (`reviewStatus: 'REVIEW_REQUIRED'` until reviewed).
+4. **Privacy & data minimization**: Microphone audio stays in memory only, requires explicit consent before capture, and is never persisted by default.
+5. **Preserve the core PWA**: Keep existing navigation (`Learn`, `Review`, `Reference`, `Settings`), Rimau mascot identity, Malaysian green/gold palette, and offline-first IndexedDB progress untouched.
+
+### Recommended Implementation Order
+
+| Phase | Feature | Why This Order | Risk Level |
+| :--- | :--- | :--- | :--- |
+| **Phase A (Active Prototype)** | **Malaysian Malay Speaking Lab** (`/#/lab/speaking`, dev-gated) + **Colab GPU Notebooks** | Validates real Malaysian speech recognition accuracy, licensing, mobile payload sizes, and latency before touching production UX. | Low (isolated route, dev-only) |
+| **Phase B** | **Personalized Learning (Deterministic SM-2+)** | Extends existing IndexedDB `ReviewItemRecord` with weakness tags & repeated-error tracking. 100% offline, AED 0, zero API dependencies. | Very Low |
+| **Phase C** | **Automated Curriculum Generation + Quality Gate** (`200+` lessons) | Scales EN→MS and MS→EN content using `scripts/curriculum/validate.mjs` + existing `scripts/audio/sync.mjs` incremental TTS pipeline. | Low (human native review gate) |
+| **Phase D** | **Structured Rimau Conversation Scenarios** (Zero-API first, provider-independent) | Delivers immediate conversational practice (mamak stall, Grab ride, office greeting) at AED 0 while establishing the `ConversationProvider` interface for future live LLMs. | Low |
+| **Phase E** | **AI-Generated Educational Illustrations** (Colab GPU + Mobile WebP) | Batch-generates Apache-2.0 `FLUX.1-schnell` vocabulary/scene illustrations (≤40 KB WebP) offline in Colab with human cultural review. | Low |
+| **Phase F (Research-Gated)** | **Genuine Pronunciation Assessment & Live LLM Tutor** | Requires human-rated Malaysian validation data (pronunciation) or verified commercial/privacy/age compliance + sustainable hosting budget (live LLM). | High (deferred until gates pass) |
+
+---
+
+## 2. Feature 1 — Malaysian Malay Speech Recognition (Measured Results)
+
+### 2.1 Real CPU Benchmark Results (`ai/results/fleurs-ms_my-cpu.json`)
+Measured on **40 evenly strided human read-speech clips** from [`google/fleurs`](https://huggingface.co/datasets/google/fleurs) (`ms_my` test split, `CC-BY-4.0`), 4-core Xeon CPU, greedy decoding (`num_beams=1`).
+
+| Model | Params | FP32 Size | WER (↓ better) | CER (↓ better) | CPU RTF (↓ faster) | Load Time | Declared Licence |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `mesolitica/malaysian-whisper-small-v3` | 241.7 M | 483 MB | **0.129** | **0.044** | 0.354 | 30.2 s | **None declared** |
+| `openai/whisper-small` | 241.7 M | 967 MB | 0.211 | 0.070 | 0.359 | 38.9 s | **Apache-2.0** |
+| `mesolitica/malaysian-whisper-base` | 72.6 M | 145 MB | **0.221** | **0.062** | **0.139** | 8.8 s | **None declared** |
+| `mesolitica/malaysian-whisper-tiny` | 37.8 M | 75 MB | 0.298 | 0.101 | 0.094 | 1.5 s | **None declared** |
+| `openai/whisper-base` | 72.6 M | 290 MB | 0.351 | 0.121 | 0.122 | 12.6 s | **Apache-2.0** |
+| `openai/whisper-tiny` | 37.8 M | 151 MB | 0.553 | 0.285 | 0.092 | 6.8 s | **Apache-2.0** |
+
+**Key findings:**
+- Malaysian fine-tuning cuts WER by **39%–46%** across every size tier compared to vanilla OpenAI Whisper on Malaysian Malay read speech.
+- **`malaysian-whisper-base`** (0.221 WER, 0.139 RTF, ~782 MB server RSS) is the fastest practical Whisper checkpoint for interactive development; **`malaysian-whisper-small-v3`** (0.129 WER, 0.354 RTF, ~1,445 MB server RSS) gives the best Whisper accuracy.
+- **Caveats**: FLEURS is clean *read* speech, not noisy spontaneous learner speech or Manglish. Full-split + GPU benchmarking is automated in `notebooks/01_asr_benchmark_cpu_vs_gpu.ipynb`.
+
+### 2.2 Measured CTranslate2 `int8` Quantization Results (`ai/results/ct2-int8-*.json`)
+Converted and evaluated on the **exact same 40 FLEURS `ms_my` human speech clips** via `ai/asr/optimize.py` (`faster-whisper` / CTranslate2 `int8`, 4-core CPU):
+
+| Model | Original Size | CT2 `int8` Size | Size Reduction | Cold Load (FP32 → `int8`) | WER (FP32 → `int8`) | CER (`int8`) | CPU RTF |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mesolitica/malaysian-whisper-base` | 145.2 MB | **77.8 MB** | **-46.4%** | 8.83 s → **0.22 s** | 0.221 → **0.2055** | 0.0623 | 0.140 |
+| `mesolitica/malaysian-whisper-small-v3` | 483.5 MB | **249.6 MB** | **-48.4%** | 30.20 s → **0.90 s** | 0.129 → **0.1456** | 0.0498 | 0.361 |
+
+**Takeaway:** `int8` cuts disk footprint roughly in half and slashes cold-start time by **33–40×** with minimal accuracy impact — making `int8` the clear choice for any future scale-to-zero server deployment, while still too large for direct mobile-browser downloads compared to Apache-2.0 `Scicom-intl/Tiny-Malaysian-STT-CTC` (~43.9 MB).
+
+### 2.3 End-to-End Speaking Lab Server Measurements (`ai/results/e2e-dev-servers.json`)
+Tested over HTTP (`POST /transcribe?lang=ms`, 16 kHz mono PCM16 WAV) against both live dev servers (`ai/asr/serve.py`):
+- **`malaysian-whisper-base`** (RSS **782 MB**): 5/5 human FLEURS clips HTTP 200 (median **1,499 ms**, median RTF **0.154**); 5/5 short synthetic phrases HTTP 200 (median **907 ms**).
+- **`malaysian-whisper-small-v3`** (RSS **1,445 MB**): 5/5 human FLEURS clips HTTP 200 (median **3,984 ms**, median RTF **0.446**); 5/5 short synthetic phrases HTTP 200 (median **2,704 ms**).
+- **Security checks verified**: `413` on oversized (>4 MB) payloads, `400` on invalid WAV, localhost-only CORS (no wildcard `*`, foreign origins rejected), audio processed in RAM only.
+
+### 2.3 Licensing Audit & Commercial Readiness (Critical Gate)
+
+| Model / Dataset | Licence | Commercial Status |
+| :--- | :--- | :--- |
+| `mesolitica/malaysian-whisper-*` | **None declared** on HF model cards | **BLOCKED for commercial launch** until written licence confirmation from Mesolitica (fine for private R&D/benchmarking). Training sets also mix YouTube pseudo-labels & IMDA data without clear redistribution licences. |
+| `openai/whisper-*` | **Apache-2.0** | Commercial OK (higher Malay WER; can be LoRA fine-tuned on consented data). |
+| `Scicom-intl/Tiny-Malaysian-STT-{CTC,Transducer}` (arXiv 2612.02114) | **Apache-2.0** | **Best commercial & mobile-browser candidate!** Int8 ONNX is **~43.9 MB (CTC) / ~48.7 MB (Transducer)**, runs in `sherpa-onnx` on CPU/WASM at ~49–60× real-time. Benchmark in `notebooks/03_browser_model_conversion.ipynb`. |
+| `google/fleurs` (`ms_my`) | **CC-BY-4.0** | Commercial & benchmark OK with attribution (Conneau et al., 2022). |
+
+### 2.4 Mobile Browser Compatibility & Offline Feasibility
+- **Whisper Base/Small ONNX in browser**: Even quantized (`int8`), Whisper Small ONNX is >300–400 MB across encoder + decoder — **too heavy** for mobile data plans and iOS Safari WebAssembly memory caps (~1–1.5 GB tab limit before crash).
+- **Recommended mobile offline path**: **`Scicom-intl/Tiny-Malaysian-STT-CTC`** (~44 MB int8 ONNX) loaded lazily inside a Web Worker via `sherpa-onnx` WASM and cached in Cache Storage only when a learner opts into offline speaking practice.
+- **Fallback**: Audio file upload + MediaRecorder (16 kHz mono resampling via `OfflineAudioContext` in `src/ai/speech/audio.ts`) works across modern Android Chrome and iOS Safari 14.5+.
+
+---
+
+## 3. Genuine Pronunciation Assessment (Separate Track)
+
+**Why Speech-to-Text ≠ Pronunciation Assessment:**
+ASR models are trained to be *forgiving* — they map heavily accented or mispronounced speech to the most probable word, and conversely can mis-transcribe well-pronounced words due to background noise or spelling ambiguity (`khabar` vs `kabar`).
+
+### Research & Production Options
+1. **Research Prototype (`notebooks/05_pronunciation_assessment_research.ipynb` + `ai/asr/pronunciation_research.py`)**:
+   - Computes teacher-forced per-word log-likelihoods for the expected sentence.
+   - **Must stay research-only** until validated against ≥200 consented Malaysian learner recordings rated 1–5 by ≥2 native Malaysian educators (target Spearman $\rho \ge 0.6$, no accent/age subgroup $\rho < 0.4$).
+2. **Future Open-Source Path**: Goodness of Pronunciation (GOP) via CTC phoneme forced alignment (requires a Malaysian Malay phoneme lexicon + acoustic model).
+3. **Future Commercial API Path (Post-Revenue / Post-Funding)**: **Microsoft Azure Pronunciation Assessment** officially supports **`ms-MY` (Malay — Malaysia)** with accuracy, fluency, and completeness metrics (requires paid Speech tier beyond F0 free quota + clear audio-transmission privacy consent).
+
+---
+
+## 4. Feature 2 — Rimau AI Conversation Tutor
+
+### Phase 1: Structured Interactive Scenarios (AED 0, Offline-Ready)
+Before connecting any live LLM, ship **authored, branching Malaysian scenarios** starring Rimau:
+- *Ordering at a Mamak Stall* (Teh tarik kurang manis, roti canai, polite *“Boleh saya pesan…”* vs casual *“Bang, teh tarik satu!”*)
+- *Taking a Grab Ride* (confirming destination, polite small talk)
+- *First Day at a Malaysian Office* (formal *Encik / Puan*, *Selamat pagi*)
+- Uses the existing `evaluateTextAnswer` normalization + register-aware hints in `src/engine/evaluator.ts`, plus pre-generated static audio from `scripts/audio/sync.mjs`.
+- **Honest labelling**: Called **"Rimau Guided Conversations"**, never "AI Tutor".
+
+### Phase 2: Provider-Independent Live AI Architecture
+Define a clean TypeScript contract (`src/ai/tutor/types.ts` when implemented):
+```ts
+export interface ConversationProvider {
+  id: 'structured-offline' | 'gemini-live' | 'self-hosted-llm';
+  isLiveAi: boolean;
+  requiresNetwork: boolean;
+  respond(turn: ConversationTurn, signal?: AbortSignal): Promise<TutorReply>;
+}
+```
+### Pre-Connection Compliance Gate (Before Any Live LLM)
+- **Age restrictions**: Google Gemini API consumer terms restrict targeting under-18 users — require age-gate or compliant commercial enterprise terms before exposing live LLM chat to minors.
+- **Privacy & data retention**: Use paid/zero-data-retention commercial API terms (never free tiers that train on user chats), strip PII, and require explicit opt-in.
+- **Operating costs**: Estimate ~500 input + 200 output tokens/turn; cap daily turns per learner and serve behind a server-side proxy (never embed API keys in `VITE_*`).
+- **Prompt guardrails**: Enforce authentic Malaysian Malay (`ms-MY`), forbid Indonesian comparisons, and keep Rimau warm, respectful, and concise.
+
+---
+
+## 5. Feature 3 — AI-Generated Educational Assets
+
+- **Workflow (`notebooks/06_educational_image_generation_and_asset_processing.ipynb` + `ai/assets/process.py`)**:
+  - Model: **`black-forest-labs/FLUX.1-schnell`** (**Apache-2.0**, commercial OK, 4-step fast generation on Colab T4/L4 GPU).
+  - Post-processing: Resize to max `512×512`, encode as **WebP ≤ 40 KB** per illustration, emit `manifest.json` with model, licence, style prompt, and `human_review: "REQUIRED"`.
+- **Rimau Mascot Policy**: Do **not** freely regenerate Rimau with text-to-image models (causes visual drift). Use FLUX for vocabulary/scene illustrations (nasi lemak, teh tarik, LRT train, pasar malam) and keep Rimau expressions drawn/approved from the canonical mascot sheet.
+
+---
+
+## 6. Feature 4 — Automated Curriculum Generation Pipeline (`200+` Lessons)
+
+Designed to scale both **English → Malaysian Malay (`en-to-ms`)** and **Malay → English (`ms-to-en`)** to 200+ lessons without breaking app quality:
+
+1. **Typed Syllabus Spec**: JSON/TS lesson blueprints defining unit, CEFR-aligned level, register focus (`standardForm` + `conversationalForm` + `doNotOvergeneralize`), cultural micro-note, and target vocabulary.
+2. **Draft Generation**: Generate structured lesson modules with `reviewStatus: 'REVIEW_REQUIRED'`, accepted variants, concise corrective explanations (≤320 chars), and `audioId`/`audioText`/`audioLang` references.
+3. **Automated Quality Gate (`scripts/curriculum/validate.mjs`)**:
+   - Already implemented & tested! Enforces unique IDs, valid `reviewStatus`, exercise variety, listening transcripts (WCAG 2.1 AA), answer-token consistency, and **zero banned cross-country comparison terms** in learner-facing text.
+4. **Incremental Audio Sync (`scripts/audio/sync.mjs`)**:
+   - Automatically extracts newly added phrases, deduplicates across all 200+ lessons, synthesizes only new clips via SHA-256 hash tracking, and regenerates `src/curriculum/audioManifest.ts`.
+   - At 200 lessons (~1,800 unique clips, ~35k chars), full audio generation still fits inside **7% of Azure Speech F0's 500k free monthly characters (AED 0)** or **<\$0.60** on Gemini Flash-Lite TTS (covered by Google AI Pro's \$10/mo credits).
+5. **Native Review Gate**: Lessons remain `REVIEW_REQUIRED` until verified by qualified native Malaysian educators (`NATIVE_REVIEWED`).
+
+---
+
+## 7. Feature 5 — Personalized Learning (Extending SM-2 SRS)
+
+Extend `ReviewItemRecord` in `src/storage/types.ts` (incrementing IndexedDB `schemaVersion` with a non-destructive migration) to track:
+- `errorCount`, `consecutiveMisses`, `confusedWith: string[]`, and `tags: string[]` (e.g., `register-shift`, `politeness`, `food-ordering`).
+- **Stage 1 (AED 0, 100% Offline)**: Deterministic priority scoring (`(1 - accuracy) * log(1 + attempts)`) surfaces weak vocabulary and recommends a targeted 2-minute refresher lesson. Prototyped in `notebooks/07_personalized_learning_research.ipynb`.
+- **Stage 2 (Deferred)**: Do **not** train predictive ML models (FSRS neural weights, Knowledge Tracing) until we have ≥500 active learners and ≥50,000 consented, anonymized review events.
+
+---
+
+## 8. Feature 6 — Google Colab Workflows & Google AI Pro Entitlements
+
+- All 7 reproducible notebooks live in `notebooks/` with one-click **Open in Colab** badges (see [`notebooks/README.md`](../notebooks/README.md)).
+- **Google AI Pro Entitlements (Verified Dec 2026)**:
+  - **200 Colab compute units/month** included (expire after 90 days) with priority access to **T4** and **L4 (24 GB VRAM)** GPUs.
+  - **\$10/month** Google Developer Program GenAI / Cloud credits (claimable in Google AI Studio; requires billing setup so keep unlinked if staying strictly zero-billing).
+- **Strict Rule**: Colab is for offline batch jobs (benchmarking, quantization, ONNX export, image batch generation) — **never** a permanent production inference server.
+
+---
+
+## 9. Sustainable Production Hosting Options (AED 0 → Growth)
+
+| Stage | Static PWA + Audio | Speech Recognition | Live AI Tutor | Monthly Cost |
+| :--- | :--- | :--- | :--- | :--- |
+| **Stage 0 (Now — MVP & Beta)** | GitHub Pages / Cloudflare Pages (unlimited bandwidth) + Workbox offline audio cache | **On-device WASM** (`Scicom-intl/Tiny-Malaysian-STT-CTC` Apache-2.0, ~44 MB cached lazily) — zero server GPU needed! | Structured offline Rimau dialogues | **AED 0** |
+| **Stage 1 (Early Traction, 1k–10k MAU)** | Cloudflare Pages + R2 free tier (10 GB storage, 0 egress fees) | On-device WASM primary + optional serverless CPU fallback (e.g., Modal / Cloud Run scale-to-zero using CTranslate2 `int8`) | Rate-limited Gemini Flash / open-weight API behind Cloudflare Worker proxy (only after age/privacy/billing approval) | **\$0–\$15/mo** |
+| **Stage 2 (Scale, 10k+ MAU)** | Cloudflare Pages + R2 + Supabase (optional sync) | Dedicated quantized `faster-whisper` or `sherpa-onnx` microservice + Azure Pronunciation Assessment (`ms-MY`) for premium tier | Multi-provider routed LLM with caching & turn budgets | Funded by Pro tier / grants |
