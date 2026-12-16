@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppLayout } from './components/AppLayout';
 import { MobilePreviewShell } from './components/MobilePreviewShell';
+import { AI_LAB_ENABLED } from './ai/flags';
 import { AppStateProvider } from './context/AppStateContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
@@ -13,6 +14,7 @@ import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
+const SpeakingLabPage = lazy(() => import('./pages/SpeakingLabPage'));
 
 export function AppRoutes() {
   return (
@@ -34,6 +36,16 @@ export function AppRoutes() {
           </Suspense>
         }
       />
+      {AI_LAB_ENABLED ? (
+        <Route
+          path="/lab/speaking"
+          element={
+            <Suspense fallback={<div className="container-narrow">Loading speaking lab…</div>}>
+              <SpeakingLabPage />
+            </Suspense>
+          }
+        />
+      ) : null}
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
       <Route element={<AppLayout />}>
