@@ -47,3 +47,24 @@
 - **Status**: Noted / Pending Founder Action
 - **Context**: The founder confirmed **LearnMalayLah** as the product name (replacing the earlier research working name *JomMalay*).
 - **Decision**: Use **LearnMalayLah** consistently throughout code, UI, and docs while explicitly documenting that domain, social handle, and MyIPO/WIPO trademark clearance must be completed before spending money or launching commercially.
+
+## ADR-008: Direct Malaysian Malay Instruction Without Cross-Country Comparisons
+- **Date**: 2026-12-16
+- **Status**: Accepted (Permanent Curriculum Policy)
+- **Context**: Founder review highlighted that beginner-facing comparisons with Indonesian (*Bahasa Indonesia*) distract learners instead of helping them build confidence in Malaysian Malay.
+- **Decision**: Teach authentic Malaysian Malay (`ms-MY`, DBP + everyday Malaysian speech) directly across all beginner-facing UI, lessons, vocabulary, feedback, cultural notes, reference entries, and future AI features. Enforce zero Indonesian comparison strings via automated curriculum tests (`src/curriculum/__tests__/curriculum.test.ts`), while preserving strict `ms-MY` linguistic accuracy internally.
+- **Consequences**: Cleaner, warmer, practical Malaysian beginner lessons with zero distracting cross-country comparisons.
+
+## ADR-009: Mobile-First Consumer Learning Path & HashRouter Cloud Preview Resilience
+- **Date**: 2026-12-16
+- **Status**: Accepted
+- **Context**: Smartphone users are the primary audience, the initial dashboard felt too administrative (4 separate metric tiles + duplicated review CTAs + internal review badges), and `BrowserRouter` stalled under proxied cloud preview subpaths.
+- **Decision**: Adopt a mobile-first single-column learning path on `/learn` with a compact combined progress bar, one dominant Continue CTA, visual connected lesson nodes, collapsible achievements, safe-area-aware bottom navigation (`Learn`, `Review`, `Reference`, `Settings`), thumb-reachable sticky lesson action dock, and `HashRouter` with direct fallback rendering. Move internal curriculum/audio review disclosures into Settings → Curriculum & Audio Status.
+- **Consequences**: Native-feeling smartphone experience across 320px–430px viewports and desktop, zero broken subpath refreshes, and preserved IndexedDB guest progress compatibility.
+
+## ADR-010: Static-First Hybrid Audio Engine & Responsive WebP Mascot Pipeline
+- **Date**: 2026-12-16
+- **Status**: Accepted
+- **Context**: The 640×640 JPEG Rimau mascot (50 KB, duplicated in `public/assets/`) loaded lazily above the fold, and default browser `speechSynthesis` sounded robotic when `voiceschanged` was unhandled.
+- **Decision**: Ship size-targeted WebP + progressive JPEG fallbacks (`rimau-logo.webp` ~2 KB inlined, `rimau-mascot-sm.webp` ~8.8 KB, `rimau-mascot-lg.webp` ~18 KB) with eager high-priority above-the-fold loading and optimized PWA icons. Upgrade `src/engine/speech.ts` to a static-first hybrid engine keyed by stable `audioId`s with Workbox `CacheFirst` audio caching and ranked natural browser voice fallback (`voiceschanged`-aware). Document voice provider evaluation in `docs/AUDIO_STRATEGY.md` pending founder approval before activating any external TTS account.
+- **Consequences**: Instant mascot/logo paint, >85% smaller PWA icons, better fallback voice selection today, and drop-in support for studio/neural static clips with zero billing enabled.

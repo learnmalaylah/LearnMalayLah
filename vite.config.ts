@@ -9,7 +9,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
-        'assets/rimau-mascot.jpg',
         'icons/apple-touch-icon.png',
         'icons/icon-192.png',
         'icons/icon-512.png',
@@ -39,7 +38,20 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest,mp3,opus,ogg}'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/audio\/.*\.(?:mp3|opus|ogg|m4a|webm)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'learnmalaylah-audio-v1',
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+            },
+          },
+        ],
       },
     }),
   ],

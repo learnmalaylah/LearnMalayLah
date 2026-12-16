@@ -2,46 +2,47 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 40px;
 }
 
 .lesson-topbar {
   position: sticky;
   top: 0;
-  z-index: 30;
-  background: color-mix(in srgb, var(--bg-canvas) 92%, transparent);
-  backdrop-filter: blur(10px);
+  z-index: 35;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 0 10px;
+  background: color-mix(in srgb, var(--bg-canvas) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 14px 0;
 }
 
 .lesson-topbar-inner {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .lesson-stage {
   flex: 1;
-  padding-top: 24px;
+  padding-top: 16px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .exercise-card {
-  padding: 24px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .option-grid {
   display: grid;
-  gap: 11px;
+  gap: 10px;
 }
 
 .option-btn {
   width: 100%;
   min-height: 54px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-subtle);
   background: var(--bg-surface);
@@ -49,8 +50,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   font-weight: 600;
+  font-size: 0.96rem;
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast),
@@ -92,13 +94,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   flex-shrink: 0;
 }
 
 .builder-tray {
-  min-height: 68px;
+  min-height: 64px;
   padding: 12px;
   border-radius: var(--radius-md);
   border: 2px dashed var(--border-strong);
@@ -112,12 +114,12 @@
 .word-bank {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 8px;
 }
 
 .word-tile {
-  min-height: 44px;
-  padding: 8px 16px;
+  min-height: 46px;
+  padding: 8px 15px;
   border-radius: var(--radius-sm);
   border: 1.5px solid var(--border-strong);
   background: var(--bg-surface);
@@ -139,28 +141,30 @@
 
 .match-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
 }
 
 .match-column {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .match-item {
   min-height: 52px;
-  padding: 12px 14px;
+  padding: 10px 10px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-subtle);
   background: var(--bg-surface);
   font-weight: 600;
+  font-size: 0.9rem;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  word-break: break-word;
 }
 
 .match-item.selected {
@@ -183,19 +187,19 @@
 }
 
 .blank-sentence {
-  padding: 18px;
+  padding: 16px;
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .blank-slot {
   display: inline-block;
-  min-width: 96px;
-  padding: 2px 12px;
+  min-width: 84px;
+  padding: 2px 10px;
   margin: 0 4px;
   border-bottom: 2.5px solid var(--brand-primary);
   color: var(--brand-primary-ink);
@@ -204,16 +208,16 @@
 
 .translation-input {
   width: 100%;
-  min-height: 54px;
-  padding: 14px 16px;
+  min-height: 52px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-strong);
   background: var(--bg-canvas);
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
 .feedback-panel {
-  padding: 18px 20px;
+  padding: 15px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid transparent;
   display: flex;
@@ -233,11 +237,51 @@
   color: var(--status-error-ink);
 }
 
-.lesson-footer-actions {
+/* Thumb-reachable sticky bottom action dock on mobile */
+.lesson-action-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lesson-action-dock-inner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 4px;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.lesson-action-dock .btn {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .lesson-stage {
+    padding-top: 24px;
+    padding-bottom: 104px;
+  }
+
+  .exercise-card {
+    padding: 24px;
+    gap: 18px;
+  }
+
+  .match-item {
+    padding: 12px 14px;
+    font-size: 0.95rem;
+  }
+
+  .lesson-action-dock .btn {
+    width: auto;
+    min-width: 200px;
+  }
 }

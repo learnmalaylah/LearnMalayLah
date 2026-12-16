@@ -94,14 +94,19 @@ export function OnboardingPage() {
   };
 
   return (
-    <div style={{ minHeight: '100dvh', padding: '24px 0 48px' }}>
+    <div
+      style={{
+        minHeight: '100dvh',
+        padding: 'calc(16px + env(safe-area-inset-top, 0px)) 0 calc(40px + env(safe-area-inset-bottom, 0px))',
+      }}
+    >
       <div className="container-narrow">
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '20px',
+            marginBottom: '14px',
             gap: '12px',
           }}
         >
@@ -109,18 +114,19 @@ export function OnboardingPage() {
             <ArrowLeft size={16} aria-hidden="true" />
             <span>Home</span>
           </Link>
-          <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+          <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
             Step {step} of 3
           </span>
         </div>
 
-        <div className="progress-track" style={{ marginBottom: '28px' }}>
+        <div className="progress-track" style={{ marginBottom: '18px' }}>
           <div className="progress-fill" style={{ width: `${(step / 3) * 100}%` }} />
         </div>
 
-        <div style={{ marginBottom: '24px' }}>
+        <div style={{ marginBottom: '16px' }}>
           <RimauMascot
-            size="sm"
+            size="xs"
+            priority
             speech={
               step === 1
                 ? 'Welcome! Tell me why you are learning so I can pick the best starting track.'

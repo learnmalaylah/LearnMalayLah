@@ -1,65 +1,62 @@
 # LearnMalayLah — Project Status Checkpoint
 
-**Last Updated**: 2026-12-15  
-**Current Phase**: Milestones 1, 2, and 3 completed; Milestone 4 core review & reference foundation implemented  
+**Last Updated**: 2026-12-16  
+**Current Phase**: Milestones 1–3 + Mobile-First UX, Performance, Audio Architecture & Content Polish Sprint completed  
 **Incremental Spend**: AED 0  
 
 ---
 
 ## 1. Completed Work
 
-### Milestone 1: Foundation
-- Read and synthesized the attached 36-page Deep Research Blueprint (`JomMalay: Startup Feasibility, Market Validation, Product Strategy and Development Blueprint`).
-- Established zero-budget React 19 + TypeScript + Vite 8 + Vanilla CSS + IndexedDB + PWA (`vite-plugin-pwa`) architecture.
-- Created persistent documentation suite: `README.md`, `AGENTS.md`, `GEMINI.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/CURRICULUM.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/TESTING.md`, `docs/STATUS.md`, and `.env.example`.
+### Milestones 1–3: Foundation, Core Learning Loop & Branding
+- Zero-budget React 19 + TypeScript + Vite 8 + Vanilla CSS + IndexedDB + PWA (`vite-plugin-pwa`) architecture.
+- Dual course directions (**English → Malaysian Malay** & **Malay → English**), 4 playable starter lessons, 6 interactive exercise types, non-punitive mastery (zero hearts), local-first IndexedDB persistence with JSON export/import, SM-2 spaced-repetition review (`/review`), searchable Phrasebook (`/reference`), and Settings (`/settings`).
 
-### Milestone 2: Functional Learning Experience
-- **Landing Page (`/`)**: Communicates the *"Formal Malay when you need it. Natural Malaysian Malay when you live it."* USP with an interactive Standard ↔ Everyday Malaysian Register Switcher preview and direct CTAs for both course directions.
-- **Guest Onboarding (`/onboarding`)**: 3-step preference flow (motivation & course direction, experience level, daily learning goal) saving directly to IndexedDB.
-- **Learning Dashboard (`/learn`)**: Single dominant **Continue Learning** action, instant `English → Malay` / `Malay → English` course switcher, mastery/XP/streak/daily-goal summary, structured unit path, and upcoming roadmap preview.
-- **Data-Driven Lesson Player (`/lesson/:courseId/:lessonId`)**:
-  - Supports **6 interactive exercise types**: multiple choice, listening (with transcript toggle & provisional device TTS preview), word matching, word-bank sentence builder, fill-in-the-blank, and typed translation with accepted natural/conversational variants.
-  - **4 complete playable lessons** (2 in `English → Malaysian Malay`, 2 in `Malay → English`) with explicit Standard ↔ Conversational register cards, cultural micro-notes, *"do not overgeneralize"* cautions, and Malaysian-vs-Indonesian contrast callouts.
-  - Non-punitive mastery flow (zero hearts; missed items gently re-queue for retry with explicit explanations).
-- **Local-First Guest Persistence (`src/storage/db.ts`)**: Automatic IndexedDB storage with `localStorage` fallback, JSON backup export/import, and confirmed reset in `/settings`.
-
-### Milestone 3: Branding & Supportive Gamification
-- Generated original Malayan tiger mascot (**Rimau**) artwork (`src/assets/rimau-mascot.jpg`) and resized PWA icons (`192×192`, `512×512`, `180×180` Apple touch icon).
-- Implemented Malaysian palette (`#0F6B4F` jungle green, `#F4B942` warm gold, `#FFF9EC` cream, `#1F2937` charcoal, `#C83E4D` restrained hibiscus) with full Light and Dark modes and WCAG AA contrast discipline.
-- Implemented XP, optional daily streak (toggleable in Settings), daily goal tracking, mastery percentage, and 5 unlockable achievements.
-
-### Milestone 4 Foundation (Implemented Early)
-- **Spaced-Repetition Review Queue (`/review`)**: SM-2-inspired scheduler (`src/engine/srs.ts`) automatically enrolling vocabulary from completed lessons with `Again / Hard / Good / Easy` recall ratings.
-- **Phrasebook & Register Reference (`/reference`)**: Searchable, register-filterable reference across both course directions with side-by-side Standard vs Conversational forms and Malaysian-vs-Indonesian notes.
+### Founder Feedback & Mobile-First Quality Sprint (2026-12-16)
+- **Preserved Navigation & Identity**: Retained exact primary navigation (`Learn`, `Review`, `Reference`, `Settings`), **LearnMalayLah** brand, existing **Rimau** mascot artwork, Malaysian green/gold palette, light/dark themes, dual course switcher, and full IndexedDB progress compatibility.
+- **Simplified Mobile-First Dashboard (`/learn`)**:
+  - Replaced 4 large metric tiles with a single compact progress strip (streak, XP, mastery %, daily goal bar).
+  - Simplified the hero to one focused **Continue Lesson** primary CTA with compact Rimau.
+  - Replaced redundant review cards/buttons with a single slim review nudge when cards are due.
+  - Built a visual, vertical stepping-stone learning path with clear completion indicators and shortened beginner-friendly lesson titles.
+  - Tucked Achievements into a clean collapsible drawer below the path and moved internal curriculum/audio review status into **Settings → Curriculum & Audio Status**.
+- **Mobile-First Polish Across All Views**:
+  - Safe-area-aware (`viewport-fit=cover`) mobile bottom tab bar (`Learn`, `Review` with compact badge, `Reference`, `Settings`) and compact top bar.
+  - Distraction-free lesson player with sticky thumb-reachable bottom action dock and keyboard-safe translation input scrolling.
+  - Fixed mobile Landing Page header horizontal overflow (verified clean down to 320px & 390px).
+  - Switched routing to `HashRouter` + direct fallback rendering so cloud preview proxies and static hosting never hit blank subpath screens.
+- **Mascot, Logo & PWA Asset Performance**:
+  - Header logo (`rimau-logo.webp`): `50,070 B` → **`1,992 B`** (**96.0% smaller**, inlined by Vite for 0-request first paint).
+  - Dashboard/Lesson mascot (`rimau-mascot-sm.webp`): `50,070 B` → **`8,760 B`** (**82.5% smaller**).
+  - Landing hero mascot (`rimau-mascot-lg.webp`): `50,070 B` → **`18,104 B`** (**63.8% smaller**).
+  - Removed duplicate `public/assets/rimau-mascot.jpg` (50 KB) and unused template assets (`hero.png`, `vite.svg`).
+  - Optimized PWA icons: `icon-512.png` `371.9 KB` → `33.7 KB` (**90.9% smaller**), `icon-192.png` `57.6 KB` → `8.1 KB` (**86.0% smaller**), `apple-touch-icon.png` `51.0 KB` → `7.4 KB` (**85.5% smaller**).
+  - Switched above-the-fold logo & mascot to `loading="eager"` + `fetchPriority="high"` + explicit 1:1 dimensions (zero CLS).
+- **Audio Engine & Voice Provider Evaluation**:
+  - Added stable `audioId`s across all vocabulary and spoken exercises plus `src/curriculum/audioManifest.ts` and Workbox `CacheFirst` offline audio caching (`learnmalaylah-audio-v1`).
+  - Upgraded `src/engine/speech.ts` to static-first playback with `voiceschanged`-aware natural voice ranking (strictly filtering `ms-MY` / `ms` for Malay) and active play/stop/slow controls in `AudioButton`.
+  - Documented full provider evaluation (Native Malaysian recordings, Azure Neural `ms-MY-YasminNeural`/`ms-MY-OsmanNeural`, Google Cloud TTS `ms-MY`, open-source licensing audit) in `docs/AUDIO_STRATEGY.md` without enabling billing or external accounts.
+- **Permanent Direct Malaysian Malay Policy (Zero Indonesian Comparisons)**:
+  - Audited and removed all beginner-facing Indonesian comparisons across landing page, lessons, vocabulary, feedback, cultural notes, review, reference, and docs; rewrote tips to teach authentic Malaysian Malay directly.
+  - Codified permanent policy in `AGENTS.md`, `GEMINI.md`, `docs/CURRICULUM.md`, `docs/DECISIONS.md` (ADR-008), and automated Vitest regression test in `src/curriculum/__tests__/curriculum.test.ts`.
 
 ---
 
-## 2. Verification Summary (Verified on 2026-12-15)
+## 2. Verification Summary (2026-12-16)
 
 | Check | Result |
 | :--- | :--- |
-| `npm run typecheck` | Pass (0 TypeScript errors) |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
-| `npm run test` | Pass (4 test files, 14/14 Vitest tests passed) |
-| `npm run build` | Pass (Vite production bundle + Workbox PWA service worker `dist/sw.js` & `dist/manifest.webmanifest` generated cleanly) |
-| Live Browser QA (Desktop 1280×800 & Mobile 390×844) | Pass — Fixed remote preview binding (`0.0.0.0:5173` + `allowedHosts: true`), removed render-blocking external Google Fonts links for instant offline/proxy render, added `AppErrorBoundary`, and verified Landing Page, Register Switcher, Dashboard, EN→MS & MS→EN Lessons, IndexedDB reload persistence, Review Queue, Reference, Settings, zero horizontal overflow, zero failed HTTP requests, and zero console errors |
+| `npm run typecheck` | Pass (0 TypeScript errors) |
+| `npm run test` | Pass (5 test files, 18/18 Vitest tests passed — including permanent zero-Indonesian policy & voice ranking tests) |
+| `npm run build` | Pass (811ms; PWA precache shrunk from 957.23 KiB → 506.64 KiB, -47.1%) |
+| Remote Browser QA — Mobile `390×844` & `320×568` | Pass — Landing, Onboarding, Dashboard (EN→MS & MS→EN, Light & Dark), Lesson 1 + Audio/Slow buttons, Review, Reference, Settings (`Curriculum & Audio Status`), 0 horizontal overflow, 0 JS errors |
+| Remote Browser QA — Desktop `1280×800` & Mobile Preview Frame | Pass — Horizontal nav (`Learn`, `Review`, `Reference`, `Settings`), simplified dashboard, collapsible achievements, light/dark modes, and interactive `390×844` phone preview wrapper |
 
 ---
 
-## 3. Known Limitations & Pending Decisions
+## 3. Pending Founder Decisions & Next Steps
 
-1. **Provisional Curriculum Content (`REVIEW_REQUIRED`)**: All 4 initial playable lessons are AI-drafted and explicitly marked `REVIEW_REQUIRED` in code and UI until reviewed by qualified native Malaysian speakers/educators.
-2. **Provisional Browser Audio Preview**: Listening exercises currently use browser `speechSynthesis` (`ms-MY` / `en-US`) with visible transcripts. Real native Malaysian audio recordings are planned for Milestone 6.
-3. **Brand & Trademark Clearance**: Official domain, social handle, SSM, and MyIPO/WIPO trademark checks for **LearnMalayLah** remain uncompleted and should be done before spending money or launching commercially.
-4. **Deferred Features (By Design / Zero-Budget Gate)**:
-   - Optional Supabase accounts & cloud sync (Milestone 5 — deferred until retention validation).
-   - Live AI conversation partner & phoneme pronunciation scoring (Milestone 6 — requires future funding / server-proxied quotas).
-   - Social leaderboards & friends (Milestone 7 — deferred until core retention is proven).
-
----
-
-## 4. Immediate Next Steps
-
-1. Expand Unit 1 (`English → Malay` and `Malay → English`) to 10–15 lessons covering Food/Mamak ordering, Numbers & Prices, Directions & Transport, Family, Social Etiquette, and Help/Emergencies (Milestone 4).
-2. Recruit 3–5 native Malaysian speakers/educators for bounded review of the Unit 1 curriculum and transition verified lessons from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-3. Share the prototype with 20–50 target learners (expats, international students, foreign partners in Malaysia) to validate Day-7 return and register-switching value before building accounts or monetization.
+1. **Audio Clips Decision (`docs/AUDIO_STRATEGY.md`)**: Choose between (A) recording ~25 short Unit 1 clips with native Malaysian speakers (AED 0, zero cloud accounts), (B) approving an Azure AI Speech F0 Free resource (`ms-MY-YasminNeural` / `ms-MY-OsmanNeural`, 500k chars/mo hard-capped, requires Azure account), or (C) a hybrid approach.
+2. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
+3. **Milestone 4 Curriculum Expansion**: Once the founder approves the mobile-first UX and audio plan, expand Unit 1 with *Ordering at the Mamak*, *Numbers & Pasar Malam*, *Directions & Transport*, and *Family & Etiquette*.

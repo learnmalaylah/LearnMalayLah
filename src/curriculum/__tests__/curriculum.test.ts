@@ -34,5 +34,32 @@ describe('curriculum data integrity', () => {
     const vocab = getAllVocabulary();
     const vocabIds = new Set(vocab.map((v) => v.id));
     expect(vocabIds.size).toBe(vocab.length);
+    for (const item of vocab) {
+      expect(item.audioId.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps beginner-facing curriculum free of Indonesian comparison notes', () => {
+    const forbidden = /\b(indonesia|indonesian|bahasa indonesia|selamat sore|kabar|nggak)\b/i;
+
+    for (const course of COURSE_LIST) {
+      expect(course.description).not.toMatch(forbidden);
+      for (const unit of course.units) {
+        for (const lesson of unit.lessons) {
+          expect(lesson.objective).not.toMatch(forbidden);
+          expect(lesson.culturalMicroNote).not.toMatch(forbidden);
+          expect(lesson.registerFocus.contextNote).not.toMatch(forbidden);
+          for (const vocab of lesson.vocabulary) {
+            expect(vocab.usageTip ?? '').not.toMatch(forbidden);
+          }
+          for (const ex of lesson.exercises) {
+            expect(ex.prompt).not.toMatch(forbidden);
+            expect(ex.subprompt ?? '').not.toMatch(forbidden);
+            expect(ex.explanation).not.toMatch(forbidden);
+            expect(ex.usageTip ?? '').not.toMatch(forbidden);
+          }
+        }
+      }
+    }
   });
 });

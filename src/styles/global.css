@@ -1,4 +1,4 @@
-/* LearnMalayLah Global Styles & Component Primitives */
+/* LearnMalayLah Global Styles & Mobile-First Component Primitives */
 
 *,
 *::before,
@@ -11,6 +11,7 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -18,12 +19,13 @@ body {
   font-family: var(--font-body);
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  line-height: 1.55;
+  line-height: 1.5;
   min-height: 100dvh;
+  overflow-x: clip;
   transition: background-color var(--transition-base), color var(--transition-base);
 }
 
-/* Subtle warm Malaysian batik paper texture on canvas */
+/* Subtle warm Malaysian canvas ambiance */
 body::before {
   content: '';
   position: fixed;
@@ -31,9 +33,9 @@ body::before {
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(circle at 8% 12%, rgba(244, 185, 66, 0.11), transparent 36%),
+    radial-gradient(circle at 8% 12%, rgba(244, 185, 66, 0.1), transparent 36%),
     radial-gradient(circle at 92% 18%, rgba(15, 107, 79, 0.08), transparent 40%),
-    radial-gradient(circle at 82% 88%, rgba(200, 62, 77, 0.06), transparent 38%);
+    radial-gradient(circle at 82% 88%, rgba(200, 62, 77, 0.05), transparent 38%);
 }
 
 [data-theme='dark'] body::before {
@@ -49,7 +51,7 @@ h3,
 h4 {
   font-family: var(--font-display);
   margin: 0;
-  line-height: 1.18;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -74,6 +76,7 @@ textarea {
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -109,34 +112,41 @@ button {
   top: 12px;
 }
 
-/* Containers */
+/* Mobile-first Containers */
 .container {
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 16px;
 }
 
 .container-narrow {
   width: 100%;
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 16px;
 }
 
-/* Buttons */
+@media (min-width: 640px) {
+  .container,
+  .container-narrow {
+    padding: 0 22px;
+  }
+}
+
+/* Buttons (WCAG >= 44px touch targets on mobile) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 46px;
-  padding: 11px 20px;
+  padding: 10px 18px;
   border-radius: var(--radius-pill);
   border: 1.5px solid transparent;
   font-weight: 600;
-  font-size: 0.96rem;
-  line-height: 1.1;
+  font-size: 0.95rem;
+  line-height: 1.15;
   transition:
     transform var(--transition-fast),
     background-color var(--transition-fast),
@@ -150,7 +160,7 @@ button {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
@@ -168,7 +178,7 @@ button {
 .btn-gold {
   background: var(--brand-gold);
   color: var(--text-on-gold);
-  box-shadow: 0 4px 14px rgba(244, 185, 66, 0.28);
+  box-shadow: 0 4px 14px rgba(244, 185, 66, 0.26);
 }
 
 .btn-gold:hover:not(:disabled) {
@@ -209,15 +219,19 @@ button {
 }
 
 .btn-sm {
-  min-height: 38px;
-  padding: 7px 14px;
-  font-size: 0.875rem;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
 }
 
 .btn-lg {
   min-height: 52px;
-  padding: 14px 26px;
-  font-size: 1.02rem;
+  padding: 13px 24px;
+  font-size: 1rem;
+}
+
+.btn-block {
+  width: 100%;
 }
 
 /* Surfaces / Cards */
@@ -229,7 +243,13 @@ button {
 }
 
 .card-padded {
-  padding: 22px;
+  padding: 18px;
+}
+
+@media (min-width: 640px) {
+  .card-padded {
+    padding: 22px;
+  }
 }
 
 .card-elevated {
@@ -243,13 +263,15 @@ button {
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
+  gap: 5px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.3;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .badge-standard {
@@ -272,43 +294,48 @@ button {
   color: var(--text-secondary);
 }
 
-/* App Shell Navigation */
+/* Mobile-First App Shell Header */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: var(--nav-height);
-  background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+  min-height: 58px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: color-mix(in srgb, var(--bg-canvas) 92%, transparent);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .app-header-inner {
-  height: 100%;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.18rem;
+  font-size: 1.06rem;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .brand-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   object-fit: cover;
   border: 1.5px solid var(--border-strong);
   background: #fff9ec;
+  flex-shrink: 0;
 }
 
 .desktop-nav {
@@ -342,19 +369,21 @@ button {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-primary);
+  flex-shrink: 0;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -364,44 +393,108 @@ button {
 }
 
 .main-with-tabs {
-  padding-top: 24px;
-  padding-bottom: calc(var(--mobile-tab-height) + 32px);
+  padding-top: 16px;
+  padding-bottom: calc(var(--mobile-tab-height) + env(safe-area-inset-bottom, 0px) + 28px);
 }
 
+/* Mobile Bottom Navigation Bar (4 preserved items: Learn, Review, Reference, Settings) */
 .mobile-tabs {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 40;
-  height: var(--mobile-tab-height);
-  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
-  backdrop-filter: blur(12px);
+  z-index: 45;
+  min-height: var(--mobile-tab-height);
+  background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.06);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 6px 8px env(safe-area-inset-bottom, 6px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
 }
 
 .mobile-tab {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 48px;
+  gap: 3px;
+  min-height: 50px;
+  padding: 4px 2px;
   border-radius: var(--radius-sm);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-secondary);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.mobile-tab-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-tab-badge {
+  position: absolute;
+  top: -5px;
+  right: -11px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-gold);
+  color: var(--text-on-gold);
+  font-size: 0.66rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 .mobile-tab.active {
   color: var(--brand-primary-ink);
   background: var(--brand-primary-soft);
+  font-weight: 700;
+}
+
+.mobile-tab.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--brand-primary);
 }
 
 @media (min-width: 820px) {
+  .app-header {
+    min-height: var(--nav-height);
+  }
+
+  .app-header-inner {
+    height: var(--nav-height);
+    gap: 16px;
+  }
+
+  .brand-lockup {
+    font-size: 1.16rem;
+    gap: 10px;
+  }
+
+  .brand-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
   .desktop-nav {
     display: flex;
   }
@@ -411,7 +504,7 @@ button {
   }
 
   .main-with-tabs {
-    padding-top: 32px;
+    padding-top: 28px;
     padding-bottom: 56px;
   }
 }
@@ -429,12 +522,14 @@ button {
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--brand-primary);
-  transition: width 320ms var(--ease-out);
+  transition: width 280ms var(--ease-out);
 }
 
-/* Course Switcher Pill */
+/* Mobile-First Course Switcher Pill */
 .course-switcher {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
   padding: 4px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
@@ -442,16 +537,68 @@ button {
   gap: 4px;
 }
 
+@media (min-width: 640px) {
+  .course-switcher {
+    display: inline-grid;
+    width: auto;
+  }
+}
+
 .course-switcher-btn {
-  min-height: 38px;
-  padding: 6px 14px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
   border-radius: var(--radius-pill);
   border: none;
   background: transparent;
   font-weight: 600;
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
-  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+@media (min-width: 380px) {
+  .course-switcher-btn {
+    padding: 7px 12px;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .container,
+  .container-narrow {
+    padding: 0 12px;
+  }
+
+  .brand-lockup {
+    font-size: 0.92rem;
+    gap: 6px;
+  }
+
+  .brand-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .header-actions .badge {
+    padding: 3px 7px;
+    font-size: 0.72rem;
+  }
+
+  .course-switcher-btn {
+    font-size: 0.75rem;
+    padding: 6px 4px;
+  }
 }
 
 .course-switcher-btn.active {
@@ -460,11 +607,11 @@ button {
   box-shadow: var(--shadow-sm);
 }
 
-/* Gentle entrance animation */
+/* Subtle entrance animation (lightweight transform/opacity only) */
 @keyframes fadeRise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -473,7 +620,7 @@ button {
 }
 
 .animate-rise {
-  animation: fadeRise 260ms var(--ease-out) both;
+  animation: fadeRise 200ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

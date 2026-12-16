@@ -1,7 +1,8 @@
 import {
-  ArrowRight,
   Award,
-  CheckCircle2,
+  Check,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Flame,
   Lock,
@@ -11,7 +12,6 @@ import {
   Target,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ProvisionalBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import { getCourse, getPlayableLessons } from '../curriculum';
@@ -27,7 +27,10 @@ export function DashboardPage() {
 
   const todayKey = getLocalDateKey();
   const minutesToday = state.progress.dailyMinutes[todayKey] ?? 0;
-  const dailyGoalPct = Math.min(100, Math.round((minutesToday / state.profile.dailyGoalMinutes) * 100));
+  const dailyGoalPct = Math.min(
+    100,
+    Math.round((minutesToday / state.profile.dailyGoalMinutes) * 100),
+  );
 
   const courseMastery = calculateCourseMastery(
     playableLessons.map((l) => l.id),
@@ -42,24 +45,17 @@ export function DashboardPage() {
     }) ?? playableLessons[0];
 
   const nextLessonRecord = nextLesson ? state.progress.lessons[nextLesson.id] : undefined;
+  const activeUnit = activeCourse.units[0];
 
   return (
-    <div className="container animate-rise">
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '14px',
-          flexWrap: 'wrap',
-          marginBottom: '20px',
-        }}
-      >
+    <div className="container-narrow animate-rise dashboard-shell">
+      {/* Accessible Course Switcher + Compact Title */}
+      <div className="dashboard-top-row">
         <div>
-          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.1rem)', marginBottom: '4px' }}>
-            {activeCourse.id === 'en-to-ms' ? 'Learning Path' : 'Laluan Pembelajaran'}
+          <h1 style={{ fontSize: 'clamp(1.35rem, 4.5vw, 1.7rem)' }}>
+            {activeCourse.id === 'en-to-ms' ? 'Learn Malay' : 'Belajar Bahasa Inggeris'}
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
             {activeCourse.subtitle}
           </p>
         </div>
@@ -84,246 +80,228 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Dominant Focus Card: Continue Learning */}
-      {nextLesson && (
-        <section className="card-elevated dashboard-hero" style={{ marginBottom: '22px' }}>
-          <div className="dashboard-hero-top">
-            <div style={{ maxWidth: '60ch' }}>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-                <span className="badge badge-standard">{activeCourse.level}</span>
-                <ProvisionalBadge status={nextLesson.reviewStatus} />
-              </div>
-              <h2 style={{ fontSize: 'clamp(1.35rem, 2.4vw, 1.75rem)', marginBottom: '8px' }}>
-                {nextLessonRecord ? 'Continue: ' : 'Up next: '}
-                {nextLesson.title}
-              </h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem', marginBottom: '16px' }}>
-                {nextLesson.objective}
-              </p>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <Link
-                  to={`/lesson/${activeCourse.id}/${nextLesson.id}`}
-                  className="btn btn-primary btn-lg"
-                  id="continue-learning-cta"
-                >
-                  <Play size={18} aria-hidden="true" />
-                  <span>{nextLessonRecord ? 'Practice Again' : 'Continue Learning'}</span>
-                </Link>
-                {dueReviewItems.length > 0 && (
-                  <Link to="/review" className="btn btn-gold">
-                    <RefreshCw size={17} aria-hidden="true" />
-                    <span>Review {dueReviewItems.length} Due Cards</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            <RimauMascot size="md" />
-          </div>
-        </section>
-      )}
-
-      {/* Compact Mastery & Gamification Metrics */}
-      <section className="metrics-strip" aria-label="Learning progress summary" style={{ marginBottom: '24px' }}>
-        <div className="card metric-tile">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--brand-primary-ink)' }}>
-            <Target size={16} aria-hidden="true" />
-            <span className="metric-label">Course Mastery</span>
-          </div>
-          <span className="metric-value">{courseMastery}%</span>
-        </div>
-
-        <div className="card metric-tile">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--brand-gold-ink)' }}>
-            <Sparkles size={16} aria-hidden="true" />
-            <span className="metric-label">Total XP</span>
-          </div>
-          <span className="metric-value">{state.progress.xp} XP</span>
-        </div>
-
-        <div className="card metric-tile">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-hibiscus-ink)' }}>
-            <Flame size={16} aria-hidden="true" />
-            <span className="metric-label">
-              {state.profile.streakEnabled ? 'Daily Streak' : 'Streak Paused'}
+      {/* Single Compact Progress Bar */}
+      <section className="card compact-progress-bar" aria-label="Learning progress summary">
+        <div className="compact-stats-row">
+          {state.profile.streakEnabled && (
+            <span className="compact-stat-pill" title="Daily streak">
+              <Flame size={15} aria-hidden="true" style={{ color: 'var(--accent-hibiscus-ink)' }} />
+              <span>{state.progress.streak.current}d</span>
             </span>
-          </div>
-          <span className="metric-value">
-            {state.progress.streak.current} {state.progress.streak.current === 1 ? 'day' : 'days'}
+          )}
+          <span className="compact-stat-pill" title="Total XP">
+            <Sparkles size={15} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)' }} />
+            <span>{state.progress.xp} XP</span>
+          </span>
+          <span className="compact-stat-pill" title="Course mastery">
+            <Target size={15} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <span>{courseMastery}%</span>
+          </span>
+          <span className="compact-stat-pill" title="Today's goal">
+            <Clock size={15} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <span>
+              {minutesToday}/{state.profile.dailyGoalMinutes}m
+            </span>
           </span>
         </div>
-
-        <div className="card metric-tile">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--brand-primary-ink)' }}>
-            <Clock size={16} aria-hidden="true" />
-            <span className="metric-label">Today&apos;s Goal</span>
-          </div>
-          <span className="metric-value">
-            {minutesToday}/{state.profile.dailyGoalMinutes}m
-          </span>
-          <div className="progress-track" style={{ height: '6px', marginTop: '4px' }}>
-            <div className="progress-fill" style={{ width: `${dailyGoalPct}%` }} />
-          </div>
+        <div
+          className="progress-track"
+          style={{ height: '6px' }}
+          aria-label={`Daily goal ${dailyGoalPct}% complete`}
+        >
+          <div className="progress-fill" style={{ width: `${dailyGoalPct}%` }} />
         </div>
       </section>
 
-      <div className="dashboard-grid">
-        {/* Structured Unit & Lesson Path */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          {activeCourse.units.map((unit) => (
-            <div key={unit.id} className="card unit-card">
-              <div>
-                <span className="badge badge-neutral" style={{ marginBottom: '8px' }}>
-                  Unit {unit.order} · {unit.stage}
-                </span>
-                <h2 style={{ fontSize: '1.35rem', marginBottom: '4px' }}>{unit.title}</h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>{unit.subtitle}</p>
-              </div>
-
-              <div className="lesson-list">
-                {unit.lessons.map((lesson) => {
-                  const rec = state.progress.lessons[lesson.id];
-                  const isPlayable = lesson.status === 'playable';
-
-                  return (
-                    <article
-                      key={lesson.id}
-                      className={`lesson-row ${isPlayable ? 'playable' : 'planned'}`}
-                    >
-                      <div className="lesson-row-header">
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                            <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                              Lesson {lesson.order} · ~{lesson.estimatedMinutes} min
-                            </span>
-                            {rec?.status === 'mastered' && (
-                              <span className="badge badge-standard">
-                                <CheckCircle2 size={13} aria-hidden="true" />
-                                Mastered ({rec.bestScore}%)
-                              </span>
-                            )}
-                            {rec && rec.status === 'completed' && (
-                              <span className="badge badge-conversational">
-                                Completed ({rec.bestScore}%)
-                              </span>
-                            )}
-                            {!isPlayable && (
-                              <span className="badge badge-neutral">
-                                <Lock size={12} aria-hidden="true" />
-                                Coming in Milestone 4
-                              </span>
-                            )}
-                          </div>
-                          <h3 style={{ fontSize: '1.12rem', marginBottom: '3px' }}>{lesson.title}</h3>
-                          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                            {lesson.subtitle}
-                          </p>
-                        </div>
-
-                        {isPlayable ? (
-                          <Link
-                            to={`/lesson/${activeCourse.id}/${lesson.id}`}
-                            className={`btn btn-sm ${rec ? 'btn-secondary' : 'btn-primary'}`}
-                          >
-                            <span>{rec ? 'Retry' : 'Start'}</span>
-                            <ArrowRight size={15} aria-hidden="true" />
-                          </Link>
-                        ) : (
-                          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                            Planned
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="lesson-register-preview">
-                        <div>
-                          <strong style={{ color: 'var(--reg-standard-ink)', fontSize: '0.78rem' }}>
-                            STANDARD:
-                          </strong>{' '}
-                          <span>{lesson.registerFocus.standardForm}</span>
-                        </div>
-                        <div>
-                          <strong style={{ color: 'var(--reg-conv-ink)', fontSize: '0.78rem' }}>
-                            EVERYDAY:
-                          </strong>{' '}
-                          <span>{lesson.registerFocus.conversationalForm}</span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+      {/* Primary Action Card: Continue Next Lesson */}
+      {nextLesson && (
+        <section className="card-elevated next-lesson-card" aria-label="Next lesson">
+          <div className="next-lesson-header">
+            <div style={{ minWidth: 0 }}>
+              <p className="next-lesson-meta">
+                Unit {activeUnit?.order ?? 1} · Lesson {nextLesson.order} · ~
+                {nextLesson.estimatedMinutes} min
+              </p>
+              <h2 className="next-lesson-title">{nextLesson.title}</h2>
+              <p className="next-lesson-sub">{nextLesson.objective}</p>
             </div>
-          ))}
-        </section>
-
-        {/* Supportive Side Column: Review & Gentle Achievements */}
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <div className="card card-padded">
-            <h2 style={{ fontSize: '1.15rem', marginBottom: '6px' }}>Spaced Review Queue</h2>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '14px' }}>
-              {dueReviewItems.length > 0
-                ? `You have ${dueReviewItems.length} phrase${dueReviewItems.length === 1 ? '' : 's'} ready for active recall.`
-                : 'Complete a lesson to add phrases to your personalized spaced-repetition queue.'}
-            </p>
-            <Link to="/review" className="btn btn-secondary btn-sm">
-              <RefreshCw size={15} aria-hidden="true" />
-              <span>{dueReviewItems.length > 0 ? 'Start Review Session' : 'Open Review'}</span>
-            </Link>
+            <RimauMascot size="sm" priority />
           </div>
 
-          <div className="card card-padded">
-            <div
+          <Link
+            to={`/lesson/${activeCourse.id}/${nextLesson.id}`}
+            className="btn btn-primary btn-lg btn-block"
+            id="continue-learning-cta"
+          >
+            <Play size={18} aria-hidden="true" />
+            <span>
+              {nextLessonRecord
+                ? `Continue Lesson ${nextLesson.order}`
+                : `Start Lesson ${nextLesson.order}`}
+            </span>
+          </Link>
+        </section>
+      )}
+
+      {/* Single Slim Review Nudge (only shown when cards are due; no duplicated buttons) */}
+      {dueReviewItems.length > 0 && (
+        <Link to="/review" className="review-nudge" id="dashboard-review-nudge">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <RefreshCw size={16} aria-hidden="true" />
+            <span>
+              {dueReviewItems.length} phrase{dueReviewItems.length === 1 ? '' : 's'} ready for quick
+              review
+            </span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+      )}
+
+      {/* Visual Vertical Learning Path */}
+      {activeCourse.units.map((unit) => (
+        <section key={unit.id} className="unit-section" aria-label={unit.title}>
+          <div className="unit-banner">
+            <div>
+              <p className="unit-banner-kicker">
+                Unit {unit.order} · {unit.stage}
+              </p>
+              <h2 className="unit-banner-title">{unit.title}</h2>
+              <p className="unit-banner-sub">{unit.subtitle}</p>
+            </div>
+            <span
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '12px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                padding: '5px 10px',
+                borderRadius: 'var(--radius-pill)',
+                background: 'rgba(255, 255, 255, 0.16)',
+                whiteSpace: 'nowrap',
               }}
             >
-              <h2 style={{ fontSize: '1.15rem' }}>Achievements</h2>
-              <span className="badge badge-neutral">
-                {state.progress.achievements.length}/{ACHIEVEMENTS.length}
-              </span>
-            </div>
+              {courseMastery}% mastered
+            </span>
+          </div>
 
-            <div className="achievements-grid">
-              {ACHIEVEMENTS.map((ach) => {
-                const unlocked = state.progress.achievements.includes(ach.id);
-                return (
-                  <div
-                    key={ach.id}
-                    className={`achievement-item ${unlocked ? '' : 'locked'}`}
-                  >
-                    <span
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: unlocked ? 'var(--brand-gold-soft)' : 'var(--bg-subtle)',
-                        color: unlocked ? 'var(--brand-gold-ink)' : 'var(--text-muted)',
-                        flexShrink: 0,
-                      }}
-                      aria-hidden="true"
-                    >
-                      <Award size={18} />
-                    </span>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{ach.title}</div>
-                      <div style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
-                        {ach.description}
-                      </div>
+          <div className="path-track">
+            {unit.lessons.map((lesson) => {
+              const rec = state.progress.lessons[lesson.id];
+              const isPlayable = lesson.status === 'playable';
+              const isCurrent = nextLesson?.id === lesson.id;
+              const isMastered = rec?.status === 'mastered';
+              const isCompleted = rec?.status === 'completed';
+
+              const circleState = isMastered
+                ? 'mastered'
+                : isCurrent
+                  ? 'current'
+                  : isCompleted
+                    ? 'completed'
+                    : '';
+
+              const nodeContent = (
+                <>
+                  <span className={`path-node-circle ${circleState}`} aria-hidden="true">
+                    {isMastered ? (
+                      <Check size={20} strokeWidth={2.6} />
+                    ) : !isPlayable ? (
+                      <Lock size={17} />
+                    ) : isCurrent ? (
+                      <Play size={18} />
+                    ) : (
+                      lesson.order
+                    )}
+                  </span>
+
+                  <div className="path-node-body">
+                    <h3 className="path-node-title">{lesson.title}</h3>
+                    <div className="path-node-meta">
+                      <span>{lesson.subtitle}</span>
+                      <span>· ~{lesson.estimatedMinutes} min</span>
+                      {isMastered && <span className="badge badge-standard">Mastered</span>}
+                      {isCompleted && (
+                        <span className="badge badge-conversational">{rec.bestScore}%</span>
+                      )}
+                      {!isPlayable && <span className="badge badge-neutral">Coming soon</span>}
                     </div>
                   </div>
+
+                  {isPlayable && (
+                    <ChevronRight
+                      size={19}
+                      aria-hidden="true"
+                      style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                    />
+                  )}
+                </>
+              );
+
+              if (isPlayable) {
+                return (
+                  <Link
+                    key={lesson.id}
+                    to={`/lesson/${activeCourse.id}/${lesson.id}`}
+                    className={`path-node-card playable ${isCurrent ? 'current' : ''}`}
+                  >
+                    {nodeContent}
+                  </Link>
                 );
-              })}
-            </div>
+              }
+
+              return (
+                <div key={lesson.id} className="path-node-card planned" aria-disabled="true">
+                  {nodeContent}
+                </div>
+              );
+            })}
           </div>
-        </aside>
-      </div>
+        </section>
+      ))}
+
+      {/* Secondary Collapsible Achievements & Milestones (tucked cleanly below the path) */}
+      <details className="card achievements-drawer">
+        <summary className="achievements-summary">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <Award size={18} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)' }} />
+            <span>Achievements</span>
+            <span className="badge badge-neutral">
+              {state.progress.achievements.length}/{ACHIEVEMENTS.length}
+            </span>
+          </span>
+          <ChevronDown size={18} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+        </summary>
+
+        <div className="achievements-content">
+          {ACHIEVEMENTS.map((ach) => {
+            const unlocked = state.progress.achievements.includes(ach.id);
+            return (
+              <div key={ach.id} className={`achievement-item ${unlocked ? '' : 'locked'}`}>
+                <span
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '10px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: unlocked ? 'var(--brand-gold-soft)' : 'var(--bg-subtle)',
+                    color: unlocked ? 'var(--brand-gold-ink)' : 'var(--text-muted)',
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  <Award size={18} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{ach.title}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    {ach.description}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </details>
     </div>
   );
 }

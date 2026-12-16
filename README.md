@@ -4,7 +4,7 @@
 
 **LearnMalayLah** is a modern, playful, mobile-first Progressive Web App (PWA) for learning authentic **Malaysian Malay (*Bahasa Melayu*)** — built with **zero incremental budget (AED 0)**, local-first IndexedDB persistence, dual course directions (**English → Malay** and **Malay → English**), and clear **Standard ↔ Conversational** register guidance.
 
-Meet **Rimau**, our original Malayan tiger guide, helping expats, international students, travelers, foreign partners, and Malaysian learners navigate real-life conversations without textbook stiffness or Indonesian mix-ups.
+Meet **Rimau**, our original Malayan tiger guide, helping expats, international students, travelers, foreign partners, and Malaysian learners navigate real-life Malaysian conversations with warmth and clarity.
 
 ---
 
@@ -13,7 +13,7 @@ Meet **Rimau**, our original Malayan tiger guide, helping expats, international 
 - **Dual Course Directions**:
   - **English → Malaysian Malay** (*Minggu Pertama di Malaysia* — 2 playable introductory lessons + visible Unit 1 roadmap)
   - **Malaysian Malay → English** (*Asas Bahasa Inggeris Harian* — 2 playable introductory lessons guided in natural Malaysian Malay)
-- **Register Intelligence**: Every lesson teaches **Standard Malaysian Malay (DBP reference)** alongside **Natural Everyday Conversational Malay**, with cultural micro-notes, *"do not overgeneralize"* cautions, and Malaysian-vs-Indonesian contrast callouts.
+- **Register Intelligence**: Every lesson teaches **Standard Malaysian Malay (DBP reference)** alongside **Natural Everyday Conversational Malay**, with practical Malaysian cultural micro-notes and *"do not overgeneralize"* cautions.
 - **6 Interactive Exercise Types**: Multiple choice, word-bank sentence construction, typed translation (with accepted alternative & conversational variants), word matching, fill-in-the-blank, and listening comprehension (with text transcripts and provisional browser TTS preview).
 - **Supportive, Non-Punitive Gamification**: XP, optional daily streaks, daily learning goals (5/10/15 min), mastery percentage, and unlockable achievements — **no punitive hearts** that block learning.
 - **Spaced-Repetition Review & Register Reference**: SM-2-inspired review queue automatically populated from completed lessons, plus a searchable/filterable Phrasebook & Formal ↔ Conversational reference.

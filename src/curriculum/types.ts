@@ -22,9 +22,10 @@ export interface VocabularyEntry {
   register: RegisterType;
   exampleSentence: string;
   exampleTranslation: string;
+  audioId: string;
   audioText: string;
   audioLang: 'ms-MY' | 'en-US';
-  malayVsIndonesianNote?: string;
+  usageTip?: string;
   tags: string[];
   reviewStatus: ReviewStatus;
 }
@@ -37,7 +38,8 @@ interface ExerciseBase {
   standardAnswer: string;
   acceptedVariants: string[];
   explanation: string;
-  malayVsIndonesianNote?: string;
+  usageTip?: string;
+  audioId?: string;
   audioText?: string;
   audioLang?: 'ms-MY' | 'en-US';
   sourceNotes: string;

@@ -28,54 +28,76 @@ export function ReviewPage() {
 
   return (
     <div className="container-narrow animate-rise">
-      <div style={{ marginBottom: '22px' }}>
-        <h1 style={{ fontSize: '1.85rem', marginBottom: '6px' }}>Spaced-Repetition Review</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Active retrieval strengthens long-term memory. Rate how easily you recalled each phrase so
-          we schedule the next review automatically.
+      <div style={{ marginBottom: '16px' }}>
+        <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.8rem)', marginBottom: '4px' }}>Review</h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          Quick active recall to lock phrases into long-term memory.
         </p>
       </div>
 
       {!currentVocab ? (
-        <div className="card-elevated card-padded" style={{ textAlign: 'center', padding: '36px 24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '18px' }}>
-            <RimauMascot size="md" />
+        <div
+          className="card-elevated card-padded"
+          style={{ textAlign: 'center', padding: '28px 18px' }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+            <RimauMascot size="md" priority />
           </div>
           {totalEnrolled === 0 ? (
             <>
-              <h2 style={{ fontSize: '1.35rem', marginBottom: '8px' }}>
-                Your review deck is ready to grow
+              <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>
+                Your review deck is ready
               </h2>
-              <p style={{ color: 'var(--text-secondary)', maxWidth: '46ch', margin: '0 auto 20px' }}>
-                Complete any lesson in your active course to unlock its key phrases for spaced
-                repetition.
+              <p
+                style={{
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.92rem',
+                  maxWidth: '42ch',
+                  margin: '0 auto 18px',
+                }}
+              >
+                Finish any lesson to automatically add its key phrases here for spaced review.
               </p>
-              <Link to="/learn" className="btn btn-primary">
-                Go to Lessons
+              <Link to="/learn" className="btn btn-primary btn-lg">
+                Start a Lesson
               </Link>
             </>
           ) : (
             <>
               <span
                 className="badge badge-standard"
-                style={{ marginBottom: '12px', display: 'inline-flex' }}
+                style={{ marginBottom: '10px', display: 'inline-flex' }}
               >
                 <CheckCircle2 size={14} aria-hidden="true" />
                 All Caught Up
               </span>
-              <h2 style={{ fontSize: '1.35rem', marginBottom: '8px' }}>
-                Great work! No cards due right now.
+              <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>
+                No cards due right now
               </h2>
-              <p style={{ color: 'var(--text-secondary)', maxWidth: '46ch', margin: '0 auto 20px' }}>
-                You have {totalEnrolled} phrases scheduled in your active course deck. Come back
-                later or explore the Phrase Reference.
+              <p
+                style={{
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.92rem',
+                  maxWidth: '42ch',
+                  margin: '0 auto 18px',
+                }}
+              >
+                {totalEnrolled} phrases scheduled in your active deck. Continue your lessons or
+                browse the phrase reference anytime.
               </p>
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '10px',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                }}
+              >
                 <Link to="/learn" className="btn btn-primary">
                   Continue Learning
                 </Link>
                 <Link to="/reference" className="btn btn-secondary">
-                  Browse Reference
+                  Open Reference
                 </Link>
               </div>
             </>
@@ -88,76 +110,81 @@ export function ReviewPage() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: '10px',
-              marginBottom: '18px',
+              gap: '8px',
+              marginBottom: '14px',
               flexWrap: 'wrap',
             }}
           >
             <RegisterBadge register={currentVocab.register} />
             <span className="badge badge-neutral">
               <RefreshCw size={13} aria-hidden="true" />
-              {dueItems.length} due
+              {dueItems.length} left
             </span>
           </div>
 
-          <div style={{ textAlign: 'center', padding: '18px 8px 24px' }}>
-            <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
-              Recall the meaning and register:
+          <div style={{ textAlign: 'center', padding: '14px 4px 20px' }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
+              Recall the meaning and when to use it:
             </p>
-            <h2 style={{ fontSize: '2rem', marginBottom: '14px' }}>{currentVocab.lemma}</h2>
+            <h2 style={{ fontSize: 'clamp(1.6rem, 6vw, 2rem)', marginBottom: '14px' }}>
+              {currentVocab.lemma}
+            </h2>
             <AudioButton
+              audioId={currentVocab.audioId}
               text={currentVocab.audioText}
               lang={currentVocab.audioLang}
               showSlow
               compact
-              label="Preview Audio"
+              label="Listen"
             />
           </div>
 
           {!revealed ? (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '8px' }}>
-              <button
-                type="button"
-                id="reveal-review-btn"
-                className="btn btn-primary btn-lg"
-                onClick={() => setRevealed(true)}
-              >
-                <Eye size={18} aria-hidden="true" />
-                <span>Show Answer &amp; Register Notes</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              id="reveal-review-btn"
+              className="btn btn-primary btn-lg btn-block"
+              onClick={() => setRevealed(true)}
+            >
+              <Eye size={18} aria-hidden="true" />
+              <span>Show Answer</span>
+            </button>
           ) : (
             <div className="animate-rise">
               <div
                 style={{
-                  padding: '18px',
+                  padding: '15px',
                   borderRadius: 'var(--radius-md)',
                   background: 'var(--bg-subtle)',
-                  marginBottom: '20px',
+                  marginBottom: '18px',
                   display: 'grid',
-                  gap: '10px',
+                  gap: '8px',
                 }}
               >
                 <div>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                  <span
+                    style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}
+                  >
                     MEANING
                   </span>
-                  <p style={{ fontSize: '1.2rem', fontWeight: 700 }}>{currentVocab.meaning}</p>
+                  <p style={{ fontSize: '1.16rem', fontWeight: 700 }}>{currentVocab.meaning}</p>
                 </div>
-                <div style={{ display: 'grid', gap: '4px', fontSize: '0.9rem' }}>
+                <div style={{ display: 'grid', gap: '4px', fontSize: '0.88rem' }}>
                   <div>
-                    <strong>Standard:</strong> {currentVocab.standardForm}
+                    <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard:</strong>{' '}
+                    {currentVocab.standardForm}
                   </div>
                   <div>
-                    <strong>Conversational:</strong> {currentVocab.conversationalForms.join(' · ')}
+                    <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
+                    {currentVocab.conversationalForms.join(' · ')}
                   </div>
                   <div>
                     <strong>Example:</strong> {currentVocab.exampleSentence} —{' '}
                     <em>{currentVocab.exampleTranslation}</em>
                   </div>
-                  {currentVocab.malayVsIndonesianNote && (
-                    <div style={{ color: 'var(--accent-hibiscus-ink)', fontWeight: 500 }}>
-                      Malaysia vs Indonesia: {currentVocab.malayVsIndonesianNote}
+                  {currentVocab.usageTip && (
+                    <div style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      <strong>Tip:</strong> {currentVocab.usageTip}
                     </div>
                   )}
                 </div>
@@ -166,19 +193,19 @@ export function ReviewPage() {
               <p
                 style={{
                   textAlign: 'center',
-                  fontSize: '0.86rem',
+                  fontSize: '0.84rem',
                   color: 'var(--text-secondary)',
-                  marginBottom: '12px',
+                  marginBottom: '10px',
                 }}
               >
-                How well did you recall this?
+                How easy was it to recall?
               </p>
 
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                  gap: '10px',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: '8px',
                 }}
               >
                 <button

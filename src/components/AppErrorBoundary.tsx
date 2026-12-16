@@ -32,7 +32,7 @@ export class AppErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => window.location.assign('/')}
+              onClick={() => window.location.reload()}
             >
               Reload LearnMalayLah
             </button>

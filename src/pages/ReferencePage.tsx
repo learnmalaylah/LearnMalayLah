@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AudioButton } from '../components/AudioButton';
-import { ProvisionalBadge, RegisterBadge } from '../components/RegisterBadge';
+import { RegisterBadge } from '../components/RegisterBadge';
 import { useAppState } from '../context/AppStateContext';
 import { getAllVocabulary } from '../curriculum';
 import type { RegisterType } from '../curriculum/types';
@@ -35,20 +35,18 @@ export function ReferencePage() {
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '14px',
-          flexWrap: 'wrap',
-          marginBottom: '20px',
+          flexDirection: 'column',
+          gap: '12px',
+          marginBottom: '16px',
         }}
       >
         <div>
-          <h1 style={{ fontSize: '1.85rem', marginBottom: '6px' }}>
+          <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.85rem)', marginBottom: '4px' }}>
             Phrasebook &amp; Register Guide
           </h1>
-          <p style={{ color: 'var(--text-secondary)', maxWidth: '62ch' }}>
-            Compare <strong>Standard (DBP)</strong> and <strong>Everyday Conversational</strong>{' '}
-            forms side by side, with Malaysian cultural and Indonesian contrast notes.
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '60ch' }}>
+            Compare <strong>Standard (DBP)</strong> and <strong>Everyday</strong> Malaysian forms
+            side by side with practical usage tips.
           </p>
         </div>
 
@@ -74,18 +72,15 @@ export function ReferencePage() {
       <div
         className="card card-padded"
         style={{
-          marginBottom: '20px',
+          marginBottom: '16px',
           display: 'flex',
-          flexWrap: 'wrap',
+          flexDirection: 'column',
           gap: '12px',
-          alignItems: 'center',
-          justifyContent: 'space-between',
         }}
       >
         <div
           style={{
             position: 'relative',
-            flex: '1 1 260px',
             display: 'flex',
             alignItems: 'center',
           }}
@@ -103,7 +98,7 @@ export function ReferencePage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search phrase, meaning, or everyday form..."
+            placeholder="Search phrase or meaning..."
             style={{
               width: '100%',
               minHeight: '44px',
@@ -129,7 +124,7 @@ export function ReferencePage() {
                   ? 'Formal & Everyday'
                   : reg === 'standard'
                     ? 'Standard'
-                    : 'Conversational'}
+                    : 'Everyday'}
             </button>
           ))}
         </div>
@@ -139,42 +134,35 @@ export function ReferencePage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-          gap: '16px',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '14px',
         }}
       >
         {filtered.map((item) => (
           <article
             key={item.id}
             className="card card-padded"
-            style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                gap: '8px',
-                flexWrap: 'wrap',
-              }}
-            >
+            <div>
               <RegisterBadge register={item.register} />
-              <ProvisionalBadge status={item.reviewStatus} />
             </div>
 
             <div>
-              <h2 style={{ fontSize: '1.28rem', marginBottom: '4px' }}>{item.lemma}</h2>
-              <p style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{item.meaning}</p>
+              <h2 style={{ fontSize: '1.22rem', marginBottom: '2px' }}>{item.lemma}</h2>
+              <p style={{ color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.94rem' }}>
+                {item.meaning}
+              </p>
             </div>
 
             <div
               style={{
-                padding: '12px',
+                padding: '11px 12px',
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--bg-subtle)',
-                fontSize: '0.88rem',
+                fontSize: '0.86rem',
                 display: 'grid',
-                gap: '6px',
+                gap: '5px',
               }}
             >
               <div>
@@ -182,7 +170,7 @@ export function ReferencePage() {
                 {item.standardForm}
               </div>
               <div>
-                <strong style={{ color: 'var(--reg-conv-ink)' }}>Conversational:</strong>{' '}
+                <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
                 {item.conversationalForms.join(' · ')}
               </div>
               <div>
@@ -191,26 +179,29 @@ export function ReferencePage() {
               </div>
             </div>
 
-            {item.malayVsIndonesianNote && (
+            {item.usageTip && (
               <p
                 style={{
-                  fontSize: '0.84rem',
-                  color: 'var(--accent-hibiscus-ink)',
-                  background: 'var(--accent-hibiscus-soft)',
-                  padding: '9px 12px',
+                  fontSize: '0.83rem',
+                  color: 'var(--text-secondary)',
+                  padding: '8px 10px',
                   borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
                 }}
               >
-                <strong>Malaysia vs Indonesia:</strong> {item.malayVsIndonesianNote}
+                <strong>Usage tip:</strong> {item.usageTip}
               </p>
             )}
 
             <div style={{ marginTop: 'auto', paddingTop: '4px' }}>
               <AudioButton
+                audioId={item.audioId}
                 text={item.audioText}
                 lang={item.audioLang}
+                showSlow
                 compact
-                label="Preview Audio"
+                label="Listen"
               />
             </div>
           </article>

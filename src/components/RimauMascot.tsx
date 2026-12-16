@@ -1,48 +1,73 @@
-import rimauMascotImg from '../assets/rimau-mascot.jpg';
+import rimauMascotJpg from '../assets/rimau-mascot.jpg';
+import rimauMascotLgWebp from '../assets/rimau-mascot-lg.webp';
+import rimauMascotSmWebp from '../assets/rimau-mascot-sm.webp';
 
 interface RimauMascotProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   speech?: string;
   caption?: string;
   className?: string;
+  priority?: boolean;
 }
 
 const SIZE_MAP = {
-  sm: 72,
-  md: 128,
-  lg: 220,
+  xs: 56,
+  sm: 68,
+  md: 104,
+  lg: 200,
 } as const;
 
-export function RimauMascot({ size = 'md', speech, caption, className = '' }: RimauMascotProps) {
+export function RimauMascot({
+  size = 'md',
+  speech,
+  caption,
+  className = '',
+  priority = true,
+}: RimauMascotProps) {
   const px = SIZE_MAP[size];
+  const webpSrc = size === 'lg' ? rimauMascotLgWebp : rimauMascotSmWebp;
+  const isInlineRow = size === 'xs' || size === 'sm';
 
   return (
     <div
       className={className}
       style={{
         display: 'flex',
-        flexDirection: size === 'sm' ? 'row' : 'column',
+        flexDirection: isInlineRow ? 'row' : 'column',
         alignItems: 'center',
-        gap: size === 'sm' ? '14px' : '12px',
+        gap: isInlineRow ? '12px' : '12px',
       }}
     >
-      <img
-        src={rimauMascotImg}
-        alt="Rimau, LearnMalayLah's friendly Malayan tiger guide wearing a jungle green batik neckerchief"
-        width={px}
-        height={px}
-        loading={size === 'lg' ? 'eager' : 'lazy'}
+      <picture
         style={{
+          display: 'inline-flex',
+          flexShrink: 0,
           width: `${px}px`,
           height: `${px}px`,
-          borderRadius: size === 'sm' ? '18px' : '28px',
-          objectFit: 'cover',
-          border: '2px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-md)',
-          backgroundColor: '#fff9ec',
-          flexShrink: 0,
         }}
-      />
+      >
+        <source srcSet={webpSrc} type="image/webp" />
+        <img
+          src={rimauMascotJpg}
+          alt="Rimau, LearnMalayLah's friendly Malayan tiger guide wearing a jungle green batik neckerchief"
+          width={px}
+          height={px}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding={priority ? 'sync' : 'async'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          style={{
+            width: `${px}px`,
+            height: `${px}px`,
+            aspectRatio: '1 / 1',
+            borderRadius: isInlineRow ? '16px' : '24px',
+            objectFit: 'cover',
+            border: '2px solid var(--border-subtle)',
+            boxShadow: 'var(--shadow-sm)',
+            backgroundColor: '#fff9ec',
+            flexShrink: 0,
+          }}
+        />
+      </picture>
 
       {speech && (
         <div
@@ -50,18 +75,18 @@ export function RimauMascot({ size = 'md', speech, caption, className = '' }: Ri
             background: 'var(--bg-surface)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-md)',
-            padding: '12px 16px',
+            padding: '11px 14px',
             boxShadow: 'var(--shadow-sm)',
-            maxWidth: size === 'sm' ? '480px' : '340px',
+            maxWidth: isInlineRow ? '480px' : '340px',
           }}
         >
-          <p style={{ fontSize: '0.93rem', color: 'var(--text-primary)', fontWeight: 500 }}>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 500 }}>
             {speech}
           </p>
           {caption && (
             <p
               style={{
-                fontSize: '0.78rem',
+                fontSize: '0.76rem',
                 color: 'var(--text-muted)',
                 marginTop: '4px',
               }}

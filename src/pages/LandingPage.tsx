@@ -1,8 +1,8 @@
 import { ArrowRight, CheckCircle2, Globe2, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import rimauMascotImg from '../assets/rimau-mascot.jpg';
 import { AudioButton } from '../components/AudioButton';
+import { BrandLogo } from '../components/BrandLogo';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import './LandingPage.css';
@@ -11,7 +11,9 @@ interface DemoExample {
   id: string;
   english: string;
   standard: string;
+  standardAudioId: string;
   conversational: string;
+  conversationalAudioId: string;
   note: string;
 }
 
@@ -20,22 +22,28 @@ const REGISTER_EXAMPLES: DemoExample[] = [
     id: 'eat',
     english: 'I want to eat.',
     standard: 'Saya mahu makan.',
+    standardAudioId: 'ms-my-saya-mahu-makan',
     conversational: 'Saya nak makan.',
+    conversationalAudioId: 'ms-my-saya-nak-makan',
     note: 'Both are authentic Malaysian Malay. Use "mahu" in formal writing/meetings and "nak" naturally at cafés, mamak stalls, and with friends.',
   },
   {
     id: 'afternoon',
     english: 'Good afternoon, how are you?',
     standard: 'Selamat petang, apa khabar?',
+    standardAudioId: 'ms-my-selamat-petang',
     conversational: 'Selamat petang, sihat?',
-    note: 'Malaysians say "Selamat petang" and spell it "khabar" (DBP) — never Indonesian "Selamat sore" or "kabar".',
+    conversationalAudioId: 'ms-my-selamat-petang',
+    note: 'Use "Selamat petang" from around 2 PM through early evening, and reply to "Apa khabar?" with "Khabar baik" or a friendly "Sihat!".',
   },
   {
     id: 'invite',
     english: "Let's go grab lunch!",
     standard: 'Mari kita makan tengah hari.',
+    standardAudioId: 'ms-my-mari-kita-makan',
     conversational: 'Jom makan tengah hari!',
-    note: '"Jom!" is warmly Malaysian for friends and colleagues. Switch to "Mari kita..." in formal speeches.',
+    conversationalAudioId: 'ms-my-jom-makan-tengah-hari',
+    note: '"Jom!" is warmly Malaysian for friends and colleagues. Switch to "Mari kita..." in formal settings.',
   },
 ];
 
@@ -67,13 +75,7 @@ export function LandingPage() {
       <header className="landing-nav">
         <div className="container landing-nav-inner">
           <Link to="/" className="brand-lockup">
-            <img
-              src={rimauMascotImg}
-              alt=""
-              className="brand-avatar"
-              width={38}
-              height={38}
-            />
+            <BrandLogo size={34} />
             <span>LearnMalayLah</span>
           </Link>
 
@@ -83,13 +85,18 @@ export function LandingPage() {
                 to="/learn"
                 className="btn btn-primary btn-sm"
                 id="nav-continue-btn"
-                style={{ whiteSpace: 'nowrap' }}
+                style={{ whiteSpace: 'nowrap', padding: '6px 12px' }}
               >
                 Continue
               </Link>
             ) : (
-              <Link to="/learn" className="btn btn-ghost btn-sm" id="nav-dashboard-link">
-                Dashboard
+              <Link
+                to="/learn"
+                className="btn btn-ghost btn-sm"
+                id="nav-dashboard-link"
+                style={{ padding: '6px 10px' }}
+              >
+                Learn
               </Link>
             )}
             <button
@@ -113,13 +120,13 @@ export function LandingPage() {
         <section className="hero-section">
           <div className="container hero-grid">
             <div className="animate-rise">
-              <p className="hero-kicker">Malaysian Bahasa Melayu · Not Indonesian</p>
+              <p className="hero-kicker">Authentic Malaysian Bahasa Melayu</p>
               <h1 className="hero-title">
                 Formal Malay when you need it. Natural Malaysian Malay when you live it.
               </h1>
               <p className="hero-subtitle">
                 Learn what Malaysian textbooks teach, what locals actually say at mamak stalls and
-                offices, and exactly when to switch registers — with Rimau as your pocket guide.
+                offices, and when to switch registers — with Rimau as your guide.
               </p>
 
               <div className="hero-cta-row">
@@ -163,7 +170,7 @@ export function LandingPage() {
                     aria-hidden="true"
                     style={{ verticalAlign: '-2px', marginRight: '5px', color: 'var(--brand-primary)' }}
                   />
-                  No punitive hearts
+                  No hearts or lockouts
                 </span>
               </div>
             </div>
@@ -171,15 +178,16 @@ export function LandingPage() {
             <div className="hero-visual-panel animate-rise">
               <div style={{ display: 'flex', justifyContent: 'center' }}>
                 <RimauMascot
-                  size="lg"
+                  size="md"
+                  priority
                   speech="Selamat datang! I'm Rimau — I'll show you textbook Malay alongside what Malaysians actually say."
                 />
               </div>
 
               <div className="card-elevated register-demo-card" aria-label="Interactive register preview">
                 <div className="register-demo-header">
-                  <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    Register Switcher Preview
+                  <span style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                    Try Register Switching
                   </span>
                   <div className="register-demo-tabs" role="tablist" aria-label="Speech register">
                     <button
@@ -198,7 +206,7 @@ export function LandingPage() {
                       className={`register-tab-btn ${mode === 'conversational' ? 'active' : ''}`}
                       onClick={() => setMode('conversational')}
                     >
-                      Everyday Malaysian
+                      Everyday Malay
                     </button>
                   </div>
                 </div>
@@ -214,23 +222,28 @@ export function LandingPage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '10px',
-                    marginTop: '14px',
+                    gap: '8px',
+                    marginTop: '12px',
                     flexWrap: 'wrap',
                   }}
                 >
                   <AudioButton
+                    audioId={
+                      mode === 'standard'
+                        ? activeExample.standardAudioId
+                        : activeExample.conversationalAudioId
+                    }
                     text={mode === 'standard' ? activeExample.standard : activeExample.conversational}
                     lang="ms-MY"
                     compact
-                    label="Preview Audio"
+                    label="Listen"
                   />
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => setExampleIdx((i) => (i + 1) % REGISTER_EXAMPLES.length)}
                   >
-                    Next example ({exampleIdx + 1}/{REGISTER_EXAMPLES.length}) →
+                    Next ({exampleIdx + 1}/{REGISTER_EXAMPLES.length}) →
                   </button>
                 </div>
               </div>
@@ -240,36 +253,35 @@ export function LandingPage() {
 
         <section className="section-block">
           <div className="container">
-            <h2 className="section-heading">Choose your course direction</h2>
+            <h2 className="section-heading">Choose your course</h2>
             <p className="section-lead">
-              Start immediately in either direction — switch anytime without losing your progress.
+              Switch between English → Malay and Malay → English anytime without losing progress.
             </p>
 
             <div className="direction-grid">
               <article className="card direction-card">
                 <div>
-                  <span className="badge badge-standard" style={{ marginBottom: '12px' }}>
+                  <span className="badge badge-standard" style={{ marginBottom: '10px' }}>
                     English → Malaysian Malay
                   </span>
-                  <h3 style={{ fontSize: '1.35rem', marginBottom: '8px' }}>
+                  <h3 style={{ fontSize: '1.25rem', marginBottom: '6px' }}>
                     First Week in Malaysia
                   </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                    Built for expats, international students, foreign partners, and travelers.
-                    Master greetings, introductions, formal <em>mahu</em> vs natural <em>nak</em>,
-                    and real Malaysian etiquette.
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                    Master warm greetings, introductions, formal <em>mahu</em> vs everyday{' '}
+                    <em>nak</em>, and natural Malaysian etiquette.
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     id="start-en-ms-btn"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-sm"
                     onClick={() => startDirection('en-to-ms')}
                   >
                     Start English → Malay
                   </button>
-                  <Link to="/lesson/en-to-ms/en-ms-u1-l1" className="btn btn-secondary">
+                  <Link to="/lesson/en-to-ms/en-ms-u1-l1" className="btn btn-secondary btn-sm">
                     Play Lesson 1
                   </Link>
                 </div>
@@ -277,28 +289,27 @@ export function LandingPage() {
 
               <article className="card direction-card">
                 <div>
-                  <span className="badge badge-conversational" style={{ marginBottom: '12px' }}>
+                  <span className="badge badge-conversational" style={{ marginBottom: '10px' }}>
                     Bahasa Melayu → Bahasa Inggeris
                   </span>
-                  <h3 style={{ fontSize: '1.35rem', marginBottom: '8px' }}>
+                  <h3 style={{ fontSize: '1.25rem', marginBottom: '6px' }}>
                     Asas Bahasa Inggeris Harian
                   </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                    Direka khas untuk penutur Bahasa Melayu Malaysia membina keyakinan bertutur
-                    Bahasa Inggeris harian &amp; profesional — lengkap dengan panduan sopan vs
-                    santai.
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                    Bina keyakinan bertutur Bahasa Inggeris harian &amp; sopan dengan penerangan
+                    jelas dalam Bahasa Melayu.
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     id="start-ms-en-btn"
-                    className="btn btn-gold"
+                    className="btn btn-gold btn-sm"
                     onClick={() => startDirection('ms-to-en')}
                   >
                     Mula BM → English
                   </button>
-                  <Link to="/lesson/ms-to-en/ms-en-u1-l1" className="btn btn-secondary">
+                  <Link to="/lesson/ms-to-en/ms-en-u1-l1" className="btn btn-secondary btn-sm">
                     Cuba Pelajaran 1
                   </Link>
                 </div>
@@ -309,21 +320,17 @@ export function LandingPage() {
 
         <section className="section-block">
           <div className="container">
-            <h2 className="section-heading">Why learners choose LearnMalayLah</h2>
-            <p className="section-lead">
-              Designed around real retrieval science and honest Malaysian language nuance — never
-              punishing experimentation.
-            </p>
+            <h2 className="section-heading">Why LearnMalayLah</h2>
 
             <div className="pillars-grid">
               <article className="card pillar-card">
                 <span className="pillar-icon" aria-hidden="true">
                   <Globe2 size={20} />
                 </span>
-                <h3 style={{ fontSize: '1.12rem' }}>Explicitly Malaysian, Never Indonesian</h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem' }}>
-                  Anchored to Dewan Bahasa dan Pustaka (DBP) standards alongside everyday Malaysian
-                  speech — with clear notes where Indonesian differs.
+                <h3 style={{ fontSize: '1.08rem' }}>Authentic Malaysian Malay</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                  Grounded in Dewan Bahasa dan Pustaka (DBP) standards alongside everyday speech
+                  heard at mamak stalls, offices, and neighbourhoods.
                 </p>
               </article>
 
@@ -331,10 +338,10 @@ export function LandingPage() {
                 <span className="pillar-icon" aria-hidden="true">
                   <Sparkles size={20} />
                 </span>
-                <h3 style={{ fontSize: '1.12rem' }}>Mastery Over Anxiety</h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem' }}>
+                <h3 style={{ fontSize: '1.08rem' }}>Mastery Without Pressure</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                   No hearts locking you out for mistakes. Practice freely with accepted natural
-                  answer variants, clear explanations, and spaced-repetition review.
+                  variants, clear tips, and spaced review.
                 </p>
               </article>
 
@@ -342,10 +349,10 @@ export function LandingPage() {
                 <span className="pillar-icon" aria-hidden="true">
                   <ShieldCheck size={20} />
                 </span>
-                <h3 style={{ fontSize: '1.12rem' }}>Private Local-First Guest Mode</h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem' }}>
-                  Your progress saves automatically in your browser (IndexedDB) with zero account
-                  required and one-click JSON backup export.
+                <h3 style={{ fontSize: '1.08rem' }}>Private Local-First Guest Mode</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                  Progress saves automatically on your device with zero sign-up required and
+                  one-tap JSON backup export.
                 </p>
               </article>
             </div>
@@ -354,12 +361,10 @@ export function LandingPage() {
 
         <footer className="container landing-footer">
           <p>
-            <strong>LearnMalayLah</strong> · Free local-first PWA prototype.
+            <strong>LearnMalayLah</strong> · Free local-first Malaysian language learning PWA.
           </p>
           <p>
-            Transparency note: Draft Malaysian Malay curriculum items are marked provisional pending
-            native Malaysian educator review. Audio previews currently use your browser&apos;s
-            built-in speech engine until native Malaysian recordings are added.
+            Early preview build — view curriculum review and audio status anytime in Settings.
           </p>
         </footer>
       </main>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppLayout } from './components/AppLayout';
 import { AppStateProvider } from './context/AppStateContext';
@@ -22,7 +22,7 @@ export function AppRoutes() {
         <Route path="/reference" element={<ReferencePage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<LandingPage />} />
     </Routes>
   );
 }
@@ -31,9 +31,9 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <AppStateProvider>
-        <BrowserRouter>
+        <HashRouter>
           <AppRoutes />
-        </BrowserRouter>
+        </HashRouter>
       </AppStateProvider>
     </AppErrorBoundary>
   );

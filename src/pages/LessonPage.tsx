@@ -13,7 +13,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
-import { ProvisionalBadge, RegisterBadge } from '../components/RegisterBadge';
+import { RegisterBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import { getLessonById, getPlayableLessons } from '../curriculum';
@@ -248,12 +248,12 @@ function LessonSession({
     return (
       <div className="container-narrow" style={{ paddingTop: '48px' }}>
         <div className="card card-padded" style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: '1.5rem', marginBottom: '10px' }}>Lesson not available yet</h1>
+          <h1 style={{ fontSize: '1.45rem', marginBottom: '10px' }}>Lesson coming soon</h1>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
-            This lesson is part of our upcoming curriculum roadmap or the URL is invalid.
+            This lesson is scheduled next on your learning path.
           </p>
           <Link to="/learn" className="btn btn-primary">
-            Back to Learning Path
+            Back to Learn
           </Link>
         </div>
       </div>
@@ -276,7 +276,7 @@ function LessonSession({
           <Link
             to="/learn"
             className="icon-btn"
-            aria-label="Exit lesson and return to dashboard"
+            aria-label="Exit lesson and return to Learn"
             title="Exit lesson"
           >
             <X size={19} aria-hidden="true" />
@@ -288,7 +288,7 @@ function LessonSession({
 
           <span
             style={{
-              fontSize: '0.84rem',
+              fontSize: '0.82rem',
               fontWeight: 700,
               color: 'var(--text-secondary)',
               whiteSpace: 'nowrap',
@@ -297,8 +297,8 @@ function LessonSession({
             {phase === 'playing'
               ? `${currentIdx + 1}/${queue.length}`
               : phase === 'summary'
-                ? 'Summary'
-                : 'Overview'}
+                ? 'Done'
+                : `~${lesson.estimatedMinutes}m`}
           </span>
         </div>
       </header>
@@ -313,96 +313,80 @@ function LessonSession({
               <span className="badge badge-neutral">
                 {lesson.exercises.length} exercises · ~{lesson.estimatedMinutes} min
               </span>
-              <ProvisionalBadge status={lesson.reviewStatus} />
             </div>
 
             <div>
-              <h1 style={{ fontSize: '1.85rem', marginBottom: '6px' }}>{lesson.title}</h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '1rem' }}>{lesson.objective}</p>
+              <h1 style={{ fontSize: 'clamp(1.45rem, 5vw, 1.85rem)', marginBottom: '6px' }}>
+                {lesson.title}
+              </h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem' }}>
+                {lesson.objective}
+              </p>
             </div>
 
             <div
               style={{
-                padding: '16px',
+                padding: '14px',
                 borderRadius: 'var(--radius-md)',
                 background: 'var(--bg-subtle)',
                 display: 'grid',
-                gap: '10px',
+                gap: '8px',
               }}
             >
-              <h2 style={{ fontSize: '1rem' }}>Register Focus (Standard ↔ Everyday)</h2>
-              <div style={{ fontSize: '0.92rem' }}>
-                <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard / Formal:</strong>{' '}
+              <h2 style={{ fontSize: '0.96rem' }}>Formal &amp; Everyday Guide</h2>
+              <div style={{ fontSize: '0.9rem' }}>
+                <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard:</strong>{' '}
                 {lesson.registerFocus.standardForm}
               </div>
-              <div style={{ fontSize: '0.92rem' }}>
-                <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday Conversational:</strong>{' '}
+              <div style={{ fontSize: '0.9rem' }}>
+                <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
                 {lesson.registerFocus.conversationalForm}
               </div>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
                 {lesson.registerFocus.contextNote}
               </p>
               <p
                 style={{
-                  fontSize: '0.84rem',
+                  fontSize: '0.83rem',
                   color: 'var(--accent-hibiscus-ink)',
                   background: 'var(--accent-hibiscus-soft)',
-                  padding: '8px 11px',
+                  padding: '8px 10px',
                   borderRadius: 'var(--radius-sm)',
                 }}
               >
-                <strong>Watch out:</strong> {lesson.registerFocus.doNotOvergeneralize}
+                <strong>Tip:</strong> {lesson.registerFocus.doNotOvergeneralize}
               </p>
             </div>
 
             <RimauMascot
-              size="sm"
+              size="xs"
+              priority
               speech={lesson.culturalMicroNote}
-              caption="Rimau's Culture Note · No hearts lost for mistakes — experiment freely!"
+              caption="Rimau's Note · No hearts lost for mistakes — practice freely!"
             />
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                id="begin-exercises-btn"
-                className="btn btn-primary btn-lg"
-                onClick={startLesson}
-              >
-                <span>Begin Exercises</span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            </div>
           </div>
         )}
 
         {phase === 'playing' && currentExercise && (
           <form
+            id="lesson-exercise-form"
             className="card-elevated exercise-card animate-rise"
             onSubmit={handleCheck}
             key={`${currentExercise.id}-${currentIdx}`}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '8px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <RegisterBadge register={currentExercise.register} />
-                {currentIdx >= lesson.exercises.length && (
-                  <span className="badge badge-culture">Quick Retry</span>
-                )}
-              </div>
-              <ProvisionalBadge status={currentExercise.reviewStatus} />
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <RegisterBadge register={currentExercise.register} />
+              {currentIdx >= lesson.exercises.length && (
+                <span className="badge badge-culture">Quick Retry</span>
+              )}
             </div>
 
             <div>
-              <h1 style={{ fontSize: '1.42rem', marginBottom: '6px' }}>{currentExercise.prompt}</h1>
+              <h1 style={{ fontSize: 'clamp(1.2rem, 4.4vw, 1.42rem)', marginBottom: '4px' }}>
+                {currentExercise.prompt}
+              </h1>
               {currentExercise.subprompt && (
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem' }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                   {currentExercise.subprompt}
                 </p>
               )}
@@ -433,14 +417,14 @@ function LessonSession({
                       className={`option-btn ${stateClass}`}
                       onClick={() => setSelectedOption(opt.id)}
                     >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span className="option-key" aria-hidden="true">
                           {idx + 1}
                         </span>
                         <span>{opt.label}</span>
                       </span>
                       {opt.hint && (
-                        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                           {opt.hint}
                         </span>
                       )}
@@ -452,23 +436,32 @@ function LessonSession({
 
             {/* Listening */}
             {currentExercise.type === 'listening' && (
-              <div style={{ display: 'grid', gap: '16px' }}>
+              <div style={{ display: 'grid', gap: '14px' }}>
                 <div
                   style={{
-                    padding: '16px',
+                    padding: '14px',
                     borderRadius: 'var(--radius-md)',
                     background: 'var(--bg-subtle)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '10px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
                     <AudioButton
+                      audioId={currentExercise.audioId}
                       text={currentExercise.audioText ?? currentExercise.transcript}
                       lang={currentExercise.audioLang ?? 'ms-MY'}
                       showSlow
-                      label="Play Audio Preview"
+                      label="Play"
                     />
                     <button
                       type="button"
@@ -476,18 +469,15 @@ function LessonSession({
                       onClick={() => setShowTranscript((v) => !v)}
                     >
                       <Eye size={15} aria-hidden="true" />
-                      <span>{showTranscript ? 'Hide Transcript' : 'Show Transcript'}</span>
+                      <span>{showTranscript ? 'Hide Text' : 'Transcript'}</span>
                     </button>
                   </div>
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    Device TTS preview (provisional — native Malaysian studio audio planned).
-                  </p>
                   {showTranscript && (
                     <p
                       style={{
                         fontFamily: 'var(--font-display)',
                         fontWeight: 700,
-                        fontSize: '1.12rem',
+                        fontSize: '1.08rem',
                         color: 'var(--text-primary)',
                       }}
                     >
@@ -518,7 +508,7 @@ function LessonSession({
                         className={`option-btn ${stateClass}`}
                         onClick={() => setSelectedOption(opt.id)}
                       >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <span className="option-key" aria-hidden="true">
                             {idx + 1}
                           </span>
@@ -534,8 +524,8 @@ function LessonSession({
             {/* Word Match */}
             {currentExercise.type === 'word-match' && (
               <div style={{ display: 'grid', gap: '10px' }}>
-                <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                  Select a phrase on the left, then tap its matching meaning on the right.
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  Tap a phrase on the left, then tap its matching meaning on the right.
                 </p>
                 <div className="match-grid">
                   <div className="match-column">
@@ -550,7 +540,7 @@ function LessonSession({
                           className={`match-item ${isMatched ? 'matched' : isSelected ? 'selected' : ''}`}
                           onClick={() => setMatchSelectedLeft(pair.id)}
                         >
-                          {isMatched && <Check size={16} aria-hidden="true" />}
+                          {isMatched && <Check size={15} aria-hidden="true" />}
                           <span>{pair.left}</span>
                         </button>
                       );
@@ -568,7 +558,7 @@ function LessonSession({
                           className={`match-item ${isMatched ? 'matched' : isMismatch ? 'mismatch' : ''}`}
                           onClick={() => handleMatchRightPick(currentExercise, pair.right)}
                         >
-                          {isMatched && <Check size={16} aria-hidden="true" />}
+                          {isMatched && <Check size={15} aria-hidden="true" />}
                           <span>{pair.right}</span>
                         </button>
                       );
@@ -580,11 +570,11 @@ function LessonSession({
 
             {/* Sentence Builder */}
             {currentExercise.type === 'sentence-builder' && (
-              <div style={{ display: 'grid', gap: '14px' }}>
+              <div style={{ display: 'grid', gap: '12px' }}>
                 <div className="builder-tray" aria-label="Assembled sentence">
                   {placedTokens.length === 0 ? (
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.92rem' }}>
-                      Tap word tiles below to assemble your sentence...
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                      Tap tiles below to build your sentence...
                     </span>
                   ) : (
                     placedTokens.map((tok) => (
@@ -629,7 +619,7 @@ function LessonSession({
                       onClick={() => setPlacedTokens([])}
                     >
                       <RotateCcw size={14} aria-hidden="true" />
-                      <span>Clear tiles</span>
+                      <span>Clear</span>
                     </button>
                   </div>
                 )}
@@ -638,7 +628,7 @@ function LessonSession({
 
             {/* Fill-in-the-blank */}
             {currentExercise.type === 'fill-blank' && (
-              <div style={{ display: 'grid', gap: '16px' }}>
+              <div style={{ display: 'grid', gap: '14px' }}>
                 <div className="blank-sentence">
                   {currentExercise.sentenceBefore}
                   <span className="blank-slot">{selectedOption || '_____'}</span>
@@ -680,7 +670,11 @@ function LessonSession({
                   disabled={Boolean(evaluation)}
                   placeholder={currentExercise.placeholder}
                   onChange={(e) => setTypedAnswer(e.target.value)}
+                  onFocus={(e) =>
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  }
                   autoComplete="off"
+                  autoCapitalize="sentences"
                 />
                 {currentExercise.hintText && !evaluation && (
                   <div>
@@ -690,7 +684,7 @@ function LessonSession({
                       onClick={() => setShowHint((v) => !v)}
                     >
                       <HelpCircle size={15} aria-hidden="true" />
-                      <span>{showHint ? currentExercise.hintText : 'Need a hint?'}</span>
+                      <span>{showHint ? currentExercise.hintText : 'Hint'}</span>
                     </button>
                   </div>
                 )}
@@ -714,26 +708,28 @@ function LessonSession({
                 </div>
 
                 {!evaluation.isCorrect && (
-                  <p style={{ fontSize: '0.92rem' }}>
+                  <p style={{ fontSize: '0.9rem' }}>
                     <strong>Standard answer:</strong> {currentExercise.standardAnswer}
                   </p>
                 )}
 
-                <p style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>
                   {currentExercise.explanation}
                 </p>
 
-                {currentExercise.malayVsIndonesianNote && (
-                  <p style={{ fontSize: '0.86rem', color: 'var(--accent-hibiscus-ink)', fontWeight: 600 }}>
-                    Malaysia vs Indonesia: {currentExercise.malayVsIndonesianNote}
+                {currentExercise.usageTip && (
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    Tip: {currentExercise.usageTip}
                   </p>
                 )}
 
                 {currentExercise.audioText && currentExercise.audioLang && (
                   <div style={{ marginTop: '4px' }}>
                     <AudioButton
+                      audioId={currentExercise.audioId}
                       text={currentExercise.audioText}
                       lang={currentExercise.audioLang}
+                      showSlow
                       compact
                       label="Hear Phrase"
                     />
@@ -741,33 +737,6 @@ function LessonSession({
                 )}
               </div>
             )}
-
-            <div className="lesson-footer-actions">
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Source: {currentExercise.sourceNotes}
-              </span>
-
-              {!evaluation ? (
-                <button
-                  type="submit"
-                  id="check-answer-btn"
-                  className="btn btn-primary btn-lg"
-                  disabled={!canCheck}
-                >
-                  Check Answer
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  id="next-exercise-btn"
-                  className="btn btn-primary btn-lg"
-                  onClick={handleNext}
-                >
-                  <span>{currentIdx + 1 < queue.length ? 'Next Exercise' : 'Finish Lesson'}</span>
-                  <ArrowRight size={18} aria-hidden="true" />
-                </button>
-              )}
-            </div>
           </form>
         )}
 
@@ -776,45 +745,44 @@ function LessonSession({
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <RimauMascot
                 size="md"
+                priority
                 speech={
                   summaryData.scorePercent >= 80
-                    ? 'Tahniah! Brilliant mastery — your new phrases are saved to your Review Queue.'
-                    : 'Bagus! You finished every exercise. A quick retry will lock in 80%+ mastery.'
+                    ? 'Tahniah! Great mastery — your new phrases are ready in Review.'
+                    : 'Bagus! You completed every exercise. One more quick round locks in mastery.'
                 }
               />
             </div>
 
             <div>
-              <span className="badge badge-standard" style={{ marginBottom: '10px' }}>
+              <span className="badge badge-standard" style={{ marginBottom: '8px' }}>
                 {summaryData.scorePercent >= 80 ? 'Lesson Mastered' : 'Lesson Completed'}
               </span>
-              <h1 style={{ fontSize: '1.9rem', marginBottom: '6px' }}>{lesson.title}</h1>
-              <p style={{ color: 'var(--text-secondary)' }}>
-                Progress saved locally in Guest Mode (IndexedDB).
+              <h1 style={{ fontSize: '1.65rem', marginBottom: '4px' }}>{lesson.title}</h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Progress saved on this device.
               </p>
             </div>
 
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-                gap: '12px',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                gap: '8px',
               }}
             >
-              <div className="card card-padded">
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  First-Pass Accuracy
-                </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800 }}>
+              <div className="card" style={{ padding: '12px 8px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Accuracy</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800 }}>
                   {summaryData.scorePercent}%
                 </div>
               </div>
-              <div className="card card-padded">
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>XP Earned</div>
+              <div className="card" style={{ padding: '12px 8px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Earned</div>
                 <div
                   style={{
                     fontFamily: 'var(--font-display)',
-                    fontSize: '1.75rem',
+                    fontSize: '1.4rem',
                     fontWeight: 800,
                     color: 'var(--brand-primary-ink)',
                   }}
@@ -822,11 +790,9 @@ function LessonSession({
                   +{summaryData.xpEarned} XP
                 </div>
               </div>
-              <div className="card card-padded">
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  Phrases Added to Review
-                </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800 }}>
+              <div className="card" style={{ padding: '12px 8px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>New Cards</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800 }}>
                   {lesson.vocabulary.length}
                 </div>
               </div>
@@ -835,7 +801,7 @@ function LessonSession({
             {summaryData.newlyUnlocked.length > 0 && (
               <div
                 style={{
-                  padding: '14px 16px',
+                  padding: '12px 14px',
                   borderRadius: 'var(--radius-md)',
                   background: 'var(--brand-gold-soft)',
                   color: 'var(--brand-gold-ink)',
@@ -845,6 +811,7 @@ function LessonSession({
                   justifyContent: 'center',
                   gap: '8px',
                   flexWrap: 'wrap',
+                  fontSize: '0.9rem',
                 }}
               >
                 <Award size={18} aria-hidden="true" />
@@ -860,26 +827,25 @@ function LessonSession({
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'center',
+                flexDirection: 'column',
                 gap: '10px',
-                flexWrap: 'wrap',
                 marginTop: '6px',
               }}
             >
               {nextSibling && (
                 <Link
                   to={`/lesson/${lesson.courseId}/${nextSibling.id}`}
-                  className="btn btn-primary btn-lg"
+                  className="btn btn-primary btn-lg btn-block"
                   onClick={() => setPhase('intro')}
                 >
                   <Sparkles size={17} aria-hidden="true" />
                   <span>Next: {nextSibling.title}</span>
                 </Link>
               )}
-              <Link to="/learn" className="btn btn-secondary btn-lg">
-                Back to Dashboard
+              <Link to="/learn" className="btn btn-secondary btn-lg btn-block">
+                Back to Learn
               </Link>
-              <button type="button" className="btn btn-ghost" onClick={startLesson}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={startLesson}>
                 <RotateCcw size={16} aria-hidden="true" />
                 <span>Practice Again</span>
               </button>
@@ -887,6 +853,51 @@ function LessonSession({
           </div>
         )}
       </main>
+
+      {/* Sticky Thumb-Reachable Bottom Action Dock for Intro & Exercises */}
+      {phase === 'intro' && (
+        <div className="lesson-action-dock">
+          <div className="lesson-action-dock-inner">
+            <button
+              type="button"
+              id="begin-exercises-btn"
+              className="btn btn-primary btn-lg"
+              onClick={startLesson}
+            >
+              <span>Begin Exercises</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phase === 'playing' && currentExercise && (
+        <div className="lesson-action-dock">
+          <div className="lesson-action-dock-inner">
+            {!evaluation ? (
+              <button
+                type="submit"
+                form="lesson-exercise-form"
+                id="check-answer-btn"
+                className="btn btn-primary btn-lg"
+                disabled={!canCheck}
+              >
+                Check Answer
+              </button>
+            ) : (
+              <button
+                type="button"
+                id="next-exercise-btn"
+                className="btn btn-primary btn-lg"
+                onClick={handleNext}
+              >
+                <span>{currentIdx + 1 < queue.length ? 'Next Exercise' : 'Finish Lesson'}</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

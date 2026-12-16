@@ -1,8 +1,8 @@
-import { BookMarked, BookOpen, Compass, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { BookMarked, Compass, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import rimauMascotImg from '../assets/rimau-mascot.jpg';
 import { useAppState } from '../context/AppStateContext';
 import { getDueReviewItems } from '../engine/srs';
+import { BrandLogo } from './BrandLogo';
 
 export function AppLayout() {
   const { state, resolvedTheme, updateProfile } = useAppState();
@@ -21,13 +21,7 @@ export function AppLayout() {
       <header className="app-header">
         <div className="container app-header-inner">
           <Link to="/" className="brand-lockup" aria-label="LearnMalayLah Home">
-            <img
-              src={rimauMascotImg}
-              alt=""
-              className="brand-avatar"
-              width={38}
-              height={38}
-            />
+            <BrandLogo size={34} />
             <span>LearnMalayLah</span>
           </Link>
 
@@ -67,7 +61,7 @@ export function AppLayout() {
           <div className="header-actions">
             <span
               className="badge badge-neutral"
-              title="Guest progress is saved locally in your browser via IndexedDB"
+              title="Guest progress is saved locally on this device"
             >
               {state.progress.xp} XP
             </span>
@@ -95,28 +89,41 @@ export function AppLayout() {
 
       <nav className="mobile-tabs" aria-label="Mobile navigation">
         <NavLink to="/learn" className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}>
-          <BookOpen size={20} aria-hidden="true" />
+          <span className="mobile-tab-icon-wrap">
+            <Compass size={20} aria-hidden="true" />
+          </span>
           <span>Learn</span>
         </NavLink>
         <NavLink
           to="/review"
           className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
         >
-          <RefreshCw size={20} aria-hidden="true" />
-          <span>{dueCount > 0 ? `Review (${dueCount})` : 'Review'}</span>
+          <span className="mobile-tab-icon-wrap">
+            <RefreshCw size={20} aria-hidden="true" />
+            {dueCount > 0 && (
+              <span className="mobile-tab-badge" aria-label={`${dueCount} due`}>
+                {dueCount}
+              </span>
+            )}
+          </span>
+          <span>Review</span>
         </NavLink>
         <NavLink
           to="/reference"
           className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
         >
-          <BookMarked size={20} aria-hidden="true" />
+          <span className="mobile-tab-icon-wrap">
+            <BookMarked size={20} aria-hidden="true" />
+          </span>
           <span>Reference</span>
         </NavLink>
         <NavLink
           to="/settings"
           className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
         >
-          <Settings size={20} aria-hidden="true" />
+          <span className="mobile-tab-icon-wrap">
+            <Settings size={20} aria-hidden="true" />
+          </span>
           <span>Settings</span>
         </NavLink>
       </nav>

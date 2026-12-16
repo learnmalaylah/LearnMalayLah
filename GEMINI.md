@@ -6,7 +6,7 @@ Welcome to **LearnMalayLah**. Follow `AGENTS.md` strictly, plus these session st
 
 1. Read `docs/STATUS.md` to see completed milestones, current test status, and immediate next tasks.
 2. Read `docs/ARCHITECTURE.md` and `docs/CURRICULUM.md` before editing core engine or content schemas.
-3. Read `docs/DECISIONS.md` so you do not inadvertently reverse settled product or engineering decisions (e.g., AED 0 constraint, local-first IndexedDB, no punitive hearts, Vanilla CSS design tokens, `ms-MY` vs Indonesian separation).
+3. Read `docs/DECISIONS.md` so you do not inadvertently reverse settled product or engineering decisions (e.g., AED 0 constraint, local-first IndexedDB, no punitive hearts, Vanilla CSS design tokens, mobile-first design, and teaching authentic Malaysian Malay `ms-MY` directly without Indonesian comparisons).
 
 ## Cloud-First Workflow Notes
 
