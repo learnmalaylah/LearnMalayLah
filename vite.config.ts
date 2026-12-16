@@ -38,15 +38,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest,mp3,opus,ogg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest,mp3,wav,opus,ogg}'],
         runtimeCaching: [
           {
-            urlPattern: /\/audio\/.*\.(?:mp3|opus|ogg|m4a|webm)$/i,
+            urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'learnmalaylah-audio-v1',
               expiration: {
-                maxEntries: 200,
+                maxEntries: 250,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
             },

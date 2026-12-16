@@ -32,13 +32,10 @@
   - Removed duplicate `public/assets/rimau-mascot.jpg` (50 KB) and unused template assets (`hero.png`, `vite.svg`).
   - Optimized PWA icons: `icon-512.png` `371.9 KB` → `33.7 KB` (**90.9% smaller**), `icon-192.png` `57.6 KB` → `8.1 KB` (**86.0% smaller**), `apple-touch-icon.png` `51.0 KB` → `7.4 KB` (**85.5% smaller**).
   - Switched above-the-fold logo & mascot to `loading="eager"` + `fetchPriority="high"` + explicit 1:1 dimensions (zero CLS).
-- **Audio Engine & Voice Provider Evaluation**:
-  - Added stable `audioId`s across all vocabulary and spoken exercises plus `src/curriculum/audioManifest.ts` and Workbox `CacheFirst` offline audio caching (`learnmalaylah-audio-v1`).
-  - Upgraded `src/engine/speech.ts` to static-first playback with `voiceschanged`-aware natural voice ranking (strictly filtering `ms-MY` / `ms` for Malay) and active play/stop/slow controls in `AudioButton`.
-  - Documented full provider evaluation (Native Malaysian recordings, Azure Neural `ms-MY-YasminNeural`/`ms-MY-OsmanNeural`, Google Cloud TTS `ms-MY`, open-source licensing audit) in `docs/AUDIO_STRATEGY.md` without enabling billing or external accounts.
-- **Permanent Direct Malaysian Malay Policy (Zero Indonesian Comparisons)**:
-  - Audited and removed all beginner-facing Indonesian comparisons across landing page, lessons, vocabulary, feedback, cultural notes, review, reference, and docs; rewrote tips to teach authentic Malaysian Malay directly.
-  - Codified permanent policy in `AGENTS.md`, `GEMINI.md`, `docs/CURRICULUM.md`, `docs/DECISIONS.md` (ADR-008), and automated Vitest regression test in `src/curriculum/__tests__/curriculum.test.ts`.
+- **Automated Audio Pipeline & Voice Provider Strategy (`scripts/audio/`)**:
+  - Built zero-dependency automated CLI (`npm run audio:audit`, `npm run audio:sample`, `npm run audio:sync`) that extracts all spoken phrases from `src/curriculum/courses/*.ts` and `LandingPage.tsx`, deduplicates by `audioId` & normalized text (47 refs → 36 unique clips, 713 chars), tracks SHA-256 content hashes in `scripts/audio/audio-lock.json`, prunes orphaned files, and auto-regenerates `src/curriculum/audioManifest.ts`.
+  - Implemented official REST adapters for **Microsoft Azure AI Speech** (`ms-MY-YasminNeural` / `ms-MY-OsmanNeural`), **Google Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`), and **Google Cloud TTS** (`ms-MY-Wavenet-A/B`) plus Workbox `CacheFirst` offline audio caching (`mp3`/`wav`/`opus`).
+  - Documented verified Google AI Pro **\$10/month** developer credit benefits, licensing audit, and exact expansion cost projections in `docs/AUDIO_STRATEGY.md`.
 
 ---
 
@@ -48,15 +45,17 @@
 | :--- | :--- |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
-| `npm run test` | Pass (5 test files, 18/18 Vitest tests passed — including permanent zero-Indonesian policy & voice ranking tests) |
-| `npm run build` | Pass (811ms; PWA precache shrunk from 957.23 KiB → 506.64 KiB, -47.1%) |
-| Remote Browser QA — Mobile `390×844` & `320×568` | Pass — Landing, Onboarding, Dashboard (EN→MS & MS→EN, Light & Dark), Lesson 1 + Audio/Slow buttons, Review, Reference, Settings (`Curriculum & Audio Status`), 0 horizontal overflow, 0 JS errors |
-| Remote Browser QA — Desktop `1280×800` & Mobile Preview Frame | Pass — Horizontal nav (`Learn`, `Review`, `Reference`, `Settings`), simplified dashboard, collapsible achievements, light/dark modes, and interactive `390×844` phone preview wrapper |
+| `npm run test` | Pass (6 test files, 20/20 Vitest tests passed — including automated audio pipeline extraction/dedup/caching/pruning tests) |
+| `npm run build` | Pass (PWA precache `490.24 KiB` with Workbox offline audio caching) |
+| `npm run audio:audit` | Pass (47 raw refs → 11 deduped → 36 unique clips, 713 chars, ~1.04 min) |
+| Remote Browser QA — Mobile `390×844` & `320×568` + Desktop `1280×800` + Zero-Iframe Phone View (`#/phone`) | Pass — 0 horizontal overflow, crisp inline WebP Rimau logo & mascot, 0 JS errors |
 
 ---
 
 ## 3. Pending Founder Decisions & Next Steps
 
-1. **Audio Clips Decision (`docs/AUDIO_STRATEGY.md`)**: Choose between (A) recording ~25 short Unit 1 clips with native Malaysian speakers (AED 0, zero cloud accounts), (B) approving an Azure AI Speech F0 Free resource (`ms-MY-YasminNeural` / `ms-MY-OsmanNeural`, 500k chars/mo hard-capped, requires Azure account), or (C) a hybrid approach.
+1. **Choose & Provide One Free Voice API Key (`docs/AUDIO_STRATEGY.md`)**:
+   - **Option A (Best Malaysian Malay Consistency — AED 0)**: Create a free Azure AI Speech **F0** resource (`southeastasia`, 500,000 neural chars/month hard-capped, no auto-billing) and provide `AZURE_SPEECH_KEY` so we can run `npm run audio:sample` and `npm run audio:sync` automatically.
+   - **Option B (Fastest Setup — Zero Credit Card)**: Create a free Google AI Studio `GEMINI_API_KEY` (or claim your existing **Google AI Pro \$10/month** developer credits) so we can audition **Gemini 3.8 Flash TTS** (`ms-MY` + `en-US`) and sync all 36 clips automatically.
 2. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-3. **Milestone 4 Curriculum Expansion**: Once the founder approves the mobile-first UX and audio plan, expand Unit 1 with *Ordering at the Mamak*, *Numbers & Pasar Malam*, *Directions & Transport*, and *Family & Etiquette*.
+3. **Milestone 4 Curriculum Expansion**: Expand Unit 1 lessons — and run `npm run audio:sync` after each new lesson to generate only the new clips automatically.
