@@ -1,4 +1,7 @@
 import type { Course } from '../types';
+import { enMsUnit1ExtraLessons } from './en-ms-unit1-extra';
+import { enMsUnit2 } from './en-ms-unit2';
+import { enMsUnit3 } from './en-ms-unit3';
 
 export const enToMsCourse: Course = {
   id: 'en-to-ms',
@@ -7,9 +10,9 @@ export const enToMsCourse: Course = {
   subtitle: 'Everyday Malay for life in Malaysia',
   sourceLocale: 'en',
   targetLocale: 'ms-MY',
-  level: 'Starter · Unit 1',
+  level: 'Starter · 3 Units (15 Lessons)',
   description:
-    'Learn standard Malaysian Malay (Bahasa Melayu) alongside the warm, natural everyday Malay spoken across Malaysia — with clear cultural context.',
+    'Learn standard Malaysian Malay (Bahasa Melayu) alongside the warm, natural everyday Malay spoken across Malaysia — from first greetings to mamak ordering, transport, and daily life.',
   units: [
     {
       id: 'en-ms-unit-1',
@@ -19,9 +22,9 @@ export const enToMsCourse: Course = {
       title: 'First Week in Malaysia',
       subtitle: 'Minggu Pertama di Malaysia',
       objectives: [
-        'Greet locals warmly at any time of day',
-        'Switch comfortably between formal (mahu) and everyday (nak) Malay',
-        'Introduce yourself naturally using Malaysian word order',
+        'Greet locals warmly and introduce yourself naturally',
+        'Use essential words, yes/no replies, and simple questions',
+        'Count 1–10 and switch smoothly between formal and everyday Malay',
       ],
       lessons: [
         {
@@ -527,56 +530,15 @@ export const enToMsCourse: Course = {
               audioId: 'ms-my-saya-nak-makan',
               audioText: 'Saya nak makan',
               audioLang: 'ms-MY',
-              sourceNotes: 'Accepted register variants',
-              reviewStatus: 'REVIEW_REQUIRED',
-            },
+            sourceNotes: 'Accepted register variants',
+            reviewStatus: 'REVIEW_REQUIRED',
+          },
           ],
         },
-        {
-          id: 'en-ms-u1-l3',
-          courseId: 'en-to-ms',
-          unitId: 'en-ms-unit-1',
-          order: 3,
-          title: 'Ordering at the Mamak',
-          subtitle: 'Kurang Manis & Bungkus',
-          estimatedMinutes: 6,
-          objective: 'Order nasi lemak, teh tarik kurang manis, and takeaway politely.',
-          status: 'planned',
-          registerFocus: {
-            standardForm: 'Boleh saya pesan nasi lemak?',
-            conversationalForm: 'Bos, nak nasi lemak satu, bungkus ya.',
-            contextNote: 'Coming next in Unit 1.',
-            doNotOvergeneralize: 'Always pair casual stall ordering with a smile and "terima kasih".',
-          },
-          culturalMicroNote: 'Upcoming lesson.',
-          reviewTags: ['food', 'mamak'],
-          reviewStatus: 'REVIEW_REQUIRED',
-          exercises: [],
-          vocabulary: [],
-        },
-        {
-          id: 'en-ms-u1-l4',
-          courseId: 'en-to-ms',
-          unitId: 'en-ms-unit-1',
-          order: 4,
-          title: 'Numbers & Pasar Malam',
-          subtitle: 'Nombor & Harga',
-          estimatedMinutes: 6,
-          objective: 'Ask prices clearly, count 1–20, and understand Ringgit amounts.',
-          status: 'planned',
-          registerFocus: {
-            standardForm: 'Berapakah harga barang ini?',
-            conversationalForm: 'Ini berapa ringgit?',
-            contextNote: 'Coming next in Unit 1.',
-            doNotOvergeneralize: 'Keep "berapa" after the item ("Ini berapa?") for natural flow.',
-          },
-          culturalMicroNote: 'Upcoming lesson.',
-          reviewTags: ['numbers', 'shopping'],
-          reviewStatus: 'REVIEW_REQUIRED',
-          exercises: [],
-          vocabulary: [],
-        },
+        ...enMsUnit1ExtraLessons,
       ],
     },
+    enMsUnit2,
+    enMsUnit3,
   ],
 };
