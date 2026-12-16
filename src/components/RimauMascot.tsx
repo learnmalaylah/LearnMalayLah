@@ -1,6 +1,4 @@
-import rimauMascotJpg from '../assets/rimau-mascot.jpg';
-import rimauMascotLgWebp from '../assets/rimau-mascot-lg.webp';
-import rimauMascotSmWebp from '../assets/rimau-mascot-sm.webp';
+import { RIMAU_MASCOT_LG_DATA_URI, RIMAU_MASCOT_SM_DATA_URI } from '../assets/rimauInline';
 
 interface RimauMascotProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -25,7 +23,7 @@ export function RimauMascot({
   priority = true,
 }: RimauMascotProps) {
   const px = SIZE_MAP[size];
-  const webpSrc = size === 'lg' ? rimauMascotLgWebp : rimauMascotSmWebp;
+  const imgSrc = size === 'lg' ? RIMAU_MASCOT_LG_DATA_URI : RIMAU_MASCOT_SM_DATA_URI;
   const isInlineRow = size === 'xs' || size === 'sm';
 
   return (
@@ -35,39 +33,28 @@ export function RimauMascot({
         display: 'flex',
         flexDirection: isInlineRow ? 'row' : 'column',
         alignItems: 'center',
-        gap: isInlineRow ? '12px' : '12px',
+        gap: '12px',
       }}
     >
-      <picture
+      <img
+        src={imgSrc}
+        alt="Rimau, LearnMalayLah's friendly Malayan tiger guide wearing a jungle green batik neckerchief"
+        width={px}
+        height={px}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding={priority ? 'sync' : 'async'}
         style={{
-          display: 'inline-flex',
-          flexShrink: 0,
           width: `${px}px`,
           height: `${px}px`,
+          aspectRatio: '1 / 1',
+          borderRadius: isInlineRow ? '16px' : '24px',
+          objectFit: 'cover',
+          border: '2px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-sm)',
+          backgroundColor: '#fff9ec',
+          flexShrink: 0,
         }}
-      >
-        <source srcSet={webpSrc} type="image/webp" />
-        <img
-          src={rimauMascotJpg}
-          alt="Rimau, LearnMalayLah's friendly Malayan tiger guide wearing a jungle green batik neckerchief"
-          width={px}
-          height={px}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding={priority ? 'sync' : 'async'}
-          fetchPriority={priority ? 'high' : 'auto'}
-          style={{
-            width: `${px}px`,
-            height: `${px}px`,
-            aspectRatio: '1 / 1',
-            borderRadius: isInlineRow ? '16px' : '24px',
-            objectFit: 'cover',
-            border: '2px solid var(--border-subtle)',
-            boxShadow: 'var(--shadow-sm)',
-            backgroundColor: '#fff9ec',
-            flexShrink: 0,
-          }}
-        />
-      </picture>
+      />
 
       {speech && (
         <div

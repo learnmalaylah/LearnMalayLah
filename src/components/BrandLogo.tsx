@@ -1,5 +1,4 @@
-import rimauLogoJpg from '../assets/rimau-logo.jpg';
-import rimauLogoWebp from '../assets/rimau-logo.webp';
+import { RIMAU_LOGO_DATA_URI } from '../assets/rimauInline';
 
 interface BrandLogoProps {
   size?: number;
@@ -7,24 +6,20 @@ interface BrandLogoProps {
 }
 
 /**
- * Lightweight, eagerly-loaded Rimau brand mark (96x96 WebP ~2KB, inlined in production builds
- * for instant first paint and zero layout shift).
+ * Lightweight, inlined Rimau brand mark (96x96 WebP ~2KB data URI) for 0ms first paint,
+ * zero network round trips, zero layout shift, and full proxy/offline compatibility.
  */
-export function BrandLogo({ size = 36, className = 'brand-avatar' }: BrandLogoProps) {
+export function BrandLogo({ size = 34, className = 'brand-avatar' }: BrandLogoProps) {
   return (
-    <picture style={{ display: 'inline-flex', flexShrink: 0, width: size, height: size }}>
-      <source srcSet={rimauLogoWebp} type="image/webp" />
-      <img
-        src={rimauLogoJpg}
-        alt=""
-        className={className}
-        width={size}
-        height={size}
-        loading="eager"
-        decoding="sync"
-        fetchPriority="high"
-        style={{ width: size, height: size, aspectRatio: '1 / 1' }}
-      />
-    </picture>
+    <img
+      src={RIMAU_LOGO_DATA_URI}
+      alt=""
+      className={className}
+      width={size}
+      height={size}
+      loading="eager"
+      decoding="sync"
+      style={{ width: size, height: size, aspectRatio: '1 / 1', flexShrink: 0 }}
+    />
   );
 }
