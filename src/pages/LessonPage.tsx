@@ -3,22 +3,26 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   Flame,
   HelpCircle,
   RotateCcw,
-  Sparkles,
   X,
-  Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
-import { CelebrationParticles, type ParticlePreset } from '../components/CelebrationParticles';
+import type { ParticlePreset } from '../components/CelebrationParticles';
 import {
   LessonCelebrationSummary,
   type LessonSummaryMetrics,
 } from '../components/LessonCelebrationSummary';
+import {
+  LessonOverlayEffects,
+  type LessonOverlayEvent,
+} from '../components/LessonOverlayEffects';
 import { RegisterBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
 import type { RimauAnimationState } from '../components/rimauStates';
@@ -72,7 +76,6 @@ function getMilestoneParticlePreset(milestone: ComboMilestoneConfig | null): Par
     case 'flame':
       return 'flame';
     case 'gold':
-      return 'gold';
     case 'jump':
       return 'gold';
     case 'tiger':
@@ -128,9 +131,8 @@ function LessonSession({
   const [combo, setCombo] = useState<LessonComboState>(() => createInitialComboState());
   const [correctCountTotal, setCorrectCountTotal] = useState(0);
   const [incorrectCountTotal, setIncorrectCountTotal] = useState(0);
-  const [activeMilestone, setActiveMilestone] = useState<ComboMilestoneConfig | null>(null);
-  const [burstCounter, setBurstCounter] = useState(0);
-  const [burstPreset, setBurstPreset] = useState<ParticlePreset | null>(null);
+  const [overlayEvent, setOverlayEvent] = useState<LessonOverlayEvent | null>(null);
+  const overlaySeqRef = useRef(0);
   const [startedAt, setStartedAt] = useState<number>(0);
   const [summaryMetrics, setSummaryMetrics] = useState<LessonSummaryMetrics | null>(null);
   const completionTokenRef = useRef<string>('');
@@ -149,7 +151,7 @@ function LessonSession({
     malay: string;
     english: string;
   } | null>(null);
-  const [earnedMicroXp, setEarnedMicroXp] = useState<number>(0);
+  const [expandFeedbackDetails, setExpandFeedbackDetails] = useState(false);
 
   const currentExercise = queue[currentIdx];
 
@@ -171,9 +173,8 @@ function LessonSession({
     setMismatchFlash(null);
     setEvaluation(null);
     setFeedbackHeadline(null);
-    setActiveMilestone(null);
-    setBurstPreset(null);
-    setEarnedMicroXp(0);
+    setExpandFeedbackDetails(false);
+    setOverlayEvent(null);
   };
 
   const startLesson = () => {
@@ -193,6 +194,10 @@ function LessonSession({
     setSummaryMetrics(null);
     resetExerciseState();
     setPhase('playing');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0 });
+      document.querySelector('.phone-preview-scroll')?.scrollTo({ top: 0 });
+    }
   };
 
   const builderBank = useMemo<BankToken[]>(() => {
@@ -235,7 +240,6 @@ function LessonSession({
   };
 
   const commitEvaluation = (exercise: Exercise, result: EvaluationResult) => {
-    // Duplicate-submission protection: ignore if this slot was already evaluated
     if (evaluation) return;
     const submissionKey = `${exercise.id}#${currentIdx}`;
     const comboUpdate = recordGradedAnswerCombo(combo, submissionKey, result.isCorrect);
@@ -243,6 +247,7 @@ function LessonSession({
 
     setEvaluation(result);
     setCombo(comboUpdate.state);
+    setExpandFeedbackDetails(false);
 
     const alreadyAttempted = attemptedIds.has(exercise.id);
     if (!alreadyAttempted) {
@@ -263,27 +268,51 @@ function LessonSession({
       }
     }
 
+    overlaySeqRef.current += 1;
+    const eventId = overlaySeqRef.current;
+
     if (result.isCorrect) {
       const nextCorrectCount = correctCountTotal + 1;
       setCorrectCountTotal(nextCorrectCount);
-      setFeedbackHeadline(
-        pickCorrectFeedbackPhrase(nextCorrectCount, Boolean(result.matchedVariant)),
-      );
-      setEarnedMicroXp(alreadyAttempted ? 3 : 5);
+      const praise = pickCorrectFeedbackPhrase(nextCorrectCount, Boolean(result.matchedVariant));
+      setFeedbackHeadline(praise);
+
+      const microXp = alreadyAttempted ? 3 : 5;
+      const isHardType = exercise.type === 'translation' || exercise.type === 'sentence-builder';
+      const shouldPeekRimau =
+        Boolean(comboUpdate.milestoneHit) || isHardType || nextCorrectCount === 1 || nextCorrectCount % 3 === 0;
 
       if (comboUpdate.milestoneHit) {
-        setActiveMilestone(comboUpdate.milestoneHit);
-        setBurstPreset(getMilestoneParticlePreset(comboUpdate.milestoneHit));
-        setBurstCounter((c) => c + 1);
+        setOverlayEvent({
+          id: eventId,
+          kind: 'milestone',
+          xpDelta: microXp,
+          milestone: comboUpdate.milestoneHit,
+          particlePreset: getMilestoneParticlePreset(comboUpdate.milestoneHit),
+          rimauMood: getMilestoneRimauMood(comboUpdate.milestoneHit),
+          rimauSpeech: comboUpdate.milestoneHit.malayTitle,
+        });
         playSfx('comboMilestone', comboUpdate.state.current);
         vibrate('comboMilestone');
         if (comboUpdate.milestoneHit.threshold >= 15) {
           window.setTimeout(() => playSfx('tigerCelebrate'), 340);
         }
       } else {
-        setActiveMilestone(null);
-        setBurstPreset('sparkle');
-        setBurstCounter((c) => c + 1);
+        setOverlayEvent({
+          id: eventId,
+          kind: 'correct',
+          xpDelta: microXp,
+          milestone: null,
+          particlePreset: 'sparkle',
+          rimauMood: shouldPeekRimau
+            ? isHardType
+              ? 'cheering'
+              : nextCorrectCount % 2 === 0
+                ? 'thumbs-up'
+                : 'correct'
+            : null,
+          rimauSpeech: shouldPeekRimau ? praise.malay : undefined,
+        });
         if (comboUpdate.state.current >= 2) {
           playSfx('comboIncrease', comboUpdate.state.current);
         } else {
@@ -295,9 +324,15 @@ function LessonSession({
       const nextIncorrect = incorrectCountTotal + 1;
       setIncorrectCountTotal(nextIncorrect);
       setFeedbackHeadline(pickIncorrectFeedbackPhrase(nextIncorrect));
-      setActiveMilestone(null);
-      setBurstPreset(null);
-      setEarnedMicroXp(0);
+      setOverlayEvent({
+        id: eventId,
+        kind: 'incorrect',
+        xpDelta: 0,
+        milestone: null,
+        particlePreset: null,
+        rimauMood: 'incorrect',
+        rimauSpeech: 'Tak apa! Cuba lagi.',
+      });
       playSfx('incorrect');
       vibrate('incorrect');
     }
@@ -345,6 +380,7 @@ function LessonSession({
       return;
     }
 
+    setOverlayEvent(null);
     const totalBase = Math.max(1, lesson.exercises.length);
     const correctFirstPass = firstPassCorrect.size;
     const scorePercent = Math.round((correctFirstPass / totalBase) * 100);
@@ -412,23 +448,6 @@ function LessonSession({
         ? 100
         : Math.round(((currentIdx + (evaluation ? 1 : 0)) / Math.max(1, queue.length)) * 100);
 
-  const showRimauReaction =
-    evaluation &&
-    (!evaluation.isCorrect ||
-      Boolean(activeMilestone) ||
-      correctCountTotal === 1 ||
-      correctCountTotal % 3 === 0);
-
-  const reactionRimauMood: RimauAnimationState = !evaluation
-    ? 'thinking'
-    : !evaluation.isCorrect
-      ? 'incorrect'
-      : activeMilestone
-        ? getMilestoneRimauMood(activeMilestone)
-        : correctCountTotal % 2 === 0
-          ? 'thumbs-up'
-          : 'correct';
-
   const comboTierClass =
     combo.current >= 20
       ? 'tier-tiger'
@@ -440,8 +459,15 @@ function LessonSession({
             ? 'tier-flame'
             : '';
 
+  const hasLongerNote = Boolean(
+    currentExercise && (currentExercise.usageTip || currentExercise.explanation.length > 78),
+  );
+
   return (
     <div className="lesson-shell">
+      {/* Non-blocking temporary celebration overlays (checkmark, floating XP, combo toast, Rimau peek) */}
+      {phase === 'playing' && <LessonOverlayEffects event={overlayEvent} />}
+
       <header className="lesson-topbar">
         <div className="container-narrow lesson-topbar-inner">
           <Link
@@ -450,7 +476,7 @@ function LessonSession({
             aria-label="Exit lesson and return to Learn"
             title="Exit lesson"
           >
-            <X size={19} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </Link>
 
           <div className="progress-track" aria-label={`Lesson progress ${progressPct}%`}>
@@ -471,7 +497,7 @@ function LessonSession({
 
           <span
             style={{
-              fontSize: '0.82rem',
+              fontSize: '0.8rem',
               fontWeight: 700,
               color: 'var(--text-secondary)',
               whiteSpace: 'nowrap',
@@ -486,10 +512,18 @@ function LessonSession({
         </div>
       </header>
 
-      <main className="container-narrow lesson-stage">
+      <main
+        className={`container-narrow lesson-stage ${
+          phase === 'playing' && evaluation
+            ? evaluation.isCorrect
+              ? 'has-compact-feedback'
+              : 'has-error-feedback'
+            : ''
+        }`}
+      >
         {phase === 'intro' && (
           <div className="card-elevated exercise-card animate-rise">
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               <span className="badge badge-standard">
                 {lesson.courseId === 'en-to-ms' ? 'English → Malay' : 'Malay → English'}
               </span>
@@ -499,41 +533,33 @@ function LessonSession({
             </div>
 
             <div>
-              <h1 style={{ fontSize: 'clamp(1.45rem, 5vw, 1.85rem)', marginBottom: '6px' }}>
+              <h1 style={{ fontSize: 'clamp(1.3rem, 4.6vw, 1.7rem)', marginBottom: '4px' }}>
                 {lesson.title}
               </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 {lesson.objective}
               </p>
             </div>
 
-            <div
-              style={{
-                padding: '14px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--bg-subtle)',
-                display: 'grid',
-                gap: '8px',
-              }}
-            >
-              <h2 style={{ fontSize: '0.96rem' }}>Formal &amp; Everyday Guide</h2>
-              <div style={{ fontSize: '0.9rem' }}>
+            <div className="lesson-intro-guide">
+              <h2 style={{ fontSize: '0.92rem' }}>Formal &amp; Everyday Guide</h2>
+              <div style={{ fontSize: '0.86rem' }}>
                 <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard:</strong>{' '}
                 {lesson.registerFocus.standardForm}
               </div>
-              <div style={{ fontSize: '0.9rem' }}>
+              <div style={{ fontSize: '0.86rem' }}>
                 <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
                 {lesson.registerFocus.conversationalForm}
               </div>
-              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                 {lesson.registerFocus.contextNote}
               </p>
               <p
                 style={{
-                  fontSize: '0.83rem',
+                  fontSize: '0.8rem',
                   color: 'var(--accent-hibiscus-ink)',
                   background: 'var(--accent-hibiscus-soft)',
-                  padding: '8px 10px',
+                  padding: '6px 9px',
                   borderRadius: 'var(--radius-sm)',
                 }}
               >
@@ -555,34 +581,25 @@ function LessonSession({
           <form
             id="lesson-exercise-form"
             className="card-elevated exercise-card animate-rise"
-            style={{ position: 'relative' }}
             onSubmit={handleCheck}
             key={`${currentExercise.id}-${currentIdx}`}
           >
-            {burstPreset && (
-              <CelebrationParticles preset={burstPreset} burstKey={burstCounter} active />
-            )}
-
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
               <RegisterBadge register={currentExercise.register} />
               {currentIdx >= lesson.exercises.length && (
                 <span className="badge badge-culture">Quick Retry</span>
               )}
               {combo.highest >= 3 && combo.current === 0 && !evaluation && (
-                <span className="badge badge-neutral" style={{ fontSize: '0.74rem' }}>
+                <span className="badge badge-neutral" style={{ fontSize: '0.72rem' }}>
                   Best combo: {combo.highest}×
                 </span>
               )}
             </div>
 
             <div>
-              <h1 style={{ fontSize: 'clamp(1.2rem, 4.4vw, 1.42rem)', marginBottom: '4px' }}>
-                {currentExercise.prompt}
-              </h1>
+              <h1 className="exercise-prompt-title">{currentExercise.prompt}</h1>
               {currentExercise.subprompt && (
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                  {currentExercise.subprompt}
-                </p>
+                <p className="exercise-prompt-sub">{currentExercise.subprompt}</p>
               )}
             </div>
 
@@ -616,26 +633,26 @@ function LessonSession({
                         vibrate('select');
                       }}
                     >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                         <span className="option-key" aria-hidden="true">
                           {idx + 1}
                         </span>
                         <span>{opt.label}</span>
                       </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                         {opt.hint && (
-                          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                             {opt.hint}
                           </span>
                         )}
                         {evaluation && isCorrectOpt && (
                           <span className="option-state-icon" aria-hidden="true">
-                            <CheckCircle2 size={18} />
+                            <CheckCircle2 size={17} />
                           </span>
                         )}
                         {evaluation && !isCorrectOpt && isSelected && (
                           <span className="option-state-icon" aria-hidden="true">
-                            <AlertCircle size={18} />
+                            <AlertCircle size={17} />
                           </span>
                         )}
                       </span>
@@ -647,24 +664,15 @@ function LessonSession({
 
             {/* Listening */}
             {currentExercise.type === 'listening' && (
-              <div style={{ display: 'grid', gap: '14px' }}>
-                <div
-                  style={{
-                    padding: '14px',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--bg-subtle)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                  }}
-                >
+              <div style={{ display: 'grid', gap: '10px' }}>
+                <div className="listening-audio-bar">
                   <div
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       flexWrap: 'wrap',
-                      gap: '8px',
+                      gap: '6px',
                     }}
                   >
                     <AudioButton
@@ -672,6 +680,7 @@ function LessonSession({
                       text={currentExercise.audioText ?? currentExercise.transcript}
                       lang={currentExercise.audioLang ?? 'ms-MY'}
                       showSlow
+                      compact
                       label="Play"
                     />
                     <button
@@ -679,7 +688,7 @@ function LessonSession({
                       className="btn btn-ghost btn-sm"
                       onClick={() => setShowTranscript((v) => !v)}
                     >
-                      <Eye size={15} aria-hidden="true" />
+                      <Eye size={14} aria-hidden="true" />
                       <span>{showTranscript ? 'Hide Text' : 'Transcript'}</span>
                     </button>
                   </div>
@@ -688,7 +697,7 @@ function LessonSession({
                       style={{
                         fontFamily: 'var(--font-display)',
                         fontWeight: 700,
-                        fontSize: '1.08rem',
+                        fontSize: '0.98rem',
                         color: 'var(--text-primary)',
                       }}
                     >
@@ -724,7 +733,7 @@ function LessonSession({
                           vibrate('select');
                         }}
                       >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                           <span className="option-key" aria-hidden="true">
                             {idx + 1}
                           </span>
@@ -732,12 +741,12 @@ function LessonSession({
                         </span>
                         {evaluation && isCorrectOpt && (
                           <span className="option-state-icon" aria-hidden="true">
-                            <CheckCircle2 size={18} />
+                            <CheckCircle2 size={17} />
                           </span>
                         )}
                         {evaluation && !isCorrectOpt && isSelected && (
                           <span className="option-state-icon" aria-hidden="true">
-                            <AlertCircle size={18} />
+                            <AlertCircle size={17} />
                           </span>
                         )}
                       </button>
@@ -749,8 +758,8 @@ function LessonSession({
 
             {/* Word Match */}
             {currentExercise.type === 'word-match' && (
-              <div style={{ display: 'grid', gap: '10px' }}>
-                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              <div style={{ display: 'grid', gap: '8px' }}>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   Tap a phrase on the left, then tap its matching meaning on the right.
                 </p>
                 <div className="match-grid">
@@ -769,7 +778,7 @@ function LessonSession({
                             playSfx('tap');
                           }}
                         >
-                          {isMatched && <Check size={15} aria-hidden="true" />}
+                          {isMatched && <Check size={14} aria-hidden="true" />}
                           <span>{pair.left}</span>
                         </button>
                       );
@@ -787,7 +796,7 @@ function LessonSession({
                           className={`match-item ${isMatched ? 'matched' : isMismatch ? 'mismatch' : ''}`}
                           onClick={() => handleMatchRightPick(currentExercise, pair.right)}
                         >
-                          {isMatched && <Check size={15} aria-hidden="true" />}
+                          {isMatched && <Check size={14} aria-hidden="true" />}
                           <span>{pair.right}</span>
                         </button>
                       );
@@ -799,10 +808,10 @@ function LessonSession({
 
             {/* Sentence Builder */}
             {currentExercise.type === 'sentence-builder' && (
-              <div style={{ display: 'grid', gap: '12px' }}>
+              <div style={{ display: 'grid', gap: '10px' }}>
                 <div className="builder-tray" aria-label="Assembled sentence">
                   {placedTokens.length === 0 ? (
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                       Tap tiles below to build your sentence...
                     </span>
                   ) : (
@@ -865,7 +874,7 @@ function LessonSession({
 
             {/* Fill-in-the-blank */}
             {currentExercise.type === 'fill-blank' && (
-              <div style={{ display: 'grid', gap: '14px' }}>
+              <div style={{ display: 'grid', gap: '10px' }}>
                 <div className="blank-sentence">
                   {currentExercise.sentenceBefore}
                   <span className="blank-slot">{selectedOption || '_____'}</span>
@@ -899,7 +908,7 @@ function LessonSession({
 
             {/* Typed Translation */}
             {currentExercise.type === 'translation' && (
-              <div style={{ display: 'grid', gap: '10px' }}>
+              <div style={{ display: 'grid', gap: '8px' }}>
                 <label htmlFor="translation-answer-input" className="sr-only">
                   Your translation
                 </label>
@@ -912,7 +921,7 @@ function LessonSession({
                   placeholder={currentExercise.placeholder}
                   onChange={(e) => setTypedAnswer(e.target.value)}
                   onFocus={(e) =>
-                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
                   }
                   autoComplete="off"
                   autoCapitalize="sentences"
@@ -924,109 +933,9 @@ function LessonSession({
                       className="btn btn-ghost btn-sm"
                       onClick={() => setShowHint((v) => !v)}
                     >
-                      <HelpCircle size={15} aria-hidden="true" />
+                      <HelpCircle size={14} aria-hidden="true" />
                       <span>{showHint ? currentExercise.hintText : 'Hint'}</span>
                     </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Non-blocking Combo Milestone Celebration Banner */}
-            {activeMilestone && evaluation?.isCorrect && (
-              <div className="combo-milestone-banner" role="status" aria-live="polite">
-                <Sparkles size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--brand-gold-ink)' }} />
-                <div>
-                  <div style={{ fontWeight: 800 }}>{activeMilestone.malayTitle}</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    {activeMilestone.englishSubtitle}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Evaluation Feedback Panel */}
-            {evaluation && (
-              <div
-                role="status"
-                aria-live="polite"
-                className={`feedback-panel ${evaluation.isCorrect ? 'success' : 'error'}`}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
-                    {evaluation.isCorrect ? (
-                      <CheckCircle2 size={20} className="feedback-check-icon" aria-hidden="true" />
-                    ) : (
-                      <AlertCircle size={20} aria-hidden="true" />
-                    )}
-                    <span>
-                      {feedbackHeadline
-                        ? evaluation.isCorrect
-                          ? `${feedbackHeadline.malay} Correct! — ${feedbackHeadline.english}`
-                          : `${feedbackHeadline.malay} (${feedbackHeadline.english})`
-                        : evaluation.feedbackTitle}
-                    </span>
-                  </div>
-
-                  {evaluation.isCorrect && earnedMicroXp > 0 && (
-                    <span className="xp-float-chip">
-                      <Zap size={12} aria-hidden="true" />
-                      <span>+{earnedMicroXp} XP</span>
-                    </span>
-                  )}
-                </div>
-
-                {!evaluation.isCorrect && (
-                  <p style={{ fontSize: '0.92rem' }}>
-                    <strong>Correct answer:</strong> {currentExercise.standardAnswer}
-                  </p>
-                )}
-
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                  {currentExercise.explanation}
-                </p>
-
-                {currentExercise.usageTip && (
-                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                    Tip: {currentExercise.usageTip}
-                  </p>
-                )}
-
-                {showRimauReaction && (
-                  <div style={{ marginTop: '4px' }}>
-                    <RimauMascot
-                      size="xs"
-                      mood={reactionRimauMood}
-                      animationKey={`rx-${currentIdx}-${combo.current}`}
-                      speech={
-                        !evaluation.isCorrect
-                          ? 'Tak apa! Cuba lagi — we will practice this once more at the end.'
-                          : activeMilestone
-                            ? activeMilestone.malayTitle
-                            : 'Bagus! Keep that steady rhythm!'
-                      }
-                    />
-                  </div>
-                )}
-
-                {currentExercise.audioText && currentExercise.audioLang && (
-                  <div style={{ marginTop: '4px' }}>
-                    <AudioButton
-                      audioId={currentExercise.audioId}
-                      text={currentExercise.audioText}
-                      lang={currentExercise.audioLang}
-                      showSlow
-                      compact
-                      label="Hear Phrase"
-                    />
                   </div>
                 )}
               </div>
@@ -1043,47 +952,122 @@ function LessonSession({
         )}
       </main>
 
-      {/* Sticky Thumb-Reachable Bottom Action Dock for Intro & Exercises */}
+      {/* Sticky Thumb-Reachable Bottom Action & Compact Feedback Sheet */}
       {phase === 'intro' && (
         <div className="lesson-action-dock">
           <div className="lesson-action-dock-inner">
-            <button
-              type="button"
-              id="begin-exercises-btn"
-              className="btn btn-primary btn-lg"
-              onClick={startLesson}
-            >
-              <span>Begin Exercises</span>
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
+            <div className="dock-cta-row">
+              <button
+                type="button"
+                id="begin-exercises-btn"
+                className="btn btn-primary dock-cta-btn"
+                onClick={startLesson}
+              >
+                <span>Begin Exercises</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {phase === 'playing' && currentExercise && (
-        <div className="lesson-action-dock">
+        <div
+          className={`lesson-action-dock ${
+            evaluation ? (evaluation.isCorrect ? 'dock-correct' : 'dock-incorrect') : ''
+          }`}
+        >
           <div className="lesson-action-dock-inner">
-            {!evaluation ? (
-              <button
-                type="submit"
-                form="lesson-exercise-form"
-                id="check-answer-btn"
-                className="btn btn-primary btn-lg"
-                disabled={!canCheck}
-              >
-                Check Answer
-              </button>
-            ) : (
-              <button
-                type="button"
-                id="next-exercise-btn"
-                className="btn btn-primary btn-lg"
-                onClick={handleNext}
-              >
-                <span>{currentIdx + 1 < queue.length ? 'Next Exercise' : 'Finish Lesson'}</span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
+            {evaluation && (
+              <div className="dock-feedback-strip" role="status" aria-live="polite">
+                <div className="dock-feedback-header">
+                  <div className="dock-feedback-title">
+                    {evaluation.isCorrect ? (
+                      <CheckCircle2 size={18} className="feedback-check-icon" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={18} aria-hidden="true" />
+                    )}
+                    <span>
+                      {feedbackHeadline
+                        ? evaluation.isCorrect
+                          ? `${feedbackHeadline.malay} Correct!`
+                          : feedbackHeadline.malay
+                        : evaluation.feedbackTitle}
+                    </span>
+                  </div>
+
+                  <div className="dock-feedback-tools">
+                    {currentExercise.audioText && currentExercise.audioLang && (
+                      <AudioButton
+                        audioId={currentExercise.audioId}
+                        text={currentExercise.audioText}
+                        lang={currentExercise.audioLang}
+                        showSlow={expandFeedbackDetails}
+                        compact
+                        label="Hear"
+                      />
+                    )}
+                    {hasLongerNote && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        aria-expanded={expandFeedbackDetails}
+                        onClick={() => setExpandFeedbackDetails((v) => !v)}
+                      >
+                        <span>{expandFeedbackDetails ? 'Less' : 'More'}</span>
+                        {expandFeedbackDetails ? (
+                          <ChevronDown size={14} aria-hidden="true" />
+                        ) : (
+                          <ChevronUp size={14} aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {!evaluation.isCorrect && (
+                  <p className="dock-feedback-answer">
+                    <strong>Correct answer:</strong> {currentExercise.standardAnswer}
+                  </p>
+                )}
+
+                <p
+                  className={`dock-feedback-explain ${
+                    evaluation.isCorrect && !expandFeedbackDetails ? 'clamped' : ''
+                  }`}
+                >
+                  {currentExercise.explanation}
+                </p>
+
+                {currentExercise.usageTip && (expandFeedbackDetails || !evaluation.isCorrect) && (
+                  <p className="dock-feedback-tip">Tip: {currentExercise.usageTip}</p>
+                )}
+              </div>
             )}
+
+            <div className="dock-cta-row">
+              {!evaluation ? (
+                <button
+                  type="submit"
+                  form="lesson-exercise-form"
+                  id="check-answer-btn"
+                  className="btn btn-primary dock-cta-btn"
+                  disabled={!canCheck}
+                >
+                  Check Answer
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  id="next-exercise-btn"
+                  className="btn btn-primary dock-cta-btn"
+                  onClick={handleNext}
+                >
+                  <span>{currentIdx + 1 < queue.length ? 'Continue' : 'Finish Lesson'}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

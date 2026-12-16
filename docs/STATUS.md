@@ -42,6 +42,10 @@
   - **Redesigned Lesson Celebration Summary (`LessonCelebrationSummary.tsx`)**: Distinct tiers for Standard, Perfect Lesson (100%), New Personal Best Combo, Unit Completed, Daily Goal Reached, and New Achievements, with animated Rimau victory pose, capped GPU confetti/stars, animated XP count-up + **Skip** button, real metrics, single-award idempotency guard, and expandable **Review Mistakes** with audio replay.
   - **Original Procedural Web Audio SFX (`src/engine/soundEffects.ts`) & Haptics (`src/engine/haptics.ts`)**: 13 original synthesized Web Audio effects with educational speech priority (yields to Kore/Aoede pronunciation), plus feature-detected Vibration API service with native mobile bridge hook.
   - **Settings Preferences & Dev-Only Animation Lab (`SettingsPage.tsx`, `/#/lab`)**: Persistent Sound Effects On/Off, Volume slider + Test Chime, Vibration toggle with honest browser support readout, Mascot Animations toggle, Celebration Effects toggle, and Reduced Motion (`System` / `On` / `Off`), plus lazy-loaded dev-only Animation & Feedback Lab at `/#/lab` (excluded from primary nav & PWA precache).
+- **Seamless Zero-Scroll Mobile Lesson Refinement (2026-12-16)**:
+  - **Single-Viewport Exercise Layout (`LessonPage.tsx`, `LessonPage.css`)**: Reduced post-answer exercise form height from **`892px` → `393px`** with **`0px` layout shift** across all 4 options when feedback appears; verified clean fit without horizontal overflow across **`320×568`**, **`375×812`**, **`390×844`**, and **`430×932`** viewports and all 6 exercise types (`multiple-choice`, `listening`, `word-match`, `sentence-builder`, `fill-blank`, `translation`).
+  - **Temporary Non-Blocking Celebration Overlays (`LessonOverlayEffects.tsx`, `celebrationConfig.ts`)**: Configurable auto-dismissing overlays (`440ms` checkmark pop, `820ms` floating `+XP`, `1000ms` 3× combo, `1200ms` 5× combo, `1500ms` 10× combo, `1900ms` major milestones, `1150ms` temporary Rimau companion peek) rendered with `pointer-events: none` and anti-stacking single-event replacement so Continue is never blocked.
+  - **Compact Anchored Bottom Feedback Sheet**: Replaced oversized permanent in-card feedback with a compact bottom sheet (`Hear` audio + expandable `More`/`Less` details & Slow audio on correct answers; persistent correction + explanation until learner taps `Continue` on incorrect answers).
 
 ---
 
@@ -51,9 +55,9 @@
 | :--- | :--- |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
-| `npm run test` | Pass (7 test files, 29/29 Vitest tests passed — including combo, duplicate protection, 13 SFX + speech priority, haptics, legacy state hydration, Settings persistence, reduced motion, and 100% Kore/Aoede audio coverage) |
-| `npm run build` | Pass (48 precache entries, `939.42 KiB` including all 36 static MP3s; lazy `FeedbackLabPage`, `VoiceAuditionPage`, and `audioInlineBundle` excluded from precache) |
-| Remote Browser QA — Mobile `390×844`, Desktop `1280×800`, Lesson 1 & 2, Settings, Light/Dark, `/#/lab` | Pass — all 15 Rimau states, 13 SFX, combo milestones, Perfect/Standard Celebration Summary + Review Mistakes, Settings Sound & Motion controls, and Lesson feedback verified with 0 console errors |
+| `npm run test` | Pass (7 test files, 30/30 Vitest tests passed — including configurable overlay timings, persistent error correction, combo/duplicate protection, 13 SFX + speech priority, haptics, legacy state hydration, Settings persistence, reduced motion, and 100% Kore/Aoede audio coverage) |
+| `npm run build` | Pass (48 precache entries including all 36 static MP3s; lazy `FeedbackLabPage`, `VoiceAuditionPage`, and `audioInlineBundle` excluded from precache) |
+| Remote Browser QA — `320×568`, `375×812`, `390×844`, `430×932`, Desktop `1280×800`, all 6 exercise types, `/#/lab` | Pass — `deltaY: 0px` post-answer option stability, overlays auto-dismiss cleanly while error corrections persist, 0 horizontal clipping, 0 console errors |
 
 ---
 

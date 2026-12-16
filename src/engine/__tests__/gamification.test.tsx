@@ -244,4 +244,39 @@ describe('guest state backwards compatibility, settings persistence, and reduced
     expect(persisted.profile.sfxEnabled).toBe(false);
     expect(persisted.profile.reducedMotion).toBe('on');
   });
+
+  it('configures celebration overlay durations within mobile UX bounds and keeps error corrections persistent until Continue', async () => {
+    const { DEFAULT_CELEBRATION_TIMINGS, getComboOverlayDurationMs } = await import(
+      '../celebrationConfig'
+    );
+
+    expect(DEFAULT_CELEBRATION_TIMINGS.checkmarkMs).toBeGreaterThanOrEqual(300);
+    expect(DEFAULT_CELEBRATION_TIMINGS.checkmarkMs).toBeLessThanOrEqual(500);
+    expect(DEFAULT_CELEBRATION_TIMINGS.floatingXpMs).toBeGreaterThanOrEqual(600);
+    expect(DEFAULT_CELEBRATION_TIMINGS.floatingXpMs).toBeLessThanOrEqual(900);
+    expect(getComboOverlayDurationMs(3)).toBe(1000);
+    expect(getComboOverlayDurationMs(5)).toBe(1200);
+    expect(getComboOverlayDurationMs(10)).toBe(1500);
+    expect(getComboOverlayDurationMs(20)).toBeLessThanOrEqual(2000);
+
+    const user = userEvent.setup();
+    render(
+      <AppStateProvider>
+        <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u1-l1']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AppStateProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Begin Exercises/i }));
+    // Choose an incorrect answer on Question 1
+    await user.click(screen.getByRole('radio', { name: /Selamat malam/i }));
+    await user.click(screen.getByRole('button', { name: /Check Answer/i }));
+
+    // Correction stays visible in compact bottom dock until Continue is clicked
+    const statusDock = screen.getByRole('status');
+    expect(statusDock).toHaveTextContent(/Correct answer:/i);
+    expect(statusDock).toHaveTextContent(/Selamat pagi/i);
+    expect(screen.getByRole('button', { name: /Continue/i })).toBeEnabled();
+  });
 });

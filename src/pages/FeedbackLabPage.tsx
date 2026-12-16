@@ -25,6 +25,10 @@ import {
   LessonCelebrationSummary,
   type LessonSummaryMetrics,
 } from '../components/LessonCelebrationSummary';
+import {
+  LessonOverlayEffects,
+  type LessonOverlayEvent,
+} from '../components/LessonOverlayEffects';
 import { setPhonePreviewMode } from '../components/MobilePreviewShell';
 import { RimauMascot } from '../components/RimauMascot';
 import { RIMAU_ANIMATION_STATES, type RimauAnimationState } from '../components/rimauStates';
@@ -54,6 +58,7 @@ export default function FeedbackLabPage() {
 
   const [answerDemo, setAnswerDemo] = useState<'none' | 'correct' | 'incorrect'>('none');
   const [answerBurstKey, setAnswerBurstKey] = useState(0);
+  const [labOverlay, setLabOverlay] = useState<LessonOverlayEvent | null>(null);
 
   const [selectedRimauMood, setSelectedRimauMood] = useState<RimauAnimationState>('waving');
   const [rimauReplayKey, setRimauReplayKey] = useState(0);
@@ -78,12 +83,29 @@ export default function FeedbackLabPage() {
   const sampleMissed = sampleLesson ? sampleLesson.exercises.slice(0, 2) : [];
 
   const triggerAnswerDemo = (kind: 'correct' | 'incorrect') => {
+    const nextId = answerBurstKey + 1;
     setAnswerDemo(kind);
-    setAnswerBurstKey((k) => k + 1);
+    setAnswerBurstKey(nextId);
     if (kind === 'correct') {
+      setLabOverlay({
+        id: nextId * 10 + 1,
+        kind: 'correct',
+        xpDelta: 5,
+        particlePreset: 'sparkle',
+        rimauMood: 'correct',
+        rimauSpeech: 'Bagus!',
+      });
       playSfx('correct');
       vibrate('correct');
     } else {
+      setLabOverlay({
+        id: nextId * 10 + 2,
+        kind: 'incorrect',
+        xpDelta: 0,
+        particlePreset: null,
+        rimauMood: 'incorrect',
+        rimauSpeech: 'Tak apa! Cuba lagi.',
+      });
       playSfx('incorrect');
       vibrate('incorrect');
     }
@@ -104,12 +126,31 @@ export default function FeedbackLabPage() {
 
   const triggerComboMilestone = (threshold: number) => {
     const found = DEFAULT_COMBO_MILESTONES.find((m) => m.threshold === threshold) ?? null;
+    const nextKey = comboBurstKey + 1;
     setDemoCombo(threshold);
     setDemoMilestone(found);
-    setComboBurstKey((k) => k + 1);
+    setComboBurstKey(nextKey);
     const preset: ParticlePreset =
       threshold >= 20 ? 'tiger' : threshold >= 10 ? 'gold' : threshold >= 5 ? 'flame' : 'sparkle';
     setComboPreset(preset);
+    setLabOverlay({
+      id: nextKey * 100 + threshold,
+      kind: 'milestone',
+      xpDelta: 5,
+      milestone: found,
+      particlePreset: preset,
+      rimauMood:
+        threshold >= 20
+          ? 'perfect'
+          : threshold >= 15
+            ? 'jumping'
+            : threshold >= 10
+              ? 'cheering'
+              : threshold >= 5
+                ? 'combo'
+                : 'thumbs-up',
+      rimauSpeech: found?.malayTitle,
+    });
     playSfx('comboMilestone', threshold);
     vibrate('comboMilestone');
     if (threshold >= 15) {
@@ -183,6 +224,7 @@ export default function FeedbackLabPage() {
 
   return (
     <div style={{ minHeight: '100dvh', paddingBottom: '56px' }}>
+      <LessonOverlayEffects event={labOverlay} />
       <header className="app-header">
         <div className="container app-header-inner">
           <Link to="/" className="brand-lockup" aria-label="LearnMalayLah Home">

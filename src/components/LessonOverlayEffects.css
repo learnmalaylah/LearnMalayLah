@@ -1,0 +1,228 @@
+/* Non-blocking fixed overlay stage — zero layout shift, zero scroll impact */
+.lesson-overlay-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 42;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Temporary combo milestone toast banner anchored just below top bar */
+.overlay-milestone-toast {
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: min(calc(100% - 28px), 356px);
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f6b4f, #15803d);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(15, 55, 42, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  will-change: transform, opacity;
+  animation: overlay-toast-life var(--ov-dur, 1200ms) cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.overlay-milestone-toast.tier-flame {
+  background: linear-gradient(135deg, #ea580c, #f59e0b);
+  color: #ffffff;
+}
+
+.overlay-milestone-toast.tier-gold,
+.overlay-milestone-toast.tier-jump {
+  background: linear-gradient(135deg, #d97706, #f3b53f);
+  color: #231702;
+}
+
+.overlay-milestone-toast.tier-tiger {
+  background: linear-gradient(135deg, #0f6b4f, #f59e0b);
+  color: #ffffff;
+  border: 1.5px solid #fde68a;
+}
+
+.overlay-milestone-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+
+.overlay-milestone-sub {
+  font-size: 0.74rem;
+  opacity: 0.92;
+  font-weight: 600;
+}
+
+/* Temporary floating +XP pill rising cleanly near top-right */
+.overlay-floating-xp {
+  position: absolute;
+  top: calc(54px + env(safe-area-inset-top, 0px));
+  right: 18px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.86rem;
+  box-shadow: 0 6px 16px rgba(15, 107, 79, 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  will-change: transform, opacity;
+  animation: overlay-xp-rise var(--xp-dur, 820ms) cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+
+/* Brief animated checkmark pop (300-500ms) */
+.overlay-checkmark-pop {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: 62px;
+  height: 62px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-primary) 92%, transparent);
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgba(15, 107, 79, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  animation: overlay-check-life var(--check-dur, 440ms) cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+/* Temporary Rimau companion peeking in cleanly above the bottom dock and sliding away */
+.overlay-rimau-peek {
+  position: absolute;
+  right: 12px;
+  bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  will-change: transform, opacity;
+  animation: overlay-rimau-life var(--rimau-dur, 1150ms) cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.overlay-rimau-bubble {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  max-width: 190px;
+  line-height: 1.25;
+}
+
+@keyframes overlay-toast-life {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -18px, 0) scale(0.92);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1.02);
+  }
+  24% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -12px, 0) scale(0.96);
+  }
+}
+
+@keyframes overlay-xp-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.8);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  75% {
+    opacity: 1;
+    transform: translate3d(0, -14px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -26px, 0) scale(0.94);
+  }
+}
+
+@keyframes overlay-check-life {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.45);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.08);
+  }
+  75% {
+    opacity: 0.95;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -62%, 0) scale(0.9);
+  }
+}
+
+@keyframes overlay-rimau-life {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.86);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  28% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.9);
+  }
+}
+
+[data-page-hidden='true'] .lesson-overlay-stage,
+[data-reduced-motion='true'] .overlay-checkmark-pop,
+[data-reduced-motion='true'] .overlay-rimau-peek {
+  animation-duration: 180ms !important;
+}
+
+[data-reduced-motion='true'] .overlay-floating-xp,
+[data-reduced-motion='true'] .overlay-milestone-toast {
+  animation: none !important;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reduced-motion='system'] .overlay-floating-xp,
+  [data-reduced-motion='system'] .overlay-milestone-toast {
+    animation: none !important;
+    opacity: 1;
+  }
+}
