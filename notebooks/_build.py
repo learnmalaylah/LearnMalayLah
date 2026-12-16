@@ -245,7 +245,7 @@ print({pathlib.Path(p).name: round(pathlib.Path(p).stat().st_size/1e6, 1) for p 
         code('''
 # ▶ Evaluate Tiny-STT on FLEURS (same 40 clips as the Whisper benchmark) with sherpa-onnx on CPU
 !python ai/asr/fetch_fleurs.py --dest /content/cache/fleurs_ms_my_test.parquet
-!python ai/asr/eval_sherpa.py --model-dir /content/tiny-ctc --parquet /content/cache/fleurs_ms_my_test.parquet -n 40 --out /content/results/tiny-stt-ctc.json
+!python ai/asr/eval_sherpa.py --model-dir /content/tiny-ctc --parquet /content/cache/fleurs_ms_my_test.parquet -n 40 --threads 2 --out /content/results/tiny-stt-ctc.json
 RESULT = pathlib.Path("/content/results/tiny-stt-ctc.json")
 '''),
         code(EXPORT),

@@ -195,3 +195,25 @@ Findings / caveats:
 2. Optional: CPU-only int8 server (CT2 faster-whisper) scaling to zero on a verified free tier; blocked for Mesolitica weights until licence is confirmed.
 3. Fallback: text/typed answer, or labelled browser Web Speech API.
 4. Colab is for experiments only, never production. Transcript comparison is not pronunciation assessment.
+
+## Tiny-Malaysian-STT-CTC (Apache-2.0) - local result
+
+`ai/results/tiny-stt-ctc-cpu.json`: same 40 FLEURS clips, sherpa-onnx int8 on the 4-thread VM CPU.
+
+| Model | Size | WER | CER | RTF | Licence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Scicom Tiny STT CTC | 42.1 MB | 0.163 | 0.050 | 0.023 | Apache-2.0 |
+| malaysian-whisper-base | 145 MB (CT2 int8 78 MB) | 0.221 | 0.062 | 0.139 | undeclared |
+| malaysian-whisper-small-v3 | 483 MB (CT2 int8 250 MB) | 0.129 | 0.045 | 0.354 | undeclared |
+
+It is more accurate than Whisper base, ~6x faster, and ~3.5x smaller than base. Small-v3 remains the most accurate. The model's training data includes private telephony and teacher-model transcripts: a data-provenance review is still needed before commercial use. FLEURS is read speech; real learner audio will differ.
+
+## Offline speech recognition in mobile browsers (assessment)
+
+- Feasible candidate: Tiny STT int8 (42 MB) through sherpa-onnx WASM or onnxruntime-web, in a Web Worker, opt-in download cached via Cache API / service worker.
+- Risks (not yet tested on real devices): iOS Safari WASM memory limits, first-download size on mobile data, WASM threads need cross-origin isolation headers, battery. Whisper small/base ONNX in the browser is too heavy for low-end phones.
+- Next step: Notebook 03 confirms accuracy/size in Colab; then prototype a lazy-loaded worker provider behind `SpeechToTextProvider`. Not yet implemented.
+
+## Speaking Lab HTTP 403 - root cause
+
+The 403 comes from the **remote browser sandbox**, not the app: any request from the sandbox browser to `localhost` sub-resources (even `/favicon.ico`) returns `destination IP is blocked by guest SSRF policy: private/loopback IP ::1 requires explicit literal host permission`. The Vite proxy and `serve.py` return 200 (curl, with and without Origin headers) and CORS stays localhost-only (no wildcard). No security was weakened and the sandbox policy was not bypassed. On your own machine this check works; verify the Lab there against a local dev server.
