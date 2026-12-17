@@ -1,221 +1,279 @@
-import { Search } from 'lucide-react';
+import { ArrowRight, BookMarked, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import { RegisterBadge } from '../components/RegisterBadge';
+import { RimauMascot } from '../components/RimauMascot';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { useAppState } from '../context/AppStateContext';
-import { getAllVocabulary } from '../curriculum';
-import type { RegisterType } from '../curriculum/types';
+import { getUnlockedVocabularyCollection } from '../engine/vocabulary';
 
+/**
+ * Personal "My Vocabulary" collection (replaces the unrestricted Reference dictionary).
+ * Only displays words unlocked by completing their associated lessons in the active course.
+ */
 export function ReferencePage() {
-  const { state, setActiveCourse } = useAppState();
+  const { state } = useAppState();
+  const isMsUi = state.profile.activeCourse === 'ms-to-en';
   const [query, setQuery] = useState('');
-  const [registerFilter, setRegisterFilter] = useState<'all' | RegisterType>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const entries = useMemo(
-    () => getAllVocabulary(state.profile.activeCourse),
-    [state.profile.activeCourse],
+  const collection = useMemo(
+    () => getUnlockedVocabularyCollection(state.profile.activeCourse, state.progress.lessons),
+    [state.profile.activeCourse, state.progress.lessons],
   );
 
-  const filtered = useMemo(() => {
+  const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return entries.filter((item) => {
-      if (registerFilter !== 'all' && item.register !== registerFilter) return false;
-      if (!q) return true;
-      return (
-        item.lemma.toLowerCase().includes(q) ||
-        item.meaning.toLowerCase().includes(q) ||
-        item.standardForm.toLowerCase().includes(q) ||
-        item.conversationalForms.some((f) => f.toLowerCase().includes(q))
-      );
-    });
-  }, [entries, query, registerFilter]);
+    return collection.groups
+      .map((group) => ({
+        ...group,
+        entries: group.entries.filter(({ item }) => {
+          if (!q) return true;
+          return (
+            item.lemma.toLowerCase().includes(q) ||
+            item.meaning.toLowerCase().includes(q) ||
+            item.standardForm.toLowerCase().includes(q) ||
+            item.conversationalForms.some((f) => f.toLowerCase().includes(q))
+          );
+        }),
+      }))
+      .filter((group) => group.entries.length > 0);
+  }, [collection.groups, query]);
+
+  const progressPct =
+    collection.totalCourseWords > 0
+      ? Math.round((collection.unlockedCount / collection.totalCourseWords) * 100)
+      : 0;
 
   return (
-    <div className="container animate-rise">
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-          marginBottom: '16px',
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.85rem)', marginBottom: '4px' }}>
-            Phrasebook &amp; Register Guide
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '60ch' }}>
-            Compare <strong>Standard (DBP)</strong> and <strong>Everyday</strong> Malaysian forms
-            side by side with practical usage tips.
-          </p>
-        </div>
-
-        <div className="course-switcher" role="group" aria-label="Course reference filter">
-          <button
-            type="button"
-            className={`course-switcher-btn ${state.profile.activeCourse === 'en-to-ms' ? 'active' : ''}`}
-            onClick={() => setActiveCourse('en-to-ms')}
-          >
-            English → Malay
-          </button>
-          <button
-            type="button"
-            className={`course-switcher-btn ${state.profile.activeCourse === 'ms-to-en' ? 'active' : ''}`}
-            onClick={() => setActiveCourse('ms-to-en')}
-          >
-            Malay → English
-          </button>
-        </div>
+    <div className="container-narrow animate-rise" style={{ display: 'grid', gap: '16px' }}>
+      <div>
+        <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.8rem)', marginBottom: '4px' }}>
+          {isMsUi ? 'Kosa Kata Saya' : 'My Vocabulary'}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          {isMsUi
+            ? 'Perkataan yang anda kumpulkan selepas menamatkan pelajaran.'
+            : 'Words and phrases you unlock as you complete lessons.'}
+        </p>
       </div>
 
-      {/* Search & Register Filters */}
-      <div
-        className="card card-padded"
-        style={{
-          marginBottom: '16px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-        }}
-      >
+      {/* Collection Progress */}
+      <section className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
         <div
           style={{
-            position: 'relative',
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            flexWrap: 'wrap',
           }}
         >
-          <Search
-            size={17}
-            aria-hidden="true"
-            style={{ position: 'absolute', left: '14px', color: 'var(--text-muted)' }}
-          />
-          <label htmlFor="reference-search" className="sr-only">
-            Search phrases
-          </label>
-          <input
-            id="reference-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search phrase or meaning..."
+          <span
             style={{
-              width: '100%',
-              minHeight: '44px',
-              padding: '10px 14px 10px 40px',
-              borderRadius: 'var(--radius-pill)',
-              border: '1.5px solid var(--border-subtle)',
-              background: 'var(--bg-canvas)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontWeight: 700,
+              fontSize: '0.96rem',
             }}
-          />
-        </div>
-
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {(['all', 'both', 'standard', 'conversational'] as const).map((reg) => (
-            <button
-              key={reg}
-              type="button"
-              className={`btn btn-sm ${registerFilter === reg ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setRegisterFilter(reg)}
-            >
-              {reg === 'all'
-                ? 'All'
-                : reg === 'both'
-                  ? 'Formal & Everyday'
-                  : reg === 'standard'
-                    ? 'Standard'
-                    : 'Everyday'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Vocabulary Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '14px',
-        }}
-      >
-        {filtered.map((item) => (
-          <article
-            key={item.id}
-            className="card card-padded"
-            style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
           >
-            <div>
-              <RegisterBadge register={item.register} />
-            </div>
+            <BookMarked size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <span>
+              {collection.unlockedCount} / {collection.totalCourseWords}{' '}
+              {isMsUi ? 'perkataan dikumpul' : 'words collected'}
+            </span>
+          </span>
+          <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            {progressPct}%
+          </span>
+        </div>
+        <div
+          className="progress-track"
+          style={{ height: '8px' }}
+          aria-label={`Vocabulary collection ${progressPct}% complete`}
+        >
+          <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+        </div>
+      </section>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-              <div>
-                <h2 style={{ fontSize: '1.22rem', marginBottom: '2px' }}>{item.lemma}</h2>
-                <p style={{ color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.94rem' }}>
-                  {item.meaning}
-                </p>
-              </div>
-              {item.illustrationId && <VocabIllustration illustrationId={item.illustrationId} size={48} />}
-            </div>
-
-            <div
+      {collection.unlockedCount === 0 ? (
+        <section
+          className="card-elevated card-padded"
+          style={{ textAlign: 'center', padding: '28px 18px', display: 'grid', gap: '14px' }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <RimauMascot size="md" mood="waving" priority />
+          </div>
+          <div style={{ display: 'grid', gap: '6px' }}>
+            <h2 style={{ fontSize: '1.25rem' }}>
+              {isMsUi ? 'Koleksi kosa kata anda sedia bermula' : 'Your word collection starts here'}
+            </h2>
+            <p
               style={{
-                padding: '11px 12px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--bg-subtle)',
-                fontSize: '0.86rem',
-                display: 'grid',
-                gap: '5px',
+                color: 'var(--text-secondary)',
+                fontSize: '0.92rem',
+                maxWidth: '42ch',
+                margin: '0 auto',
               }}
             >
-              <div>
-                <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard:</strong>{' '}
-                {item.standardForm}
-              </div>
-              <div>
-                <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
-                {item.conversationalForms.join(' · ')}
-              </div>
-              <div>
-                <strong>Example:</strong> {item.exampleSentence}{' '}
-                <span style={{ color: 'var(--text-secondary)' }}>({item.exampleTranslation})</span>
-              </div>
-            </div>
+              {isMsUi
+                ? 'Tamatkan pelajaran pertama anda untuk membuka kunci dan mengumpul perkataan baru di sini.'
+                : 'Complete your first lesson to unlock words here with audio, examples, and everyday tips.'}
+            </p>
+          </div>
+          <div>
+            <Link to="/learn" className="btn btn-primary btn-lg" id="vocab-empty-start-cta">
+              <span>{isMsUi ? 'Mula Belajar' : 'Start Learning'}</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Search Unlocked Vocabulary Only */}
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <Search
+              size={18}
+              aria-hidden="true"
+              style={{ position: 'absolute', left: '14px', color: 'var(--text-muted)' }}
+            />
+            <label htmlFor="vocabulary-search" className="sr-only">
+              {isMsUi ? 'Cari kosa kata yang dibuka' : 'Search unlocked vocabulary'}
+            </label>
+            <input
+              id="vocabulary-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={isMsUi ? 'Cari perkataan anda...' : 'Search your unlocked words...'}
+              style={{
+                width: '100%',
+                minHeight: '46px',
+                padding: '10px 14px 10px 42px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1.5px solid var(--border-subtle)',
+                background: 'var(--bg-surface)',
+              }}
+            />
+          </div>
 
-            {item.usageTip && (
-              <p
-                style={{
-                  fontSize: '0.83rem',
-                  color: 'var(--text-secondary)',
-                  padding: '8px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <strong>Usage tip:</strong> {item.usageTip}
+          {filteredGroups.length === 0 ? (
+            <div className="card card-padded" style={{ textAlign: 'center' }}>
+              <p style={{ color: 'var(--text-secondary)' }}>
+                {isMsUi
+                  ? `Tiada perkataan yang dibuka sepadan dengan “${query}”.`
+                  : `No unlocked words match “${query}”.`}
               </p>
-            )}
-
-            <div style={{ marginTop: 'auto', paddingTop: '4px' }}>
-              <AudioButton
-                audioId={item.audioId}
-                text={item.audioText}
-                lang={item.audioLang}
-                showSlow
-                compact
-                label="Listen"
-              />
             </div>
-          </article>
-        ))}
-      </div>
+          ) : (
+            <div style={{ display: 'grid', gap: '18px' }}>
+              {filteredGroups.map((group) => (
+                <section key={group.unitId} style={{ display: 'grid', gap: '10px' }}>
+                  <h2
+                    style={{
+                      fontSize: '0.92rem',
+                      fontWeight: 700,
+                      color: 'var(--text-secondary)',
+                      paddingLeft: '4px',
+                    }}
+                  >
+                    Unit {group.unitOrder} · {group.unitTitle}
+                  </h2>
 
-      {filtered.length === 0 && (
-        <div className="card card-padded" style={{ textAlign: 'center', marginTop: '12px' }}>
-          <p style={{ color: 'var(--text-secondary)' }}>No phrases match “{query}”.</p>
-        </div>
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {group.entries.map(({ item, lessonOrder, lessonTitle }) => {
+                      const isExpanded = expandedId === item.id;
+                      return (
+                        <article key={item.id} className="card vocab-row-card">
+                          <div className="vocab-row-main">
+                            <button
+                              type="button"
+                              className="vocab-row-trigger"
+                              aria-expanded={isExpanded}
+                              onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                            >
+                              <div style={{ textAlign: 'left', minWidth: 0 }}>
+                                <div className="vocab-row-lemma">{item.lemma}</div>
+                                <div className="vocab-row-meaning">{item.meaning}</div>
+                              </div>
+                              <span className="vocab-row-chevron" aria-hidden="true">
+                                {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                              </span>
+                            </button>
+
+                            <div className="vocab-row-audio">
+                              <AudioButton
+                                audioId={item.audioId}
+                                text={item.audioText}
+                                lang={item.audioLang}
+                                showSlow
+                                compact
+                                label={isMsUi ? 'Dengar' : 'Listen'}
+                              />
+                            </div>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="vocab-row-details animate-rise">
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '10px',
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                  <RegisterBadge register={item.register} />
+                                  <span className="badge badge-neutral">
+                                    {isMsUi ? 'Pelajaran' : 'Lesson'} {lessonOrder} · {lessonTitle}
+                                  </span>
+                                </div>
+                                {item.illustrationId && (
+                                  <VocabIllustration illustrationId={item.illustrationId} size={46} />
+                                )}
+                              </div>
+
+                              <div className="vocab-detail-grid">
+                                <div>
+                                  <strong style={{ color: 'var(--reg-standard-ink)' }}>
+                                    {isMsUi ? 'Rasmi / Standard:' : 'Standard:'}
+                                  </strong>{' '}
+                                  {item.standardForm}
+                                </div>
+                                <div>
+                                  <strong style={{ color: 'var(--reg-conv-ink)' }}>
+                                    {isMsUi ? 'Harian:' : 'Everyday:'}
+                                  </strong>{' '}
+                                  {item.conversationalForms.join(' · ')}
+                                </div>
+                                <div>
+                                  <strong>{isMsUi ? 'Contoh:' : 'Example:'}</strong>{' '}
+                                  {item.exampleSentence}{' '}
+                                  <span style={{ color: 'var(--text-secondary)' }}>
+                                    ({item.exampleTranslation})
+                                  </span>
+                                </div>
+                                {item.usageTip && (
+                                  <div style={{ color: 'var(--text-secondary)' }}>
+                                    <strong>{isMsUi ? 'Tip:' : 'Tip:'}</strong> {item.usageTip}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

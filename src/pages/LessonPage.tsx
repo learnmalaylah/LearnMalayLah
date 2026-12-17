@@ -632,57 +632,29 @@ function LessonSession({
         }`}
       >
         {phase === 'intro' && (
-          <div className="card-elevated exercise-card animate-rise">
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <span className="badge badge-standard">
-                {lesson.courseId === 'en-to-ms' ? 'English → Malay' : 'Malay → English'}
+          <div className="card-elevated exercise-card animate-rise" style={{ gap: '14px' }}>
+            <div style={{ display: 'grid', gap: '6px' }}>
+              <span
+                style={{
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  color: 'var(--brand-primary-ink)',
+                }}
+              >
+                {lesson.courseId === 'ms-to-en'
+                  ? `Pelajaran ${lesson.order} · ${lesson.exercises.length} latihan · ~${lesson.estimatedMinutes} min`
+                  : `Lesson ${lesson.order} · ${lesson.exercises.length} exercises · ~${lesson.estimatedMinutes} min`}
               </span>
-              <span className="badge badge-neutral">
-                {lesson.exercises.length} exercises · ~{lesson.estimatedMinutes} min
-              </span>
-            </div>
-
-            <div>
-              <h1 style={{ fontSize: 'clamp(1.3rem, 4.6vw, 1.7rem)', marginBottom: '4px' }}>
-                {lesson.title}
-              </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              <h1 style={{ fontSize: 'clamp(1.35rem, 4.8vw, 1.7rem)' }}>{lesson.title}</h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
                 {lesson.objective}
               </p>
             </div>
 
-            <div className="lesson-intro-guide">
-              <h2 style={{ fontSize: '0.92rem' }}>Formal &amp; Everyday Guide</h2>
-              <div style={{ fontSize: '0.86rem' }}>
-                <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard:</strong>{' '}
-                {lesson.registerFocus.standardForm}
-              </div>
-              <div style={{ fontSize: '0.86rem' }}>
-                <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
-                {lesson.registerFocus.conversationalForm}
-              </div>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                {lesson.registerFocus.contextNote}
-              </p>
-              <p
-                style={{
-                  fontSize: '0.8rem',
-                  color: 'var(--accent-hibiscus-ink)',
-                  background: 'var(--accent-hibiscus-soft)',
-                  padding: '6px 9px',
-                  borderRadius: 'var(--radius-sm)',
-                }}
-              >
-                <strong>Tip:</strong> {lesson.registerFocus.doNotOvergeneralize}
-              </p>
-            </div>
-
             {lesson.vocabulary.length > 0 && (
-              <div className="lesson-intro-guide" aria-label="Lesson key phrases preview">
-                <h2 style={{ fontSize: '0.92rem' }}>
-                  {lesson.courseId === 'ms-to-en'
-                    ? 'Dengar Kosa Kata Pelajaran'
-                    : 'Preview Key Phrases'}
+              <div style={{ display: 'grid', gap: '8px' }} aria-label="Lesson key phrases preview">
+                <h2 style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+                  {lesson.courseId === 'ms-to-en' ? 'Frasa Utama' : 'Key Phrases'}
                 </h2>
                 <div style={{ display: 'grid', gap: '8px' }}>
                   {lesson.vocabulary.map((v) => (
@@ -693,13 +665,15 @@ function LessonSession({
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '10px',
-                        padding: '6px 0',
-                        borderTop: '1px solid var(--border-subtle)',
+                        flexWrap: 'wrap',
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--bg-subtle)',
                       }}
                     >
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{v.lemma}</div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      <div style={{ minWidth: 0, flex: '1 1 130px' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{v.lemma}</div>
+                        <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                           {v.meaning}
                         </div>
                       </div>
@@ -709,7 +683,7 @@ function LessonSession({
                         lang={v.audioLang}
                         compact
                         showSlow
-                        label="Listen"
+                        label={lesson.courseId === 'ms-to-en' ? 'Dengar' : 'Listen'}
                       />
                     </div>
                   ))}
@@ -717,13 +691,50 @@ function LessonSession({
               </div>
             )}
 
-            <RimauMascot
-              size="xs"
-              mood="waving"
-              priority
-              speech={lesson.culturalMicroNote}
-              caption="Rimau's Note · No hearts lost for mistakes — practice freely!"
-            />
+            <details className="learn-more-details">
+              <summary className="learn-more-summary">
+                <span>
+                  {lesson.courseId === 'ms-to-en'
+                    ? 'Ketahui Lebih Lanjut · Rasmi & Harian'
+                    : 'Learn More · Formal & Everyday Tips'}
+                </span>
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              <div className="learn-more-body">
+                <div>
+                  <strong style={{ color: 'var(--reg-standard-ink)' }}>
+                    {lesson.courseId === 'ms-to-en' ? 'Rasmi / Standard:' : 'Standard:'}
+                  </strong>{' '}
+                  {lesson.registerFocus.standardForm}
+                </div>
+                <div>
+                  <strong style={{ color: 'var(--reg-conv-ink)' }}>
+                    {lesson.courseId === 'ms-to-en' ? 'Harian:' : 'Everyday:'}
+                  </strong>{' '}
+                  {lesson.registerFocus.conversationalForm}
+                </div>
+                <p>{lesson.registerFocus.contextNote}</p>
+                <p
+                  style={{
+                    color: 'var(--accent-hibiscus-ink)',
+                    background: 'var(--accent-hibiscus-soft)',
+                    padding: '8px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.83rem',
+                  }}
+                >
+                  <strong>Tip:</strong> {lesson.registerFocus.doNotOvergeneralize}
+                </p>
+                <div style={{ paddingTop: '4px' }}>
+                  <RimauMascot
+                    size="xs"
+                    mood="waving"
+                    priority
+                    speech={lesson.culturalMicroNote}
+                  />
+                </div>
+              </div>
+            </details>
           </div>
         )}
 
@@ -1362,7 +1373,7 @@ function LessonSession({
                 className="btn btn-primary dock-cta-btn"
                 onClick={startLesson}
               >
-                <span>Begin Exercises</span>
+                <span>{lesson.courseId === 'ms-to-en' ? 'Mula Pelajaran' : 'Begin Lesson'}</span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             </div>

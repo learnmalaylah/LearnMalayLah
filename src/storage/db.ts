@@ -150,12 +150,18 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
       ? obj.progress.unlockedOverrides
       : undefined;
 
+  const hasExistingLearnerProgress =
+    Object.keys(lessons).length > 0 ||
+    (typeof obj.progress.xp === 'number' && obj.progress.xp > 0) ||
+    Object.keys(obj.progress.reviewItems ?? {}).length > 0;
+
   return {
     schemaVersion: 2,
     updatedAt: nowMs,
     profile: {
       ...base.profile,
       ...obj.profile,
+      onboardingCompleted: Boolean(obj.profile.onboardingCompleted || hasExistingLearnerProgress),
       sfxVolume: rawSfxVolume,
       reducedMotion: rawReducedMotion,
     },

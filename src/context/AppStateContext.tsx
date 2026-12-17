@@ -20,11 +20,11 @@ import {
   updateDailyStreak,
   type ReviewRating,
 } from '../engine/srs';
+import { inspectImportedBackupJson, mergeGuestStates } from '../storage/backup';
 import {
   clearGuestState,
   createDefaultGuestState,
   loadGuestState,
-  parseImportedGuestState,
   saveGuestState,
 } from '../storage/db';
 import type { GuestAppState, PassportStampRecord, UserProfile } from '../storage/types';
@@ -65,7 +65,7 @@ interface AppStateContextValue {
   setActiveCourse: (courseId: CourseDirection) => void;
   recordLessonCompletion: (payload: LessonCompletionPayload) => LessonCompletionResult;
   recordReviewRating: (vocabId: string, rating: ReviewRating) => void;
-  importStateJson: (rawJson: string) => boolean;
+  importStateJson: (rawJson: string, mode?: 'replace' | 'merge') => boolean;
   resetAllProgress: () => Promise<void>;
 }
 
@@ -410,11 +410,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [commitState],
   );
 
-  const importStateJson = useCallback((rawJson: string) => {
-    const parsed = parseImportedGuestState(rawJson);
-    if (!parsed) return false;
-    setState(parsed);
-    void saveGuestState(parsed);
+  const importStateJson = useCallback((rawJson: string, mode: 'replace' | 'merge' = 'replace') => {
+    const inspected = inspectImportedBackupJson(rawJson);
+    if (!inspected.ok) return false;
+    setState((prev) => {
+      const next = mode === 'merge' ? mergeGuestStates(prev, inspected.state) : inspected.state;
+      void saveGuestState(next);
+      return next;
+    });
     return true;
   }, []);
 

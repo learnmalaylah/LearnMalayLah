@@ -32,8 +32,8 @@
 .lesson-stage {
   flex: 1;
   padding-top: 10px;
-  /* Reserve exact clearance for bottom action dock; grows smoothly only when needed */
-  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  /* Reserve generous clearance for bottom action dock so intro Learn More never clips */
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 .lesson-stage.has-compact-feedback {

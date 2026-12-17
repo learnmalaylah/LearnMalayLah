@@ -7,7 +7,15 @@ import { setPhonePreviewMode } from './MobilePreviewShell';
 
 export function AppLayout() {
   const { state, resolvedTheme, updateProfile } = useAppState();
+  const isMsUi = state.profile.activeCourse === 'ms-to-en';
   const dueCount = getDueReviewItems(state.progress.reviewItems, state.profile.activeCourse).length;
+
+  const navLabels = {
+    learn: isMsUi ? 'Belajar' : 'Learn',
+    review: isMsUi ? 'Ulang Kaji' : 'Review',
+    vocabulary: isMsUi ? 'Kosa Kata' : 'Vocabulary',
+    settings: isMsUi ? 'Tetapan' : 'Settings',
+  };
 
   const toggleTheme = () => {
     updateProfile({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' });
@@ -21,7 +29,7 @@ export function AppLayout() {
 
       <header className="app-header">
         <div className="container app-header-inner">
-          <Link to="/" className="brand-lockup" aria-label="LearnMalayLah Home">
+          <Link to="/learn" className="brand-lockup" aria-label="LearnMalayLah Home">
             <BrandLogo size={34} />
             <span>LearnMalayLah</span>
           </Link>
@@ -29,14 +37,14 @@ export function AppLayout() {
           <nav className="desktop-nav" aria-label="Primary navigation">
             <NavLink to="/learn" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               <Compass size={17} aria-hidden="true" />
-              <span>Learn</span>
+              <span>{navLabels.learn}</span>
             </NavLink>
             <NavLink
               to="/review"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
               <RefreshCw size={17} aria-hidden="true" />
-              <span>Review</span>
+              <span>{navLabels.review}</span>
               {dueCount > 0 && (
                 <span className="badge badge-conversational" style={{ padding: '2px 7px' }}>
                   {dueCount}
@@ -44,18 +52,18 @@ export function AppLayout() {
               )}
             </NavLink>
             <NavLink
-              to="/reference"
+              to="/vocabulary"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
               <BookMarked size={17} aria-hidden="true" />
-              <span>Reference</span>
+              <span>{navLabels.vocabulary}</span>
             </NavLink>
             <NavLink
               to="/settings"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
               <Settings size={17} aria-hidden="true" />
-              <span>Settings</span>
+              <span>{navLabels.settings}</span>
             </NavLink>
           </nav>
 
@@ -102,7 +110,7 @@ export function AppLayout() {
           <span className="mobile-tab-icon-wrap">
             <Compass size={20} aria-hidden="true" />
           </span>
-          <span>Learn</span>
+          <span>{navLabels.learn}</span>
         </NavLink>
         <NavLink
           to="/review"
@@ -116,16 +124,16 @@ export function AppLayout() {
               </span>
             )}
           </span>
-          <span>Review</span>
+          <span>{navLabels.review}</span>
         </NavLink>
         <NavLink
-          to="/reference"
+          to="/vocabulary"
           className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
         >
           <span className="mobile-tab-icon-wrap">
             <BookMarked size={20} aria-hidden="true" />
           </span>
-          <span>Reference</span>
+          <span>{navLabels.vocabulary}</span>
         </NavLink>
         <NavLink
           to="/settings"
@@ -134,7 +142,7 @@ export function AppLayout() {
           <span className="mobile-tab-icon-wrap">
             <Settings size={20} aria-hidden="true" />
           </span>
-          <span>Settings</span>
+          <span>{navLabels.settings}</span>
         </NavLink>
       </nav>
     </>

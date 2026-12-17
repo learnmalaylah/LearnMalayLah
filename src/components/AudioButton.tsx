@@ -68,11 +68,11 @@ export function AudioButton({
   const isSlowPlaying = playingMode === 'slow';
 
   return (
-    <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '6px' }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+    <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '6px', maxWidth: '100%' }}>
+      <div className="audio-btn-group">
         <button
           type="button"
-          className={`btn ${isNormalPlaying ? 'btn-primary' : 'btn-secondary'} ${compact ? 'btn-sm' : ''}`}
+          className={`btn audio-btn ${isNormalPlaying ? 'btn-primary' : 'btn-secondary'} ${compact ? 'is-compact' : ''}`}
           onClick={() => handlePlay('normal')}
           aria-label={isNormalPlaying ? `Stop audio: ${text}` : `Play audio: ${text}`}
           aria-pressed={isNormalPlaying}
@@ -80,7 +80,7 @@ export function AudioButton({
           {isNormalPlaying ? (
             <Square size={15} aria-hidden="true" />
           ) : (
-            <Volume2 size={18} aria-hidden="true" />
+            <Volume2 size={17} aria-hidden="true" />
           )}
           <span>{isNormalPlaying ? 'Stop' : label}</span>
         </button>
@@ -88,15 +88,15 @@ export function AudioButton({
         {showSlow && (
           <button
             type="button"
-            className={`btn ${isSlowPlaying ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+            className={`btn audio-btn ${isSlowPlaying ? 'btn-primary' : 'btn-secondary'} ${compact ? 'is-compact' : ''}`}
             onClick={() => handlePlay('slow')}
             aria-label={isSlowPlaying ? `Stop slow audio: ${text}` : `Play slow audio: ${text}`}
             aria-pressed={isSlowPlaying}
           >
             {isSlowPlaying ? (
-              <Square size={14} aria-hidden="true" />
+              <Square size={15} aria-hidden="true" />
             ) : (
-              <Turtle size={16} aria-hidden="true" />
+              <Turtle size={17} aria-hidden="true" />
             )}
             <span>{isSlowPlaying ? 'Stop' : 'Slow'}</span>
           </button>

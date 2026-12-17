@@ -54,7 +54,7 @@ function buildCurvePath(x1: number, y1: number, x2: number, y2: number): string 
 }
 
 export function DashboardPage() {
-  const { state, setActiveCourse, resolvedTheme, effectiveReducedMotion } = useAppState();
+  const { state, resolvedTheme, effectiveReducedMotion } = useAppState();
   const activeCourse = getCourse(state.profile.activeCourse);
   const isMsUi = activeCourse.id === 'ms-to-en';
   const isDark = resolvedTheme === 'dark';
@@ -108,41 +108,16 @@ export function DashboardPage() {
 
   return (
     <div className="container-narrow animate-rise dashboard-shell">
-      {/* Compact Header & Course Switcher */}
+      {/* Clean Header (Language switching lives in Settings) */}
       <div className="dashboard-top-row">
         <div>
           <h1 style={{ fontSize: 'clamp(1.35rem, 4.5vw, 1.7rem)' }}>
             {isMsUi ? 'Kembara Bahasa Inggeris' : 'Malaysian Adventure'}
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
-            {activeCourse.subtitle} · {progression.completedLessonsCount}/
-            {progression.totalPlayableCount} {isMsUi ? 'selesai' : 'stops completed'}
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+            {progression.completedLessonsCount}/{progression.totalPlayableCount}{' '}
+            {isMsUi ? 'pelajaran selesai' : 'lessons completed'}
           </p>
-        </div>
-
-        <div className="course-switcher" role="group" aria-label="Course direction">
-          <button
-            type="button"
-            id="switch-course-en-ms"
-            className={`course-switcher-btn ${activeCourse.id === 'en-to-ms' ? 'active' : ''}`}
-            onClick={() => {
-              setLockedNotice(null);
-              setActiveCourse('en-to-ms');
-            }}
-          >
-            English → Malay
-          </button>
-          <button
-            type="button"
-            id="switch-course-ms-en"
-            className={`course-switcher-btn ${activeCourse.id === 'ms-to-en' ? 'active' : ''}`}
-            onClick={() => {
-              setLockedNotice(null);
-              setActiveCourse('ms-to-en');
-            }}
-          >
-            Malay → English
-          </button>
         </div>
       </div>
 

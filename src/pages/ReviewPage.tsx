@@ -96,8 +96,8 @@ export function ReviewPage() {
                 <Link to="/learn" className="btn btn-primary">
                   Continue Learning
                 </Link>
-                <Link to="/reference" className="btn btn-secondary">
-                  Open Reference
+                <Link to="/vocabulary" className="btn btn-secondary">
+                  {state.profile.activeCourse === 'ms-to-en' ? 'Kosa Kata Saya' : 'My Vocabulary'}
                 </Link>
               </div>
             </>

@@ -268,7 +268,7 @@ describe('guest state backwards compatibility, settings persistence, and reduced
       </AppStateProvider>,
     );
 
-    await user.click(await screen.findByRole('button', { name: /Begin Exercises/i }));
+    await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
     // Choose an incorrect answer on Question 1
     await user.click(screen.getByRole('radio', { name: /Selamat malam/i }));
     await user.click(screen.getByRole('button', { name: /Check Answer/i }));

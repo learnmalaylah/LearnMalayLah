@@ -34,6 +34,14 @@
   - Added Lesson Intro **Preview Key Phrases** (`Listen` + `Slow`) and always-visible feedback bar `Slow` controls in `src/pages/LessonPage.tsx`.
 - **Automated Audio Validator (`npm run audio:validate`)**: Created `scripts/audio/validate.mjs` checking refs, `ffprobe` MP3 decode integrity, `ffmpeg volumedetect` non-silence, 100% vocab/sentence/listening coverage, and `dist/audio/` build assets.
 
+### Simplified Learning Experience & Offline Readiness Sprint (2026-12-17)
+- **3-Screen Onboarding & Simplified Landing (`OnboardingPage.tsx`, `LandingPage.tsx`, `db.ts`)**: Clean single-CTA hero with Rimau + expandable secondary preview; Welcome → Language Choice → Optional Daily Goal onboarding with automatic bypass and migration for existing learners with saved progress.
+- **Settings-Only Language Switching (`DashboardPage.tsx`, `ReferencePage.tsx`, `LessonPage.tsx`, `SettingsPage.tsx`)**: Removed constant course-direction switchers from Dashboard & Vocabulary and redundant course badges from Lesson Intro; localized primary nav (`Learn`/`Belajar`, `Review`/`Ulang Kaji`, `Vocabulary`/`Kosa Kata`, `Settings`/`Tetapan`).
+- **Personal "My Vocabulary" (`src/engine/vocabulary.ts`, `ReferencePage.tsx`)**: Renamed `Reference` to `Vocabulary` (`/vocabulary` + `/reference` locked-safe); unlocks words strictly on lesson completion (abandoned lessons unlock nothing, replays deduplicate, independent per course), shows friendly Rimau empty state, and expands Standard/Everyday/Example/Tip/Illustration on tap.
+- **Simplified Lesson Intro, 6-Category Settings & Standardized Touch Controls (`global.css`, `ToggleSwitch.tsx`, `AudioButton.tsx`, `LessonPage.tsx`, `SettingsPage.tsx`)**: Larger `44–52px` button baseline, equal-sized Normal + Slow audio buttons, uniform accessible `ToggleSwitch` controls, expandable `Learn More` tips in Lesson Intro, and clean 6-section Settings (`Learning`, `Audio & Feedback`, `Appearance`, `Offline Learning`, `Progress & Data`, `About`).
+- **Complete Offline Course Downloads (`src/engine/offlineAssets.ts`)**: One-tap download of all `137` complete HTTP `200` MP3 clips into Workbox's Range-enabled `learnmalaylah-audio-v2` cache + core assets (`~1.53 MB` audio + app shell), resume support, real storage usage, honest browser eviction notice, and progress-preserving removal.
+- **Versioned Progress Backup & Duplicate-Proof Merge (`src/storage/backup.ts`, `AppStateContext.tsx`)**: Versioned JSON export (`learnmalaylah-progress-backup` v1, zero secrets), strict validation, import preview, and explicit **Merge** (duplicate-proof XP & passport stamps) or confirmed **Replace** (legacy v1/v2 compatible).
+
 ---
 
 ## 2. Verification Summary (2026-12-17)
@@ -44,18 +52,19 @@
 | `npm run audio:validate` | Pass — **`137/137` (`100.0%`)** unique clips, **`117/117` (`100%`)** vocab, **`132/132` (`100%`)** exercises, **`23/23` (`100%`)** listening, `0` corrupt, `0` silent, `1,570.0 KB`, all `137` present in `dist/audio/` |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
-| `npm run test` | Pass (8 test files, **41/41** Vitest tests passed — including strict 100% static `Kore`/`Aoede` manifest coverage across all 30 lessons and non-overlapping normal/slow speech tests) |
-| `npm run build` | Pass (`1.65s`, `index.css` `11.72 kB` gzip, `index.js` `215.38 kB` gzip, `12` PWA precache entries / `818.63 KiB`; MP3s served via Range-enabled `learnmalaylah-audio-v2` runtime cache) |
-| Remote Mobile Browser Production QA (`390×844` on `vite preview`) | Pass — verified Settings `135/135` active clips, HTTP `200`/`206` MP3 responses, Reference `Roti canai` Listen/Slow playback, Lesson Intro Preview Key Phrases, compact feedback bar `Hear` + `Slow` buttons across both `EN→MS` (`en-ms-u2-l6`) and `MS→EN` (`ms-en-u3-l11`), `0px` horizontal overflow, and `0` JS console errors |
-| Physical Phone Audio & Haptics | **Not yet verified on physical iOS/Android hardware** (browser emulation & HTTP 206 Range verification only — follow mobile testing checklist after deployment/refresh) |
+| `npm run test` | Pass (9 test files, **46/46** Vitest tests passed — including 3-step onboarding, returning-user migration, Settings-only language switching, My Vocabulary unlocking & deduplication, versioned backup export/import/merge, and HTTP 200 offline downloader + progress-safe removal) |
+| `npm run build` | Pass (`1.83s`, `index.css` `12.34 kB` gzip, `index.js` `219.79 kB` gzip, `12` PWA precache entries / `835.44 KiB` + Range-enabled `learnmalaylah-audio-v2` offline audio cache) |
+| Remote Production Browser QA (`320×568`, `390×844`, `430×932`, `1280×800` on `vite preview`) | Pass — verified simplified Landing (`Get Started` CTA, no bulky hero switcher), 3-step Onboarding (`Malaysian Malay` / `English`, daily goals), switcher-free Dashboard + `Vocabulary` bottom nav, My Vocabulary empty state (`0/67`) → Lesson 1 completion (7/7, +60 XP) → unlocked words (`6/67`) + tap-to-expand details, 6-section Settings with uniform `56×44px` ToggleSwitches & `44–48px` buttons, Light & Dark themes, and `0` JS errors across normal navigation. Applied post-QA polish for 320px button wrapping & Lesson Intro `104px` dock clearance. *(Note: remote headless browser sandbox proxy returned `403` to Service Worker background audio fetches during bulk Offline Download; `curl` directly against `vite preview` verified `HTTP 200` + `HTTP 206` Range responses on all `137` MP3s, and `downloadCourseForOffline` is covered by automated unit tests.)* |
+| Physical Phone Audio, Offline PWA & Haptics | **Not yet verified on physical iOS/Android hardware** (browser emulation only — verify on real iPhone/Android after Cloudflare deployment) |
 
 ---
 
 ## 3. Next Steps
 
-1. **Physical Phone Audio & Haptics Verification**: Test spoken `Kore`/`Aoede` normal & slow playback, offline PWA caching, and haptics on a real iPhone (Safari + Add to Home Screen) and Android phone (Chrome + installed PWA).
-2. **Native Malaysian Educator Curriculum & Pronunciation Review**: Work through `docs/CURRICULUM_REVIEW_QUEUE.md` (`30` lessons, `117` vocabulary items, and `77` `ms-MY` audio clips — especially colloquial short forms like `nak`, `tak`, `dah`, `jom`) to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-3. **Commercial Audio Licensing Upgrade Before EEA/UK/CH Launch**: Before commercial launch in EEA, UK, or Switzerland, migrate free-tier Gemini audio to Gemini Paid Tier (covered by Google AI Pro credits), Microsoft Azure Speech (`YasminNeural`), or studio Malaysian native-speaker recordings.
-4. **Optional Colab NVIDIA GPU Artwork Upgrade**: Second agent can consume `docs/ILLUSTRATION_MANIFEST.json` and `docs/ROADMAP_ILLUSTRATION_MANIFEST.json` to bulk-generate optimized WebP illustrations and scenery artwork.
+1. **Physical Phone Verification (iPhone & Android)**: Test onboarding, My Vocabulary unlocking, Offline Download → Airplane Mode lesson playback, JSON backup export/import, and haptics on real devices.
+2. **Native Malaysian Educator Curriculum & Pronunciation Review**: Work through `docs/CURRICULUM_REVIEW_QUEUE.md` (`30` lessons, `117` vocabulary items, `77` `ms-MY` clips) to transition `reviewStatus` to `NATIVE_REVIEWED`.
+3. **Future Optional Accounts & Cloud Sync**: Blueprint documented in `docs/ARCHITECTURE.md` (guest local-first remains default; no auth/billing enabled now).
+4. **Optional Colab NVIDIA GPU Artwork Upgrade**: Second agent can consume `docs/ILLUSTRATION_MANIFEST.json` and `docs/ROADMAP_ILLUSTRATION_MANIFEST.json`.
+
 
 

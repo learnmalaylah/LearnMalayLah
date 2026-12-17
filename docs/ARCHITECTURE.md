@@ -83,14 +83,24 @@ Object store `app_state` (key-value store, upgraded non-destructively from `DB_V
 - Abandoned or skipped lessons never write completion records and never unlock future stops.
 - Enforcement occurs at both the **Adventure Roadmap UI** (`DashboardPage.tsx`) and the **Lesson route guard** (`LessonPage.tsx`), with developer-only `?devUnlock=1` access in `DEV` mode only.
 
-### Backup, Export & Migration Policy
+### Offline Course Asset Architecture (`src/engine/offlineAssets.ts` & `vite.config.ts`)
 
-- Learners can export their complete guest state as a portable JSON file (`learnmalaylah-backup-YYYY-MM-DD.json`) and restore it on another device from **Settings** (both v1 and v2 JSON backups import cleanly).
-- Future Milestone 5 database migrations (Supabase SQL) will live in `supabase/migrations/` with explicit Row-Level Security (RLS) policies and export/delete user workflows.
+- **App Shell & Curriculum Precache**: Workbox precaches the compiled JS/CSS/HTML/SVG/icon bundle (`~835 KiB`), which includes all 30 lessons, 117 vocabulary entries, 39 vector illustrations, roadmap scenery, and Travel Passport artwork.
+- **Explicit On-Demand Offline Audio Pack**: Learners can tap **Download for Offline Learning** in **Settings → Offline Learning** to download all `137` static MP3 clips (`~1.53 MB`) as complete HTTP `200` responses directly into Workbox's Range-enabled `learnmalaylah-audio-v2` cache (`rangeRequests: true`, never caching partial `206` responses) plus core assets into `learnmalaylah-offline-core-v1`.
+- **Resumable & Independent of Progress**: Versioned manifest tracking (`OFFLINE_MANIFEST_VERSION`) skips already-cached complete files on resume; **Remove Downloaded Assets** deletes only Cache Storage buckets and never touches IndexedDB learner progress.
+
+### Backup, Export, Merge & Future Optional Cloud Sync (`src/storage/backup.ts`)
+
+- **Versioned JSON Backups**: Learners can export a portable, secret-free JSON backup (`backupFormat: "learnmalaylah-progress-backup"`, `backupVersion: 1`, `appSchemaVersion: 2`) containing active language, completed lessons, XP, streaks, vocabulary-unlock derivation data, SRS review queue, achievements, Travel Passport stamps, and preferences.
+- **Safe Import Preview**: Uploading a backup validates structure before modifying state, rejects corrupt or incompatible files safely, previews XP/lessons/stamps, and lets the user choose duplicate-proof **Merge** (never double-awarding XP or passport stamps) or confirmed **Replace** (backwards-compatible with legacy v1/v2 backups).
+- **Future Optional Account & Cloud-Sync Blueprint (Not Yet Implemented)**:
+  - Guest local-first IndexedDB remains the default with zero mandatory sign-up.
+  - When optional accounts are added later (e.g., Supabase Auth + PostgreSQL with Row-Level Security in `supabase/migrations/`), syncing will reuse the exact same `GuestAppState` (`schemaVersion: 2`) + `mergeGuestStates()` conflict-resolution primitives (highest lesson mastery, union of passport stamps/achievements, latest `lastReviewedAt` SRS records, idempotent unit rewards) so guest progress upgrades seamlessly into an optional account without data loss or duplicate rewards.
 
 ## 5. Security & Privacy Baseline (Deliverable 29)
 
 - **Zero PII collected in Guest Mode**: No legal name, email, DOB, precise location, contacts, or microphone audio stored or transmitted.
-- **No client-side secrets**: Zero API keys in client bundles.
+- **No client-side secrets**: Zero API keys in client bundles or exported progress backups.
 - **Input validation**: JSON import validates structure and rejects malformed or oversized payloads safely.
 - **Future Account Gate**: Before enabling Supabase Auth/Sync or paid features, add strict RLS policies, server-side authorization, CSP headers, rate limiting, and formal privacy/PDPA review.
+

@@ -276,7 +276,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     // CTA redirects straight to Unit 2 Lesson 1 (Lesson 6), which IS unlocked!
     await user.click(screen.getByRole('link', { name: /Go to Lesson 6/i }));
-    await user.click(await screen.findByRole('button', { name: /Begin Exercises/i }));
+    await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
     // Abandoning Lesson 6 does NOT unlock Lesson 7!
     await user.click(screen.getByRole('link', { name: /Exit lesson/i }));
 

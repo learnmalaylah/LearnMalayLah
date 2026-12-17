@@ -20,30 +20,38 @@ describe('LearnMalayLah user flows', () => {
     window.localStorage.clear();
   });
 
-  it('renders the landing page USP and switches registers interactively', async () => {
+  it('renders the simplified landing page with one primary CTA and expandable register preview', async () => {
     const user = userEvent.setup();
     renderAt('/');
 
     expect(
       await screen.findByRole('heading', {
-        name: /Formal Malay when you need it\. Natural Malaysian Malay when you live it\./i,
+        name: /Learn real Malaysian Malay, one friendly step at a time\./i,
       }),
     ).toBeInTheDocument();
 
+    expect(screen.getByRole('link', { name: /Get Started/i })).toHaveAttribute('href', '/onboarding');
+
+    // Expand secondary marketing & register preview
+    await user.click(screen.getByText(/About LearnMalayLah & sample phrases/i));
     expect(screen.getByText('Saya nak makan.')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Standard \/ Formal/i }));
     expect(screen.getByText('Saya mahu makan.')).toBeInTheDocument();
   });
 
-  it('switches courses cleanly on the dashboard between EN->MS and MS->EN', async () => {
+  it('switches courses exclusively through Settings while keeping the dashboard switcher-free', async () => {
     const user = userEvent.setup();
     renderAt('/learn');
 
     expect(
       await screen.findByRole('heading', { name: /^First Week in Malaysia$/i }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Course direction/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Malay → English/i }));
+    await user.click(screen.getAllByRole('link', { name: /Settings/i })[0]);
+    await user.click(await screen.findByRole('button', { name: /English \(BM\)/i }));
+    await user.click(screen.getAllByRole('link', { name: /Belajar/i })[0]);
+
     expect(
       await screen.findByRole('heading', { name: /^Asas Bahasa Inggeris Harian$/i }),
     ).toBeInTheDocument();
@@ -53,7 +61,7 @@ describe('LearnMalayLah user flows', () => {
     const user = userEvent.setup();
     renderAt('/lesson/en-to-ms/en-ms-u1-l1');
 
-    await user.click(await screen.findByRole('button', { name: /Begin Exercises/i }));
+    await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
     await user.click(screen.getByRole('radio', { name: /Selamat pagi/i }));
     await user.click(screen.getByRole('button', { name: /Check Answer/i }));
 
@@ -66,7 +74,7 @@ describe('LearnMalayLah user flows', () => {
     const user = userEvent.setup();
     renderAt('/lesson/ms-to-en/ms-en-u1-l1');
 
-    await user.click(await screen.findByRole('button', { name: /Begin Exercises/i }));
+    await user.click(await screen.findByRole('button', { name: /Mula Pelajaran/i }));
     await user.click(screen.getByRole('radio', { name: /Good morning/i }));
     await user.click(screen.getByRole('button', { name: /Check Answer/i }));
 

@@ -54,6 +54,7 @@ export function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route path="/learn" element={<DashboardPage />} />
         <Route path="/review" element={<ReviewPage />} />
+        <Route path="/vocabulary" element={<ReferencePage />} />
         <Route path="/reference" element={<ReferencePage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
