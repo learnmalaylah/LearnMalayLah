@@ -151,8 +151,8 @@ export function LessonCelebrationSummary({
   const rimauSpeech =
     celebrationTier === 'unit'
       ? isMsUi
-        ? `Hebat sekali! Anda telah melengkapkan ${completedWorldCopy?.destination ?? 'unit ini'} dan membuka destinasi baharu!`
-        : `Hebat sekali! You conquered ${completedWorldCopy?.destination ?? 'this unit'} and earned a new Malaysian passport stamp!`
+        ? `Hebat sekali! Anda telah menguasai ${completedWorldCopy?.destination ?? 'unit ini'} dan menerima cop Pasport Kembara Malaysia!`
+        : `Hebat sekali! You mastered ${completedWorldCopy?.destination ?? 'this unit'} and earned your Malaysian Travel Passport stamp!`
       : celebrationTier === 'perfect'
         ? 'Syabas! Every single answer right on the first try — flawless Malaysian flow!'
         : celebrationTier === 'best-combo'
@@ -374,8 +374,8 @@ export function LessonCelebrationSummary({
                   <MapPin size={12} aria-hidden="true" />
                   <span>
                     {isMsUi
-                      ? `Destinasi Seterusnya Dibuka · Unit ${nextWorld.unitOrder}`
-                      : `Next Destination Unlocked · Unit ${nextWorld.unitOrder}`}
+                      ? `Terokai Destinasi Seterusnya · Unit ${nextWorld.unitOrder}`
+                      : `Explore Next Destination · Unit ${nextWorld.unitOrder}`}
                   </span>
                 </div>
                 <div style={{ fontWeight: 800, fontSize: '0.98rem', marginTop: '2px' }}>

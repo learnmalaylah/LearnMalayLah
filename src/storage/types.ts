@@ -82,6 +82,8 @@ export interface ProgressState {
   completedUnits: string[];
   /** Malaysian Travel Passport stamps earned per completed unit (keyed by unitId) */
   passportStamps: Record<string, PassportStampRecord>;
+  /** Most recently studied unit ID per course direction (guides primary Continue CTA) */
+  lastStudiedUnitByCourse?: Partial<Record<CourseDirection, string>>;
   /** Extensible hook for a future placement test to unlock specific lessons early */
   unlockedOverrides?: Partial<Record<CourseDirection, string[]>>;
 }

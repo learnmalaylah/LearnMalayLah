@@ -11,6 +11,21 @@ export type RoadmapSceneId =
   | 'sabah-kinabalu'
   | 'sarawak-hornbill';
 
+export interface StampColorPalette {
+  /** Primary vibrant ink / emblem color */
+  primary: string;
+  /** Secondary accent color (rims, highlights, secondary emblem details) */
+  secondary: string;
+  /** Warm metallic or tertiary highlight */
+  highlight: string;
+  /** Soft light-mode badge fill */
+  surfaceLight: string;
+  /** Soft dark-mode badge fill */
+  surfaceDark: string;
+  /** Outer glow / border tint */
+  borderTint: string;
+}
+
 export interface PassportStampDefinition {
   stampId: string;
   unitOrder: number;
@@ -22,6 +37,7 @@ export interface PassportStampDefinition {
   mottoEn: string;
   mottoMs: string;
   accentColor: string;
+  palette: StampColorPalette;
 }
 
 export interface RoadmapUnitWorld {
@@ -35,11 +51,12 @@ export interface RoadmapUnitWorld {
   culturalConnectionMs: string;
   rimauFactEn: string;
   rimauFactMs: string;
-  /** Primary & secondary gradient accents harmonized with Malaysian green/gold palette */
   bannerGradientLight: string;
   bannerGradientDark: string;
-  zoneTintLight: string;
-  zoneTintDark: string;
+  zoneBgLight: string;
+  zoneBgDark: string;
+  trailDoneStart: string;
+  trailDoneEnd: string;
   accentColor: string;
   passportStamp: PassportStampDefinition;
 }
@@ -65,11 +82,16 @@ export const ACTIVE_ROADMAP_WORLDS: RoadmapUnitWorld[] = [
     culturalConnectionMs: 'Ucapan sopan, perkenalan, perkataan harian, soalan mudah & nombor 1–10',
     rimauFactEn: 'In Malaysia, greeting someone with a warm smile and "Selamat pagi" opens every door!',
     rimauFactMs: 'Mulakan perbualan Inggeris dengan "Good morning" atau "Excuse me" supaya sentiasa sopan!',
-    bannerGradientLight: 'linear-gradient(135deg, #0D5C43 0%, #147B5B 55%, #1D8E69 100%)',
-    bannerGradientDark: 'linear-gradient(135deg, #0A3E2D 0%, #115841 55%, #176D52 100%)',
-    zoneTintLight: 'rgba(15, 107, 79, 0.055)',
-    zoneTintDark: 'rgba(63, 189, 146, 0.065)',
-    accentColor: '#0F6B4F',
+    // Emerald Green & Golden Yellow
+    bannerGradientLight: 'linear-gradient(135deg, #047857 0%, #059669 52%, #D97706 100%)',
+    bannerGradientDark: 'linear-gradient(135deg, #064E3B 0%, #047857 58%, #B45309 100%)',
+    zoneBgLight:
+      'linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(251, 191, 36, 0.07) 100%)',
+    zoneBgDark:
+      'linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, rgba(245, 158, 11, 0.07) 100%)',
+    trailDoneStart: '#10B981',
+    trailDoneEnd: '#F59E0B',
+    accentColor: '#059669',
     passportStamp: {
       stampId: 'stamp-u1-selamat-datang',
       unitOrder: 1,
@@ -80,7 +102,15 @@ export const ACTIVE_ROADMAP_WORLDS: RoadmapUnitWorld[] = [
       regionLabel: 'Kuala Lumpur',
       mottoEn: 'First Week Explorer',
       mottoMs: 'Peneroka Minggu Pertama',
-      accentColor: '#0F6B4F',
+      accentColor: '#059669',
+      palette: {
+        primary: '#059669',
+        secondary: '#F59E0B',
+        highlight: '#FDE047',
+        surfaceLight: '#ECFDF5',
+        surfaceDark: '#0B3529',
+        borderTint: '#34D399',
+      },
     },
   },
   {
@@ -94,11 +124,16 @@ export const ACTIVE_ROADMAP_WORLDS: RoadmapUnitWorld[] = [
     culturalConnectionMs: 'Harga Ringgit, makanan & minuman, pesanan di kafe, beli-belah & arah',
     rimauFactEn: 'At a mamak stall, "Teh tarik kurang manis" means pulled milk tea with less sugar — a local classic!',
     rimauFactMs: 'Di kafe antarabangsa, "Less sugar, for takeaway please" ialah padanan tepat bagi kurang manis & bungkus!',
-    bannerGradientLight: 'linear-gradient(135deg, #9A4A10 0%, #BD6319 55%, #CE7B22 100%)',
-    bannerGradientDark: 'linear-gradient(135deg, #622F0A 0%, #834210 55%, #9B5416 100%)',
-    zoneTintLight: 'rgba(199, 125, 26, 0.065)',
-    zoneTintDark: 'rgba(232, 168, 56, 0.07)',
-    accentColor: '#B45309',
+    // Warm Orange, Hibiscus Red & Amber
+    bannerGradientLight: 'linear-gradient(135deg, #B91C1C 0%, #EA580C 52%, #F59E0B 100%)',
+    bannerGradientDark: 'linear-gradient(135deg, #7F1D1D 0%, #C2410C 55%, #D97706 100%)',
+    zoneBgLight:
+      'linear-gradient(180deg, rgba(234, 88, 12, 0.08) 0%, rgba(220, 38, 38, 0.05) 100%)',
+    zoneBgDark:
+      'linear-gradient(180deg, rgba(234, 88, 12, 0.12) 0%, rgba(220, 38, 38, 0.08) 100%)',
+    trailDoneStart: '#EA580C',
+    trailDoneEnd: '#F59E0B',
+    accentColor: '#EA580C',
     passportStamp: {
       stampId: 'stamp-u2-makan-jalan',
       unitOrder: 2,
@@ -106,10 +141,18 @@ export const ACTIVE_ROADMAP_WORLDS: RoadmapUnitWorld[] = [
       code: 'MY-MKM-02',
       titleEn: 'Mamak & Pasar Malam',
       titleMs: 'Mamak & Pasar Malam',
-      regionLabel: 'Jalan Alor · Pasar',
+      regionLabel: 'Pasar · Mamak',
       mottoEn: 'Savvy Local Foodie',
       mottoMs: 'Pakar Pesanan & Arah',
-      accentColor: '#B45309',
+      accentColor: '#EA580C',
+      palette: {
+        primary: '#EA580C',
+        secondary: '#DC2626',
+        highlight: '#FBBF24',
+        surfaceLight: '#FFF7ED',
+        surfaceDark: '#43190B',
+        borderTint: '#FB923C',
+      },
     },
   },
   {
@@ -123,11 +166,16 @@ export const ACTIVE_ROADMAP_WORLDS: RoadmapUnitWorld[] = [
     culturalConnectionMs: 'Pengangkutan, keluarga & rakan, masa, rutin harian & perbualan santai',
     rimauFactEn: 'Malaysians often greet friends with "Dah makan?" ("Have you eaten yet?") — it is a warm way of showing care!',
     rimauFactMs: 'Ungkapan "Sounds good!" dan "Take care!" menjadikan Bahasa Inggeris harian anda kedengaran mesra!',
-    bannerGradientLight: 'linear-gradient(135deg, #134E6F 0%, #1A6A8F 55%, #0F766E 100%)',
-    bannerGradientDark: 'linear-gradient(135deg, #0D354D 0%, #144B66 55%, #0E5450 100%)',
-    zoneTintLight: 'rgba(19, 78, 111, 0.055)',
-    zoneTintDark: 'rgba(56, 189, 248, 0.065)',
-    accentColor: '#0F766E',
+    // Tropical Blue, Teal & Green
+    bannerGradientLight: 'linear-gradient(135deg, #0369A1 0%, #0D9488 54%, #10B981 100%)',
+    bannerGradientDark: 'linear-gradient(135deg, #0C4A6E 0%, #115E59 56%, #047857 100%)',
+    zoneBgLight:
+      'linear-gradient(180deg, rgba(2, 132, 199, 0.08) 0%, rgba(16, 185, 129, 0.07) 100%)',
+    zoneBgDark:
+      'linear-gradient(180deg, rgba(2, 132, 199, 0.12) 0%, rgba(13, 148, 136, 0.09) 100%)',
+    trailDoneStart: '#0284C7',
+    trailDoneEnd: '#10B981',
+    accentColor: '#0284C7',
     passportStamp: {
       stampId: 'stamp-u3-kehidupan-my',
       unitOrder: 3,
@@ -135,18 +183,22 @@ export const ACTIVE_ROADMAP_WORLDS: RoadmapUnitWorld[] = [
       code: 'MY-LRT-03',
       titleEn: 'Malaysian Local',
       titleMs: 'Warga Malaysia Yakin',
-      regionLabel: 'Komuniti Malaysia',
+      regionLabel: 'Komuniti MY',
       mottoEn: 'Everyday Conversation Ready',
       mottoMs: 'Sedia Berbual Setiap Hari',
-      accentColor: '#0F766E',
+      accentColor: '#0284C7',
+      palette: {
+        primary: '#0284C7',
+        secondary: '#0D9488',
+        highlight: '#34D399',
+        surfaceLight: '#F0F9FF',
+        surfaceDark: '#0A3142',
+        borderTint: '#38BDF8',
+      },
     },
   },
 ];
 
-/**
- * Extensible architecture for upcoming Malaysian regional worlds
- * (visual roadmap preview only — no additional lessons added in this sprint).
- */
 export const FUTURE_MALAYSIAN_DESTINATIONS: FutureDestinationWorld[] = [
   {
     id: 'penang-heritage',
@@ -162,7 +214,7 @@ export const FUTURE_MALAYSIAN_DESTINATIONS: FutureDestinationWorld[] = [
     malayName: 'Melaka',
     teaserEn: 'Historic riverfront stories & cultural etiquette',
     teaserMs: 'Sungai Melaka & adab budaya Malaysia',
-    accentColor: '#B91C1C',
+    accentColor: '#DC2626',
   },
   {
     id: 'langkawi-coast',
@@ -178,7 +230,7 @@ export const FUTURE_MALAYSIAN_DESTINATIONS: FutureDestinationWorld[] = [
     malayName: 'Tanah Tinggi Cameron',
     teaserEn: 'Cool tea hills, nature & describing feelings',
     teaserMs: 'Ladang teh, alam semula jadi & perasaan',
-    accentColor: '#15803D',
+    accentColor: '#16A34A',
   },
   {
     id: 'sabah-kinabalu',
@@ -186,7 +238,7 @@ export const FUTURE_MALAYSIAN_DESTINATIONS: FutureDestinationWorld[] = [
     malayName: 'Sabah',
     teaserEn: 'Mount Kinabalu adventures & outdoor travel',
     teaserMs: 'Gunung Kinabalu & pengembaraan luar',
-    accentColor: '#4338CA',
+    accentColor: '#4F46E5',
   },
   {
     id: 'sarawak-hornbill',
@@ -194,7 +246,7 @@ export const FUTURE_MALAYSIAN_DESTINATIONS: FutureDestinationWorld[] = [
     malayName: 'Sarawak',
     teaserEn: 'Kuching waterfront, festivals & community life',
     teaserMs: 'Tebingan Kuching, perayaan & komuniti',
-    accentColor: '#B45309',
+    accentColor: '#D97706',
   },
 ];
 

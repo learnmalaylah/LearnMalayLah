@@ -16,11 +16,11 @@ import {
   Stamp,
   Target,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PassportStamp } from '../components/PassportStamp';
 import { RimauMascot } from '../components/RimauMascot';
-import { RoadmapScenery } from '../components/RoadmapScenery';
+import { RoadmapScenery, RoadmapTrailDecor } from '../components/RoadmapScenery';
 import { useAppState } from '../context/AppStateContext';
 import { getCourse, getPlayableLessons } from '../curriculum';
 import { ACHIEVEMENTS } from '../engine/achievements';
@@ -34,25 +34,44 @@ import {
 import { calculateCourseMastery, getDueReviewItems, getLocalDateKey } from '../engine/srs';
 import './DashboardPage.css';
 
-// Winding horizontal offsets (%) for the 5 stops in each unit (safe from 320px to desktop)
-const NODE_OFFSETS = [0, 18, -18, 16, 0] as const;
+// Continuous winding node coordinates in unified SVG space (viewBox 0 0 320 592)
+// Matches the 5 fixed-height stop rows (112px each + 16px vertical pad) with ZERO gaps!
+const TRAIL_VIEW_W = 320;
+const TRAIL_ROW_H = 112;
+const TRAIL_PAD_TOP = 16;
+const TRAIL_NODE_X_PCT = [28, 72, 28, 72, 50] as const;
+
+function getStopPoint(index: number) {
+  const xPct = TRAIL_NODE_X_PCT[index % TRAIL_NODE_X_PCT.length];
+  const x = (xPct / 100) * TRAIL_VIEW_W;
+  const y = TRAIL_PAD_TOP + index * TRAIL_ROW_H + TRAIL_ROW_H / 2;
+  return { x, y, xPct };
+}
+
+function buildCurvePath(x1: number, y1: number, x2: number, y2: number): string {
+  const midY = (y1 + y2) / 2;
+  return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+}
 
 export function DashboardPage() {
   const { state, setActiveCourse, resolvedTheme, effectiveReducedMotion } = useAppState();
   const activeCourse = getCourse(state.profile.activeCourse);
   const isMsUi = activeCourse.id === 'ms-to-en';
+  const isDark = resolvedTheme === 'dark';
   const playableLessons = getPlayableLessons(activeCourse.id);
   const dueReviewItems = getDueReviewItems(state.progress.reviewItems, activeCourse.id);
 
-  const [lockedNoticeId, setLockedNoticeId] = useState<string | null>(null);
-  const currentNodeRef = useRef<HTMLDivElement | null>(null);
+  const [lockedNotice, setLockedNotice] = useState<{
+    unitId: string;
+    lessonStatus: LessonRoadmapStatus;
+  } | null>(null);
+  const primaryStopRef = useRef<HTMLDivElement | null>(null);
 
   const progression = computeCourseProgression(activeCourse.id, state.progress);
   const currentLesson = progression.currentLesson;
   const currentLessonStatus = currentLesson ? progression.lessonsById[currentLesson.id] : null;
   const activeUnitStatus =
-    progression.units.find((u) => u.unit.id === currentLessonStatus?.unit.id) ??
-    progression.units[0];
+    progression.units.find((u) => u.unit.id === progression.activeUnitId) ?? progression.units[0];
   const activeWorld = getRoadmapWorldForUnit(activeUnitStatus?.unit.order ?? 1);
   const activeWorldCopy = getLocalizedWorldCopy(activeWorld, activeCourse.id);
 
@@ -73,15 +92,17 @@ export function DashboardPage() {
   );
 
   const scrollToCurrentStop = () => {
-    currentNodeRef.current?.scrollIntoView({
+    primaryStopRef.current?.scrollIntoView({
       behavior: effectiveReducedMotion ? 'auto' : 'smooth',
       block: 'center',
     });
   };
 
-  const handleLockedTap = (lessonStatus: LessonRoadmapStatus) => {
-    setLockedNoticeId((prev) =>
-      prev === lessonStatus.lesson.id ? null : lessonStatus.lesson.id,
+  const handleLockedTap = (unitId: string, lessonStatus: LessonRoadmapStatus) => {
+    setLockedNotice((prev) =>
+      prev?.lessonStatus.lesson.id === lessonStatus.lesson.id
+        ? null
+        : { unitId, lessonStatus },
     );
   };
 
@@ -105,7 +126,7 @@ export function DashboardPage() {
             id="switch-course-en-ms"
             className={`course-switcher-btn ${activeCourse.id === 'en-to-ms' ? 'active' : ''}`}
             onClick={() => {
-              setLockedNoticeId(null);
+              setLockedNotice(null);
               setActiveCourse('en-to-ms');
             }}
           >
@@ -116,7 +137,7 @@ export function DashboardPage() {
             id="switch-course-ms-en"
             className={`course-switcher-btn ${activeCourse.id === 'ms-to-en' ? 'active' : ''}`}
             onClick={() => {
-              setLockedNoticeId(null);
+              setLockedNotice(null);
               setActiveCourse('ms-to-en');
             }}
           >
@@ -164,15 +185,15 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Primary Action Card: Continue Current Destination */}
+      {/* Primary Action Card: Continue Most Recently Studied Destination */}
       {currentLesson && (
         <section className="card-elevated next-lesson-card" aria-label="Next lesson">
           <div className="next-lesson-header">
             <div style={{ minWidth: 0 }}>
               <p className="next-lesson-meta">
-                <MapPin size={13} aria-hidden="true" style={{ verticalAlign: '-2px' }} />{' '}
-                {activeWorldCopy.destination} · {isMsUi ? 'Pelajaran' : 'Lesson'}{' '}
-                {currentLesson.order} · ~{currentLesson.estimatedMinutes} min
+                <MapPin size={13} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> Unit{' '}
+                {activeUnitStatus?.unit.order ?? 1} · {activeWorldCopy.destination} ·{' '}
+                {isMsUi ? 'Pelajaran' : 'Lesson'} {currentLesson.order}
               </p>
               <h2 className="next-lesson-title">{currentLesson.title}</h2>
               <p className="next-lesson-sub">{currentLesson.objective}</p>
@@ -232,191 +253,328 @@ export function DashboardPage() {
         </Link>
       )}
 
-      {/* Stylized Malaysian Adventure Roadmap (Units 1–3) */}
+      {/* Continuous Connected Malaysian Adventure Roadmap (Units 1–3) */}
       <section className="adventure-roadmap" aria-label="Malaysian adventure learning roadmap">
-        {progression.units.map((unitStatus) => {
-          const { unit, isUnlocked, isCompleted, completedCount, totalPlayableCount } = unitStatus;
+        {progression.units.map((unitStatus, unitIdx) => {
+          const { unit, isCompleted, completedCount, totalPlayableCount, isActiveUnit } = unitStatus;
           const world = getRoadmapWorldForUnit(unit.order);
           const worldCopy = getLocalizedWorldCopy(world, activeCourse.id);
           const stampRecord = state.progress.passportStamps?.[unit.id];
-          const unitBannerGradient =
-            resolvedTheme === 'dark' ? world.bannerGradientDark : world.bannerGradientLight;
-          const unitZoneTint =
-            resolvedTheme === 'dark' ? world.zoneTintDark : world.zoneTintLight;
+          const unitBannerGradient = isDark ? world.bannerGradientDark : world.bannerGradientLight;
+          const unitZoneBg = isDark ? world.zoneBgDark : world.zoneBgLight;
+
+          const trailHeight = TRAIL_PAD_TOP * 2 + unitStatus.lessons.length * TRAIL_ROW_H;
+          const firstPt = getStopPoint(0);
+          const lastPt = getStopPoint(unitStatus.lessons.length - 1);
+          const gradId = `trail-grad-${unit.id}`;
+
+          const nextUnitObj = progression.units[unitIdx + 1];
+          const nextWorld = nextUnitObj ? getRoadmapWorldForUnit(nextUnitObj.unit.order) : null;
+          const nextWorldCopy = nextWorld
+            ? getLocalizedWorldCopy(nextWorld, activeCourse.id)
+            : null;
+          const activeLockedInUnit =
+            lockedNotice?.unitId === unit.id ? lockedNotice.lessonStatus : null;
+
+          // High-contrast road casing & uncompleted road colors tuned for BOTH light & dark modes
+          const casingColor = isDark ? 'rgba(4, 20, 15, 0.86)' : 'rgba(255, 255, 255, 0.92)';
+          const pendingTrackBg = isDark ? '#325A4D' : '#CBD5E1';
+          const pendingCenterDash = isDark ? '#86D4B8' : '#64748B';
 
           return (
-            <div
-              key={unit.id}
-              id={`roadmap-unit-${unit.order}`}
-              className={`adventure-unit-zone ${isUnlocked ? 'unlocked' : 'locked'} ${
-                isCompleted ? 'completed' : ''
-              }`}
-              style={{ background: unitZoneTint }}
-            >
-              {/* Stylized Malaysian Scenery Destination Banner */}
+            <Fragment key={unit.id}>
               <div
-                className="adventure-unit-banner"
-                style={{ background: unitBannerGradient }}
+                id={`roadmap-unit-${unit.order}`}
+                className={`adventure-unit-zone ${isActiveUnit ? 'is-active-unit' : ''} ${
+                  isCompleted ? 'completed' : ''
+                }`}
+                style={{
+                  background: unitZoneBg,
+                  borderColor: isActiveUnit ? world.passportStamp.palette.borderTint : undefined,
+                }}
               >
-                <div className="adventure-banner-scenery">
-                  <RoadmapScenery sceneId={world.sceneId} />
-                </div>
-
-                <div className="adventure-banner-content">
-                  <div className="adventure-banner-top">
-                    <span className="adventure-unit-pill">
-                      {isUnlocked ? (
-                        <MapPin size={12} aria-hidden="true" />
-                      ) : (
-                        <Lock size={12} aria-hidden="true" />
-                      )}
-                      <span>
-                        Unit {unit.order} · {worldCopy.destination}
-                      </span>
-                    </span>
-
-                    <span
-                      className={`adventure-progress-chip ${isCompleted ? 'done' : ''}`}
-                      aria-label={`${completedCount} of ${totalPlayableCount} lessons completed`}
-                    >
-                      {isCompleted ? (
-                        <>
-                          <Check size={13} strokeWidth={3} aria-hidden="true" />
-                          <span>{isMsUi ? 'Tamat' : 'Stamped'}</span>
-                        </>
-                      ) : (
-                        <span>
-                          {completedCount}/{totalPlayableCount}
-                        </span>
-                      )}
-                    </span>
+                {/* Stylized Malaysian Scenery Destination Header */}
+                <div
+                  className="adventure-unit-banner"
+                  style={{ background: unitBannerGradient }}
+                >
+                  <div className="adventure-banner-scenery">
+                    <RoadmapScenery sceneId={world.sceneId} />
                   </div>
 
-                  <h2 className="adventure-banner-title">{unit.title}</h2>
-                  <p className="adventure-banner-sub">{worldCopy.subtitle}</p>
-                  <p className="adventure-banner-focus">{worldCopy.culturalConnection}</p>
-                </div>
-              </div>
+                  <div className="adventure-banner-content">
+                    <div className="adventure-banner-top">
+                      <span className="adventure-unit-pill">
+                        <MapPin size={12} aria-hidden="true" />
+                        <span>
+                          Unit {unit.order} · {worldCopy.destination}
+                        </span>
+                      </span>
 
-              {/* Locked Unit Prerequisite Strip */}
-              {!isUnlocked && unitStatus.prerequisiteUnit && (
-                <div className="unit-locked-banner" role="note">
-                  <Lock size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
-                  <span>
-                    {isMsUi
-                      ? `Lengkapkan semua ${unitStatus.prerequisiteUnit.lessons.length} pelajaran dalam Unit ${unitStatus.prerequisiteUnit.order} untuk membuka destinasi ini.`
-                      : `Complete all ${unitStatus.prerequisiteUnit.lessons.length} stops in Unit ${unitStatus.prerequisiteUnit.order} to unlock this Malaysian destination.`}
-                  </span>
-                </div>
-              )}
-
-              {/* Winding Vertical Trail of Circular Interactive Lesson Nodes */}
-              <div className="adventure-trail">
-                {unitStatus.lessons.map((lessonStatus, idx) => {
-                  const { lesson, state: nodeState, isUnlocked: nodeUnlocked, isCurrent, record } =
-                    lessonStatus;
-                  const offsetPct = NODE_OFFSETS[idx % NODE_OFFSETS.length];
-                  const nextOffsetPct =
-                    idx + 1 < unitStatus.lessons.length
-                      ? NODE_OFFSETS[(idx + 1) % NODE_OFFSETS.length]
-                      : null;
-                  const isMasteryChallenge = lesson.order === 15;
-                  const showLockedNotice = lockedNoticeId === lesson.id;
-
-                  const statusLabel =
-                    nodeState === 'mastered'
-                      ? isMsUi
-                        ? 'Dikuasai · Ulang'
-                        : 'Mastered · Replay'
-                      : nodeState === 'completed'
-                        ? isMsUi
-                          ? `${record?.bestScore ?? 0}% · Ulang`
-                          : `${record?.bestScore ?? 0}% · Replay`
-                        : nodeState === 'current'
-                          ? isMsUi
-                            ? 'Hentian Semasa'
-                            : 'Current Stop'
-                          : nodeState === 'unlocked'
-                            ? isMsUi
-                              ? 'Terbuka'
-                              : 'Ready'
-                            : isMsUi
-                              ? 'Terkunci'
-                              : 'Locked';
-
-                  const nodeVisual = (
-                    <span
-                      className={`adventure-node-disc state-${nodeState} ${
-                        isCurrent ? 'is-current-stop' : ''
-                      } ${isMasteryChallenge ? 'is-capstone' : ''}`}
-                      aria-hidden="true"
-                    >
-                      {nodeState === 'mastered' ? (
-                        <>
-                          <Check size={24} strokeWidth={3} />
-                          <span className="node-crown-pip">
-                            <Crown size={12} />
-                          </span>
-                        </>
-                      ) : nodeState === 'completed' ? (
-                        <Check size={24} strokeWidth={3} />
-                      ) : !nodeUnlocked ? (
-                        <Lock size={21} />
-                      ) : isMasteryChallenge ? (
-                        <Award size={24} />
-                      ) : (
-                        <Play size={22} fill="currentColor" style={{ marginLeft: '2px' }} />
-                      )}
-                      <span className="node-step-tag">{lesson.order}</span>
-                    </span>
-                  );
-
-                  return (
-                    <div
-                      key={lesson.id}
-                      ref={isCurrent ? currentNodeRef : undefined}
-                      data-lesson-id={lesson.id}
-                      data-lesson-state={nodeState}
-                      data-current-lesson={isCurrent ? 'true' : undefined}
-                      className={`adventure-stop-row ${isCurrent ? 'has-rimau' : ''}`}
-                    >
-                      {/* Winding SVG curved path segment connecting this node to the next */}
-                      {nextOffsetPct !== null && (
-                        <svg
-                          className="adventure-trail-connector"
-                          viewBox="0 0 200 72"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d={`M ${100 + offsetPct * 2} 8 C ${100 + offsetPct * 2} 38, ${
-                              100 + nextOffsetPct * 2
-                            } 34, ${100 + nextOffsetPct * 2} 66`}
-                            fill="none"
-                            stroke={
-                              lessonStatus.isCompleted
-                                ? 'var(--brand-primary)'
-                                : 'var(--border-strong)'
-                            }
-                            strokeWidth="4.5"
-                            strokeLinecap="round"
-                            strokeDasharray={lessonStatus.isCompleted ? 'none' : '7 7'}
-                            opacity={lessonStatus.isCompleted ? 0.72 : 0.45}
-                          />
-                        </svg>
-                      )}
-
-                      <div
-                        className="adventure-stop-anchor"
-                        style={{ transform: `translateX(${offsetPct}%)` }}
-                      >
-                        {isCurrent && (
-                          <span className="current-start-pill" aria-hidden="true">
-                            {isMsUi ? 'MULA DI SINI' : 'START LESSON'}
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        {isActiveUnit && !isCompleted && (
+                          <span className="adventure-active-tag">
+                            {isMsUi ? 'Aktif' : 'Active'}
                           </span>
                         )}
+                        <span
+                          className={`adventure-progress-chip ${isCompleted ? 'done' : ''}`}
+                          aria-label={`${completedCount} of ${totalPlayableCount} lessons completed`}
+                        >
+                          {isCompleted ? (
+                            <>
+                              <Check size={13} strokeWidth={3} aria-hidden="true" />
+                              <span>{isMsUi ? 'Tamat' : 'Stamped'}</span>
+                            </>
+                          ) : (
+                            <span>
+                              {completedCount}/{totalPlayableCount}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    </div>
 
-                        <div className="adventure-node-cluster">
+                    <h2 className="adventure-banner-title">{unit.title}</h2>
+                    <p className="adventure-banner-sub">{worldCopy.subtitle}</p>
+                    <p className="adventure-banner-focus">{worldCopy.culturalConnection}</p>
+                  </div>
+                </div>
+
+                {/* Continuous Winding Malaysian Adventure Trail Canvas */}
+                <div
+                  className="adventure-trail-canvas"
+                  style={{ height: `${trailHeight}px` }}
+                  data-unit-trail={unit.id}
+                >
+                  {/* Decorative Malaysian Cultural Scenery Props in Open Spaces */}
+                  <RoadmapTrailDecor sceneId={world.sceneId} />
+
+                  {/* Unified Continuous SVG Winding Path (Zero Gaps Between Every Stop) */}
+                  <svg
+                    className="adventure-continuous-svg"
+                    viewBox={`0 0 ${TRAIL_VIEW_W} ${trailHeight}`}
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor={world.trailDoneStart} />
+                        <stop offset="100%" stopColor={world.trailDoneEnd} />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Entry curve connecting header down to Lesson 1 of this unit */}
+                    {(() => {
+                      const entryD = buildCurvePath(TRAIL_VIEW_W / 2, 0, firstPt.x, firstPt.y);
+                      const entryLit = unitStatus.lessons[0]?.isUnlocked;
+                      return (
+                        <g data-trail-segment="entry">
+                          <path
+                            d={entryD}
+                            fill="none"
+                            stroke={casingColor}
+                            strokeWidth="15"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d={entryD}
+                            fill="none"
+                            stroke={entryLit ? `url(#${gradId})` : pendingTrackBg}
+                            strokeWidth="8.5"
+                            strokeLinecap="round"
+                          />
+                        </g>
+                      );
+                    })()}
+
+                    {/* Continuous curved segments directly center-to-center between Stops 1->2->3->4->5 */}
+                    {unitStatus.lessons.slice(0, -1).map((lessonStatus, idx) => {
+                      const from = getStopPoint(idx);
+                      const to = getStopPoint(idx + 1);
+                      const segD = buildCurvePath(from.x, from.y, to.x, to.y);
+                      const isSegDone = lessonStatus.isCompleted;
+                      return (
+                        <g
+                          key={`seg-${lessonStatus.lesson.id}`}
+                          data-trail-segment={`${lessonStatus.lesson.id}-next`}
+                          data-trail-completed={isSegDone ? 'true' : 'false'}
+                        >
+                          {/* Outer casing ensures high contrast on both light and dark themes */}
+                          <path
+                            d={segD}
+                            fill="none"
+                            stroke={casingColor}
+                            strokeWidth="15"
+                            strokeLinecap="round"
+                          />
+                          {/* Base trail body */}
+                          <path
+                            d={segD}
+                            fill="none"
+                            stroke={isSegDone ? `url(#${gradId})` : pendingTrackBg}
+                            strokeWidth="9"
+                            strokeLinecap="round"
+                          />
+                          {/* Crisp inner dash guide for uncompleted segments or golden sheen for completed */}
+                          <path
+                            d={segD}
+                            fill="none"
+                            stroke={isSegDone ? '#FEF3C7' : pendingCenterDash}
+                            strokeWidth={isSegDone ? '2.4' : '3'}
+                            strokeLinecap="round"
+                            strokeDasharray={isSegDone ? '2 10' : '7 9'}
+                            opacity={isSegDone ? 0.85 : 0.9}
+                          />
+                        </g>
+                      );
+                    })}
+
+                    {/* Exit path connecting Stop 5 smoothly to Unit Stamp Footer & Inter-Unit Bridge */}
+                    {(() => {
+                      const exitD = `M ${lastPt.x} ${lastPt.y} L ${TRAIL_VIEW_W / 2} ${trailHeight}`;
+                      return (
+                        <g data-trail-segment="exit">
+                          <path
+                            d={exitD}
+                            fill="none"
+                            stroke={casingColor}
+                            strokeWidth="15"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d={exitD}
+                            fill="none"
+                            stroke={isCompleted ? `url(#${gradId})` : pendingTrackBg}
+                            strokeWidth="8.5"
+                            strokeLinecap="round"
+                          />
+                          {!isCompleted && (
+                            <path
+                              d={exitD}
+                              fill="none"
+                              stroke={pendingCenterDash}
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                              strokeDasharray="6 8"
+                              opacity="0.88"
+                            />
+                          )}
+                        </g>
+                      );
+                    })()}
+                  </svg>
+
+                  {/* 5 Interactive Circular Stops Positioned Directly on the Continuous Curve */}
+                  {unitStatus.lessons.map((lessonStatus, idx) => {
+                    const {
+                      lesson,
+                      state: nodeState,
+                      isUnlocked: nodeUnlocked,
+                      isPrimaryCurrent,
+                      isUnitCurrent,
+                      record,
+                    } = lessonStatus;
+                    const pt = getStopPoint(idx);
+                    const isMasteryChallenge = lesson.order === 15;
+                    const sideLayout =
+                      pt.xPct < 45 ? 'label-right' : pt.xPct > 55 ? 'label-left' : 'label-center';
+
+                    const statusLabel =
+                      nodeState === 'mastered'
+                        ? isMsUi
+                          ? 'Dikuasai · Ulang'
+                          : 'Mastered · Replay'
+                        : nodeState === 'completed'
+                          ? isMsUi
+                            ? `${record?.bestScore ?? 0}% · Ulang`
+                            : `${record?.bestScore ?? 0}% · Replay`
+                          : isPrimaryCurrent
+                            ? isMsUi
+                              ? 'Hentian Utama'
+                              : 'Next Up'
+                            : isUnitCurrent
+                              ? isMsUi
+                                ? 'Sedia Dimula'
+                                : 'Start Stop'
+                              : nodeUnlocked
+                                ? isMsUi
+                                  ? 'Terbuka'
+                                  : 'Ready'
+                                : isMsUi
+                                  ? 'Terkunci'
+                                  : 'Locked';
+
+                    const nodeVisual = (
+                      <span
+                        className={`adventure-node-disc state-${nodeState} ${
+                          isPrimaryCurrent ? 'is-primary-stop' : isUnitCurrent ? 'is-unit-stop' : ''
+                        } ${isMasteryChallenge ? 'is-capstone' : ''}`}
+                        style={
+                          nodeState === 'current' || nodeState === 'mastered'
+                            ? ({
+                                '--unit-accent': world.accentColor,
+                                '--unit-accent-light': world.passportStamp.palette.borderTint,
+                              } as React.CSSProperties)
+                            : undefined
+                        }
+                        aria-hidden="true"
+                      >
+                        {nodeState === 'mastered' ? (
+                          <>
+                            <Check size={24} strokeWidth={3} />
+                            <span className="node-crown-pip">
+                              <Crown size={12} />
+                            </span>
+                          </>
+                        ) : nodeState === 'completed' ? (
+                          <Check size={24} strokeWidth={3} />
+                        ) : !nodeUnlocked ? (
+                          <Lock size={20} />
+                        ) : isMasteryChallenge ? (
+                          <Award size={23} />
+                        ) : (
+                          <Play size={21} fill="currentColor" style={{ marginLeft: '2px' }} />
+                        )}
+                        <span className="node-step-tag">{lesson.order}</span>
+                      </span>
+                    );
+
+                    return (
+                      <div
+                        key={lesson.id}
+                        ref={isPrimaryCurrent ? primaryStopRef : undefined}
+                        data-lesson-id={lesson.id}
+                        data-lesson-state={nodeState}
+                        data-current-lesson={isPrimaryCurrent ? 'true' : undefined}
+                        className={`trail-stop-slot ${sideLayout}`}
+                        style={{
+                          top: `${TRAIL_PAD_TOP + idx * TRAIL_ROW_H}px`,
+                          height: `${TRAIL_ROW_H}px`,
+                        }}
+                      >
+                        {/* Circular Node Seated Directly Over Trail Coordinate */}
+                        <div
+                          className="trail-node-pin"
+                          style={{ left: `${pt.xPct}%` }}
+                        >
+                          {(isPrimaryCurrent || isUnitCurrent) && (
+                            <span
+                              className={`current-start-pill ${
+                                isPrimaryCurrent ? 'primary' : 'secondary'
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {isPrimaryCurrent
+                                ? isMsUi
+                                  ? 'MULA DI SINI'
+                                  : 'START LESSON'
+                                : isMsUi
+                                  ? 'MULA UNIT'
+                                  : 'START UNIT'}
+                            </span>
+                          )}
+
                           {nodeUnlocked ? (
                             <Link
                               to={`/lesson/${activeCourse.id}/${lesson.id}`}
@@ -430,35 +588,40 @@ export function DashboardPage() {
                               type="button"
                               className="adventure-node-btn state-locked"
                               aria-disabled="true"
-                              aria-expanded={showLockedNotice}
+                              aria-expanded={activeLockedInUnit?.lesson.id === lesson.id}
                               aria-label={`Lesson ${lesson.order}: ${lesson.title} — Locked. Complete Lesson ${
                                 lessonStatus.prerequisiteLesson?.order ?? lesson.order - 1
                               } first.`}
-                              onClick={() => handleLockedTap(lessonStatus)}
+                              onClick={() => handleLockedTap(unit.id, lessonStatus)}
                             >
                               {nodeVisual}
                             </button>
                           )}
 
-                          {/* Rimau adventure companion beside the current lesson node */}
-                          {isCurrent && (
-                            <div className="roadmap-rimau-companion" aria-hidden="true">
+                          {/* Rimau companion stands in the open outer pocket opposite the label card */}
+                          {isPrimaryCurrent && (
+                            <div
+                              className={`roadmap-rimau-companion ${
+                                pt.xPct < 45 ? 'rimau-on-left' : 'rimau-on-right'
+                              }`}
+                              aria-hidden="true"
+                            >
                               <RimauMascot size="xs" mood="waving" priority />
                             </div>
                           )}
                         </div>
 
-                        {/* Crisp readable stop label */}
-                        <div className="adventure-stop-caption">
+                        {/* Non-obstructing Lesson Label Card Positioned Away From the Curve */}
+                        <div className={`trail-stop-card ${sideLayout}`}>
                           <div className="adventure-stop-title">{lesson.title}</div>
                           <div className="adventure-stop-meta">
                             <span className={`stop-status-tag state-${nodeState}`}>
                               {nodeState === 'mastered' || nodeState === 'completed' ? (
-                                <RotateCcw size={11} aria-hidden="true" />
+                                <RotateCcw size={10} aria-hidden="true" />
                               ) : !nodeUnlocked ? (
-                                <Lock size={11} aria-hidden="true" />
+                                <Lock size={10} aria-hidden="true" />
                               ) : (
-                                <Sparkles size={11} aria-hidden="true" />
+                                <Sparkles size={10} aria-hidden="true" />
                               )}
                               <span>{statusLabel}</span>
                             </span>
@@ -466,86 +629,131 @@ export function DashboardPage() {
                           </div>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
 
-                      {/* Friendly Malaysian cultural fact from Rimau at the current stop */}
-                      {isCurrent && (
-                        <div className="roadmap-cultural-note" role="note">
-                          <strong>{isMsUi ? 'Nota Rimau:' : 'Rimau’s Tip:'}</strong>{' '}
-                          {worldCopy.rimauFact}
-                        </div>
-                      )}
-
-                      {/* Inline Prerequisite Explanation when learner taps a locked node */}
-                      {!nodeUnlocked && showLockedNotice && (
-                        <div className="locked-prereq-callout animate-rise" role="status">
-                          <div className="locked-prereq-text">
-                            <Lock size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
-                            <span>
-                              {isMsUi
-                                ? `Lengkapkan Pelajaran ${
-                                    lessonStatus.prerequisiteLesson?.order ?? lesson.order - 1
-                                  } (${
-                                    lessonStatus.prerequisiteLesson?.title ?? ''
-                                  }) terlebih dahulu untuk membuka hentian ini.`
-                                : `Complete Lesson ${
-                                    lessonStatus.prerequisiteLesson?.order ?? lesson.order - 1
-                                  } (${
-                                    lessonStatus.prerequisiteLesson?.title ?? ''
-                                  }) first to unlock this stop.`}
-                            </span>
-                          </div>
-                          {currentLesson && (
-                            <Link
-                              to={`/lesson/${activeCourse.id}/${currentLesson.id}`}
-                              className="btn btn-primary btn-sm"
-                            >
-                              <Play size={14} aria-hidden="true" />
-                              <span>
-                                {isMsUi
-                                  ? `Pergi ke Pelajaran ${currentLesson.order}`
-                                  : `Go to Lesson ${currentLesson.order}`}
-                              </span>
-                            </Link>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Unit Destination Passport Stamp Footer */}
-              <div className="adventure-unit-footer">
-                <PassportStamp
-                  stamp={world.passportStamp}
-                  title={worldCopy.stampTitle}
-                  motto={worldCopy.stampMotto}
-                  earned={Boolean(stampRecord)}
-                  earnedAt={stampRecord?.earnedAt}
-                  size="sm"
-                />
-                <div style={{ minWidth: 0 }}>
-                  <div className="unit-stamp-heading">
-                    {stampRecord
-                      ? isMsUi
-                        ? `Cop Pasport Diperoleh: ${worldCopy.stampTitle}`
-                        : `Passport Stamp Earned: ${worldCopy.stampTitle}`
-                      : isMsUi
-                        ? `Ganjaran Unit ${unit.order}: Cop ${worldCopy.stampTitle}`
-                        : `Unit ${unit.order} Reward: ${worldCopy.stampTitle} Stamp`}
+                {/* Friendly Rimau Tip for the Active Unit */}
+                {isActiveUnit && (
+                  <div className="roadmap-cultural-strip" role="note">
+                    <strong>{isMsUi ? 'Nota Rimau:' : 'Rimau’s Cultural Note:'}</strong>{' '}
+                    {worldCopy.rimauFact}
                   </div>
-                  <div className="unit-stamp-sub">
-                    {stampRecord
-                      ? isMsUi
-                        ? 'Syabas! Destinasi ini telah direkodkan dalam Pasport Malaysia anda.'
-                        : 'Collected in your Malaysian Travel Passport (+50 XP bonus).'
-                      : isMsUi
-                        ? `Lengkapkan semua ${totalPlayableCount} hentian untuk +50 XP & cop pasport.`
-                        : `Finish all ${totalPlayableCount} stops to earn +50 XP & unlock your stamp.`}
+                )}
+
+                {/* Non-shifting Inline Prerequisite Notice When Learner Taps a Locked Stop */}
+                {activeLockedInUnit && (
+                  <div className="locked-prereq-callout animate-rise" role="status">
+                    <div className="locked-prereq-text">
+                      <Lock size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+                      <span>
+                        {isMsUi
+                          ? `Lengkapkan Pelajaran ${
+                              activeLockedInUnit.prerequisiteLesson?.order ??
+                              activeLockedInUnit.lesson.order - 1
+                            } (${
+                              activeLockedInUnit.prerequisiteLesson?.title ?? ''
+                            }) dalam Unit ${unit.order} terlebih dahulu untuk membuka hentian ini.`
+                          : `Complete Lesson ${
+                              activeLockedInUnit.prerequisiteLesson?.order ??
+                              activeLockedInUnit.lesson.order - 1
+                            } (${
+                              activeLockedInUnit.prerequisiteLesson?.title ?? ''
+                            }) in Unit ${unit.order} first to unlock this stop.`}
+                      </span>
+                    </div>
+                    {unitStatus.nextLesson && (
+                      <Link
+                        to={`/lesson/${activeCourse.id}/${unitStatus.nextLesson.id}`}
+                        className="btn btn-primary btn-sm"
+                      >
+                        <Play size={14} aria-hidden="true" />
+                        <span>
+                          {isMsUi
+                            ? `Pergi ke Pelajaran ${unitStatus.nextLesson.order}`
+                            : `Go to Lesson ${unitStatus.nextLesson.order}`}
+                        </span>
+                      </Link>
+                    )}
+                  </div>
+                )}
+
+                {/* Colorful Unit Destination Passport Stamp Footer */}
+                <div className="adventure-unit-footer">
+                  <PassportStamp
+                    stamp={world.passportStamp}
+                    title={worldCopy.stampTitle}
+                    motto={worldCopy.stampMotto}
+                    earned={Boolean(stampRecord)}
+                    earnedAt={stampRecord?.earnedAt}
+                    size="sm"
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="unit-stamp-heading">
+                      {stampRecord
+                        ? isMsUi
+                          ? `Cop Pasport Diperoleh: ${worldCopy.stampTitle}`
+                          : `Passport Stamp Earned: ${worldCopy.stampTitle}`
+                        : isMsUi
+                          ? `Ganjaran Unit ${unit.order}: Cop ${worldCopy.stampTitle}`
+                          : `Unit ${unit.order} Stamp: ${worldCopy.stampTitle}`}
+                    </div>
+                    <div className="unit-stamp-sub">
+                      {stampRecord
+                        ? isMsUi
+                          ? 'Syabas! Destinasi ini telah direkodkan dalam Pasport Kembara anda (+50 XP).'
+                          : 'Collected in your Malaysian Travel Passport (+50 XP bonus).'
+                        : isMsUi
+                          ? `Lengkapkan semua ${totalPlayableCount} hentian dalam Unit ${unit.order} untuk cop berwarna & +50 XP.`
+                          : `Complete all ${totalPlayableCount} stops in Unit ${unit.order} to earn this stamp & +50 XP.`}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+
+              {/* Continuous Visual Destination Transition Bridge Between Units */}
+              {nextUnitObj && nextWorld && nextWorldCopy && (
+                <div
+                  className="adventure-unit-bridge"
+                  aria-hidden="true"
+                  data-unit-bridge={`${unit.order}-to-${nextUnitObj.unit.order}`}
+                >
+                  <svg className="unit-bridge-svg" viewBox="0 0 120 56" preserveAspectRatio="none">
+                    <path
+                      d="M 60 0 C 60 22, 60 34, 60 56"
+                      fill="none"
+                      stroke={casingColor}
+                      strokeWidth="14"
+                    />
+                    <path
+                      d="M 60 0 C 60 22, 60 34, 60 56"
+                      fill="none"
+                      stroke={isCompleted ? world.trailDoneEnd : pendingTrackBg}
+                      strokeWidth="8"
+                    />
+                    <path
+                      d="M 60 0 L 60 56"
+                      fill="none"
+                      stroke={isCompleted ? '#FEF3C7' : pendingCenterDash}
+                      strokeWidth="2.6"
+                      strokeDasharray="5 7"
+                    />
+                  </svg>
+                  <span
+                    className="unit-bridge-signpost"
+                    style={{
+                      borderColor: nextWorld.passportStamp.palette.borderTint,
+                    }}
+                  >
+                    <Compass size={13} style={{ color: nextWorld.accentColor }} />
+                    <span>
+                      {isMsUi ? 'Destinasi Seterusnya:' : 'Next Destination:'}{' '}
+                      <strong>{nextWorldCopy.destination}</strong>
+                    </span>
+                  </span>
+                </div>
+              )}
+            </Fragment>
           );
         })}
       </section>
@@ -587,8 +795,8 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Integrated Malaysian Travel Passport Collection (No Extra Nav Tabs) */}
-      <details className="card passport-drawer" id="malaysian-passport-drawer">
+      {/* Integrated Colorful Malaysian Travel Passport Drawer (No Extra Nav Tabs) */}
+      <details className="card passport-drawer" id="malaysian-passport-drawer" open>
         <summary className="achievements-summary">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <Stamp size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
@@ -604,8 +812,8 @@ export function DashboardPage() {
         <div className="passport-drawer-body">
           <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
             {isMsUi
-              ? 'Lengkapkan setiap unit untuk mengumpul cop destinasi Malaysia tempatan anda.'
-              : 'Complete each unit to collect official LearnMalayLah destination stamps saved locally on this device.'}
+              ? 'Lengkapkan kesemua 5 hentian dalam mana-mana unit untuk membuka cop destinasi berwarna.'
+              : 'Complete all 5 stops inside any unit to collect its colorful LearnMalayLah travel stamp locally.'}
           </p>
           <div className="passport-stamps-grid">
             {activeCourse.units.map((unit) => {

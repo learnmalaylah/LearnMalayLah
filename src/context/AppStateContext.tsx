@@ -287,6 +287,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           ? updateDailyStreak(prev.progress.streak, todayKey)
           : prev.progress.streak;
 
+        const nextLastStudied = owningUnit
+          ? {
+              ...(prev.progress.lastStudiedUnitByCourse ?? {}),
+              [courseId]: owningUnit.id,
+            }
+          : prev.progress.lastStudiedUnitByCourse;
+
         const nextProgress = {
           ...prev.progress,
           xp: prev.progress.xp + xpEarned + unitBonusXp,
@@ -300,6 +307,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           bestAnswerCombo: Math.max(prev.progress.bestAnswerCombo ?? 0, bestCombo),
           completedUnits: nextCompletedUnits,
           passportStamps: nextPassportStamps,
+          ...(nextLastStudied ? { lastStudiedUnitByCourse: nextLastStudied } : {}),
         };
 
         const updatedAchievements = evaluateAchievements(nextProgress);

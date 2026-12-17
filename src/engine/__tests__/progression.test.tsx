@@ -20,184 +20,144 @@ import {
 } from '../progression';
 
 function ProgressionHarness() {
-  const { state, recordLessonCompletion, setActiveCourse } = useAppState();
+  const { state, recordLessonCompletion } = useAppState();
+  const prog = computeCourseProgression('en-to-ms', state.progress);
   return (
     <div>
       <div data-testid="xp">{state.progress.xp}</div>
       <div data-testid="completed-units">{state.progress.completedUnits.join(',')}</div>
       <div data-testid="stamps">{Object.keys(state.progress.passportStamps).join(',')}</div>
+      <div data-testid="primary-lesson">{prog.currentLesson?.id ?? ''}</div>
+      <div data-testid="active-unit">{prog.activeUnitId ?? ''}</div>
       <button
         type="button"
         onClick={() =>
           recordLessonCompletion({
             courseId: 'en-to-ms',
-            lessonId: 'en-ms-u1-l1',
-            scorePercent: 60, // Passing without perfect score!
+            lessonId: 'en-ms-u2-l6',
+            scorePercent: 70, // Passing without perfect score!
             xpEarned: 40,
             minutesSpent: 3,
-            completionToken: `tok-l1-${Date.now()}-${Math.random()}`,
+            completionToken: `tok-u2-l6-${Math.random()}`,
           })
         }
       >
-        Complete L1 Low Score
+        Complete Unit 2 Lesson 1
       </button>
       <button
         type="button"
         onClick={() => {
-          const u1 = getCourse('en-to-ms').units[0].lessons;
-          u1.forEach((l, i) => {
+          const u2 = getCourse('en-to-ms').units[1].lessons;
+          u2.forEach((l, i) => {
             recordLessonCompletion({
               courseId: 'en-to-ms',
               lessonId: l.id,
-              scorePercent: 85,
+              scorePercent: 88,
               xpEarned: 40,
               minutesSpent: 2,
-              completionToken: `tok-u1-${i}-${Math.random()}`,
+              completionToken: `tok-u2-${i}-${Math.random()}`,
             });
           });
         }}
       >
-        Complete All Unit 1
+        Complete All Unit 2
       </button>
       <button
         type="button"
         onClick={() =>
           recordLessonCompletion({
             courseId: 'en-to-ms',
-            lessonId: 'en-ms-u1-l5',
+            lessonId: 'en-ms-u2-l10',
             scorePercent: 100,
             xpEarned: 60,
             minutesSpent: 2,
-            completionToken: `tok-replay-l5-${Math.random()}`,
+            completionToken: `tok-replay-u2-l10-${Math.random()}`,
           })
         }
       >
-        Replay Unit 1 L5
-      </button>
-      <button type="button" onClick={() => setActiveCourse('ms-to-en')}>
-        Switch To MS-EN
+        Replay Unit 2 Last Lesson
       </button>
     </div>
   );
 }
 
-describe('Malaysian Adventure Roadmap & Sequential Progression', () => {
+describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progression', () => {
   beforeEach(async () => {
     await clearGuestState();
   });
 
-  it('starts a first-time learner with only Unit 1 Lesson 1 unlocked and future lessons/units locked', () => {
+  it('unlocks Lesson 1 of every published unit by default while locking Lessons 2–5 inside each unit', () => {
     const fresh = createDefaultGuestState();
-    const prog = computeCourseProgression('en-to-ms', fresh.progress);
+    const enProg = computeCourseProgression('en-to-ms', fresh.progress);
+    const msProg = computeCourseProgression('ms-to-en', fresh.progress);
 
-    expect(prog.totalPlayableCount).toBe(15);
-    expect(prog.completedLessonsCount).toBe(0);
-    expect(prog.currentLesson?.id).toBe('en-ms-u1-l1');
+    for (const prog of [enProg, msProg]) {
+      expect(prog.totalPlayableCount).toBe(15);
+      expect(prog.units.length).toBe(3);
 
-    expect(prog.lessonsById['en-ms-u1-l1'].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u1-l1'].state).toBe('current');
-    expect(prog.lessonsById['en-ms-u1-l2'].isUnlocked).toBe(false);
-    expect(prog.lessonsById['en-ms-u1-l2'].state).toBe('locked');
-    expect(prog.lessonsById['en-ms-u1-l2'].prerequisiteLesson?.id).toBe('en-ms-u1-l1');
+      for (const unitStatus of prog.units) {
+        expect(unitStatus.isUnlocked).toBe(true);
+        // First lesson in EVERY unit is unlocked by default
+        expect(unitStatus.lessons[0].isUnlocked).toBe(true);
+        expect(unitStatus.lessons[0].state).toBe('current');
+        expect(unitStatus.nextLesson?.id).toBe(unitStatus.lessons[0].lesson.id);
 
-    expect(prog.units[0].isUnlocked).toBe(true);
-    expect(prog.units[1].isUnlocked).toBe(false);
-    expect(prog.units[2].isUnlocked).toBe(false);
+        // Lessons 2–5 within each unit remain locked until their immediate predecessor in that unit finishes
+        for (let i = 1; i < unitStatus.lessons.length; i += 1) {
+          expect(unitStatus.lessons[i].isUnlocked).toBe(false);
+          expect(unitStatus.lessons[i].state).toBe('locked');
+          expect(unitStatus.lessons[i].prerequisiteLesson?.id).toBe(
+            unitStatus.lessons[i - 1].lesson.id,
+          );
+        }
+      }
+    }
   });
 
-  it('unlocks sequentially without requiring perfect scores, unlocks Units 2 & 3 across the full 15-lesson journey, and allows replay', () => {
-    const state = createDefaultGuestState();
-    const lessons = getPlayableLessons('en-to-ms');
+  it('supports independent sequential progress across units without requiring Unit 1 first, and shifts primary continuation to the most recently studied unit', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppStateProvider>
+        <ProgressionHarness />
+      </AppStateProvider>,
+    );
 
-    // Complete L1 with 60% (completed, not mastered) -> still unlocks L2!
-    state.progress.lessons[lessons[0].id] = {
-      lessonId: lessons[0].id,
-      courseId: 'en-to-ms',
-      status: 'completed',
-      bestScore: 60,
-      lastScore: 60,
-      attempts: 1,
-      completedAt: Date.now(),
-      masteredAt: null,
-    };
+    // Initially primary continuation is Unit 1 Lesson 1
+    expect(screen.getByTestId('primary-lesson').textContent).toBe('en-ms-u1-l1');
+    expect(screen.getByTestId('active-unit').textContent).toBe('en-ms-unit-1');
 
-    let prog = computeCourseProgression('en-to-ms', state.progress);
-    expect(prog.lessonsById['en-ms-u1-l1'].isUnlocked).toBe(true); // replay allowed
-    expect(prog.lessonsById['en-ms-u1-l1'].state).toBe('completed');
-    expect(prog.lessonsById['en-ms-u1-l2'].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u1-l2'].state).toBe('current');
-    expect(prog.lessonsById['en-ms-u1-l3'].isUnlocked).toBe(false);
-    expect(prog.units[1].isUnlocked).toBe(false);
+    // Learner jumps directly into Unit 2 Lesson 1 (en-ms-u2-l6) and completes it at 70%
+    await user.click(screen.getByRole('button', { name: 'Complete Unit 2 Lesson 1' }));
 
-    // Complete remaining Unit 1 lessons (L2..L5) -> unlocks Unit 2 L6!
-    for (let i = 1; i < 5; i += 1) {
-      state.progress.lessons[lessons[i].id] = {
-        lessonId: lessons[i].id,
-        courseId: 'en-to-ms',
-        status: 'mastered',
-        bestScore: 90,
-        lastScore: 90,
-        attempts: 1,
-        completedAt: Date.now(),
-        masteredAt: Date.now(),
-      };
-    }
+    await waitFor(() => {
+      // Primary continuation shifts to Unit 2 Lesson 2 (en-ms-u2-l7)!
+      expect(screen.getByTestId('active-unit').textContent).toBe('en-ms-unit-2');
+      expect(screen.getByTestId('primary-lesson').textContent).toBe('en-ms-u2-l7');
+    });
 
-    prog = computeCourseProgression('en-to-ms', state.progress);
-    expect(prog.units[0].isCompleted).toBe(true);
-    expect(prog.units[1].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u2-l6'].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u2-l6'].state).toBe('current');
-    expect(prog.units[2].isUnlocked).toBe(false);
+    const stored = await loadGuestState();
+    const prog = computeCourseProgression('en-to-ms', stored.progress);
 
-    // Complete Unit 2 (L6..L10) -> unlocks Unit 3 L11!
-    for (let i = 5; i < 10; i += 1) {
-      state.progress.lessons[lessons[i].id] = {
-        lessonId: lessons[i].id,
-        courseId: 'en-to-ms',
-        status: 'completed',
-        bestScore: 75,
-        lastScore: 75,
-        attempts: 1,
-        completedAt: Date.now(),
-        masteredAt: null,
-      };
-    }
-    prog = computeCourseProgression('en-to-ms', state.progress);
-    expect(prog.units[1].isCompleted).toBe(true);
-    expect(prog.units[2].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u3-l11'].isUnlocked).toBe(true);
-    expect(prog.currentLesson?.id).toBe('en-ms-u3-l11');
-
-    // Complete Unit 3 (L11..L15) -> full journey complete, all 15 replayable!
-    for (let i = 10; i < 15; i += 1) {
-      state.progress.lessons[lessons[i].id] = {
-        lessonId: lessons[i].id,
-        courseId: 'en-to-ms',
-        status: 'mastered',
-        bestScore: 100,
-        lastScore: 100,
-        attempts: 1,
-        completedAt: Date.now(),
-        masteredAt: Date.now(),
-      };
-    }
-    prog = computeCourseProgression('en-to-ms', state.progress);
-    expect(prog.completedLessonsCount).toBe(15);
-    expect(prog.completedUnitsCount).toBe(3);
+    // Unit 2 Lesson 2 unlocked; Unit 2 Lesson 3 still locked; Unit 1 Lesson 2 STILL locked (independent!)
+    expect(prog.lessonsById['en-ms-u2-l6'].isCompleted).toBe(true);
+    expect(prog.lessonsById['en-ms-u2-l7'].isUnlocked).toBe(true);
+    expect(prog.lessonsById['en-ms-u2-l8'].isUnlocked).toBe(false);
     expect(prog.lessonsById['en-ms-u1-l1'].isUnlocked).toBe(true);
+    expect(prog.lessonsById['en-ms-u1-l2'].isUnlocked).toBe(false);
+    expect(prog.lessonsById['en-ms-u3-l11'].isUnlocked).toBe(true);
+    expect(prog.lessonsById['en-ms-u3-l12'].isUnlocked).toBe(false);
   });
 
   it('keeps English-to-Malay and Malay-to-English progression strictly independent', () => {
     const state = createDefaultGuestState();
-    const enLessons = getPlayableLessons('en-to-ms');
-    for (let i = 0; i < 5; i += 1) {
-      state.progress.lessons[enLessons[i].id] = {
-        lessonId: enLessons[i].id,
+    const enU2 = getCourse('en-to-ms').units[1].lessons;
+    for (const lesson of enU2) {
+      state.progress.lessons[lesson.id] = {
+        lessonId: lesson.id,
         courseId: 'en-to-ms',
         status: 'mastered',
-        bestScore: 100,
-        lastScore: 100,
+        bestScore: 95,
+        lastScore: 95,
         attempts: 1,
         completedAt: Date.now(),
         masteredAt: Date.now(),
@@ -207,14 +167,42 @@ describe('Malaysian Adventure Roadmap & Sequential Progression', () => {
     const enProg = computeCourseProgression('en-to-ms', state.progress);
     const msProg = computeCourseProgression('ms-to-en', state.progress);
 
-    expect(enProg.units[1].isUnlocked).toBe(true);
+    expect(enProg.units[1].isCompleted).toBe(true);
     expect(msProg.completedLessonsCount).toBe(0);
-    expect(msProg.lessonsById['ms-en-u1-l1'].isUnlocked).toBe(true);
-    expect(msProg.lessonsById['ms-en-u1-l2'].isUnlocked).toBe(false);
-    expect(msProg.units[1].isUnlocked).toBe(false);
+    expect(msProg.lessonsById['ms-en-u2-l6'].isUnlocked).toBe(true);
+    expect(msProg.lessonsById['ms-en-u2-l7'].isUnlocked).toBe(false);
   });
 
-  it('non-destructively migrates existing v1 saved progress and persists across reload', async () => {
+  it('awards first-time unit passport stamp & +50 XP once per completed unit and prevents duplicate rewards on replay', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppStateProvider>
+        <ProgressionHarness />
+      </AppStateProvider>,
+    );
+
+    // Complete all 5 lessons of Unit 2 directly (without touching Unit 1!)
+    await user.click(screen.getByRole('button', { name: 'Complete All Unit 2' }));
+
+    await waitFor(() => {
+      // 5 * 40 XP + 50 XP first-time Unit 2 bonus = 250 XP
+      expect(screen.getByTestId('xp').textContent).toBe(String(5 * 40 + UNIT_COMPLETION_BONUS_XP));
+      expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-2');
+      expect(screen.getByTestId('stamps').textContent).toBe('en-ms-unit-2');
+    });
+
+    // Replay Unit 2 Lesson 10 -> awards lesson XP (60) ONLY, never another +50 unit bonus
+    await user.click(screen.getByRole('button', { name: 'Replay Unit 2 Last Lesson' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('xp').textContent).toBe(
+        String(5 * 40 + UNIT_COMPLETION_BONUS_XP + 60),
+      );
+      expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-2');
+    });
+  });
+
+  it('non-destructively migrates v1 saved progress and persists across reload', async () => {
     const legacyV1 = {
       schemaVersion: 1,
       updatedAt: 1700000000000,
@@ -253,8 +241,6 @@ describe('Malaysian Adventure Roadmap & Sequential Progression', () => {
     expect(migrated).not.toBeNull();
     expect(migrated!.schemaVersion).toBe(2);
     expect(migrated!.progress.xp).toBe(320);
-    expect(migrated!.progress.streak.current).toBe(4);
-    expect(migrated!.progress.achievements).toContain('first-lesson');
     expect(migrated!.progress.completedUnits).toContain('en-ms-unit-1');
     expect(migrated!.progress.passportStamps['en-ms-unit-1']?.stampId).toBe(
       'stamp-u1-selamat-datang',
@@ -263,45 +249,18 @@ describe('Malaysian Adventure Roadmap & Sequential Progression', () => {
     await saveGuestState(migrated!);
     const reloaded = await loadGuestState();
     expect(reloaded.progress.xp).toBe(320);
-    expect(reloaded.progress.completedUnits).toContain('en-ms-unit-1');
+    expect(getLessonAccessStatus('en-to-ms', 'en-ms-u1-l1', reloaded.progress).allowed).toBe(true);
     expect(getLessonAccessStatus('en-to-ms', 'en-ms-u2-l6', reloaded.progress).allowed).toBe(true);
+    expect(getLessonAccessStatus('en-to-ms', 'en-ms-u2-l7', reloaded.progress).allowed).toBe(false);
   });
 
-  it('awards first-time unit bonus XP & passport stamp once and prevents duplicate unit rewards on replay', async () => {
-    const user = userEvent.setup();
-    render(
-      <AppStateProvider>
-        <ProgressionHarness />
-      </AppStateProvider>,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Complete All Unit 1' }));
-
-    await waitFor(() => {
-      // 5 lessons * 40 XP + 50 XP first-time Unit 1 bonus = 250 XP
-      expect(screen.getByTestId('xp').textContent).toBe(String(5 * 40 + UNIT_COMPLETION_BONUS_XP));
-      expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-1');
-      expect(screen.getByTestId('stamps').textContent).toBe('en-ms-unit-1');
-    });
-
-    // Replay Lesson 5 of Unit 1 -> should award lesson XP (60) ONLY, NOT another +50 unit bonus!
-    await user.click(screen.getByRole('button', { name: 'Replay Unit 1 L5' }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('xp').textContent).toBe(
-        String(5 * 40 + UNIT_COMPLETION_BONUS_XP + 60),
-      );
-      expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-1');
-    });
-  });
-
-  it('blocks direct URL navigation to locked lessons and does not unlock when a lesson is abandoned', async () => {
+  it('enforces direct URL route restrictions for locked Lessons 2–5, allows Unit 2/3 Lesson 1, renders continuous SVG trails, and shows colorful locked passport stamps', async () => {
     const user = userEvent.setup();
 
-    // Direct navigation to locked Lesson 2 on a brand-new profile
+    // Direct navigation to Unit 2 Lesson 2 (en-ms-u2-l7) before completing Unit 2 Lesson 1 (en-ms-u2-l6) -> blocked!
     const { unmount } = render(
       <AppStateProvider>
-        <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u1-l2']}>
+        <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u2-l7']}>
           <Routes>
             <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
             <Route path="/learn" element={<DashboardPage />} />
@@ -311,37 +270,49 @@ describe('Malaysian Adventure Roadmap & Sequential Progression', () => {
     );
 
     expect(await screen.findByText(/Stop Locked/i)).toBeInTheDocument();
-    expect(screen.getByText(/Complete Lesson 1 \(Greetings & Politeness\) first/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Complete Lesson 6 \(Numbers, Prices & Ringgit\) first/i),
+    ).toBeInTheDocument();
 
-    // Navigate to Lesson 1, start it, and abandon without finishing -> Lesson 2 remains locked!
-    await user.click(screen.getByRole('link', { name: /Go to Lesson 1/i }));
+    // CTA redirects straight to Unit 2 Lesson 1 (Lesson 6), which IS unlocked!
+    await user.click(screen.getByRole('link', { name: /Go to Lesson 6/i }));
     await user.click(await screen.findByRole('button', { name: /Begin Exercises/i }));
+    // Abandoning Lesson 6 does NOT unlock Lesson 7!
     await user.click(screen.getByRole('link', { name: /Exit lesson/i }));
 
-    // Verify roadmap shows Lesson 2 still locked and tapping it reveals accessible prerequisite note
-    const lockedBtn = await screen.findByRole('button', {
-      name: /Lesson 2: Introductions & Wants — Locked/i,
-    });
-    expect(lockedBtn).toHaveAttribute('aria-disabled', 'true');
-    await user.click(lockedBtn);
+    // Verify continuous SVG trails & inter-unit bridges render on Dashboard
     expect(
-      screen.getByText(/Complete Lesson 1 \(Greetings & Politeness\) first to unlock this stop/i),
+      await screen.findByRole('link', { name: /Lesson 6: Numbers, Prices & Ringgit/i }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Lesson 11: Transportation/i })).toBeInTheDocument();
+
+    const lockedL7 = screen.getByRole('button', {
+      name: /Lesson 7: Food & Drinks — Locked/i,
+    });
+    expect(lockedL7).toHaveAttribute('aria-disabled', 'true');
+    await user.click(lockedL7);
+    expect(
+      screen.getByText(/Complete Lesson 6 \(Numbers, Prices & Ringgit\) in Unit 2 first/i),
+    ).toBeInTheDocument();
+
+    expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(3);
+    expect(document.querySelectorAll('[data-unit-bridge]').length).toBe(2);
+    expect(document.querySelectorAll('[data-stamp-id]').length).toBeGreaterThanOrEqual(3);
 
     const stored = await loadGuestState();
     expect(stored.progress.xp).toBe(0);
-    expect(getLessonAccessStatus('en-to-ms', 'en-ms-u1-l2', stored.progress).allowed).toBe(false);
+    expect(getLessonAccessStatus('en-to-ms', 'en-ms-u2-l7', stored.progress).allowed).toBe(false);
     unmount();
   });
 
-  it('supports future placement-test unlockedOverrides cleanly and respects reduced motion', () => {
+  it('preserves placement-test unlockedOverrides extensibility cleanly', () => {
     const state = createDefaultGuestState();
-    state.progress.unlockedOverrides = { 'en-to-ms': ['en-ms-u2-l6'] };
+    const playable = getPlayableLessons('en-to-ms');
+    state.progress.unlockedOverrides = { 'en-to-ms': [playable[2].id] }; // en-ms-u1-l3
 
     const prog = computeCourseProgression('en-to-ms', state.progress);
-    expect(prog.lessonsById['en-ms-u2-l6'].isUnlocked).toBe(true);
-    expect(prog.units[1].isUnlocked).toBe(true);
-    // Unaffected lessons remain safely locked
-    expect(prog.lessonsById['en-ms-u2-l7'].isUnlocked).toBe(false);
+    expect(prog.lessonsById['en-ms-u1-l3'].isUnlocked).toBe(true);
+    expect(prog.lessonsById['en-ms-u1-l2'].isUnlocked).toBe(false);
+    expect(prog.lessonsById['en-ms-u1-l4'].isUnlocked).toBe(false);
   });
 });

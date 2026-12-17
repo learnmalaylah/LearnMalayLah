@@ -288,3 +288,108 @@ export function RoadmapScenery({ sceneId, className = '' }: RoadmapSceneryProps)
       );
   }
 }
+
+/**
+ * Lightweight decorative Malaysian scenery elements tucked into open spaces
+ * along the winding adventure trail so each unit feels like a living Malaysian world.
+ */
+export function RoadmapTrailDecor({ sceneId }: { sceneId: RoadmapSceneId }) {
+  if (sceneId === 'kl-arrival') {
+    return (
+      <div className="trail-decor-layer" aria-hidden="true">
+        {/* Tropical palm & hibiscus (top-right pocket) */}
+        <svg className="trail-decor-prop prop-top-right" viewBox="0 0 64 64">
+          <path d="M36 58 Q34 34 40 20" stroke="#92400E" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <path d="M40 20 C26 11 15 16 12 24 C23 22 32 22 40 20 Z" fill="#10B981" />
+          <path d="M40 20 C50 10 60 14 63 22 C54 21 47 21 40 20 Z" fill="#059669" />
+          <path d="M40 20 C33 6 21 6 17 12 C25 13 33 15 40 20 Z" fill="#34D399" />
+          <circle cx="24" cy="54" r="4" fill="#F43F5E" />
+          <circle cx="24" cy="54" r="1.4" fill="#FDE047" />
+        </svg>
+
+        {/* Traditional timber kampung stilt house (mid-left pocket) */}
+        <svg className="trail-decor-prop prop-mid-left" viewBox="0 0 68 56">
+          <rect x="16" y="38" width="3" height="12" fill="#78350F" />
+          <rect x="33" y="38" width="3" height="12" fill="#78350F" />
+          <rect x="49" y="38" width="3" height="12" fill="#78350F" />
+          <rect x="13" y="23" width="42" height="16" rx="2" fill="#FDE68A" stroke="#D97706" strokeWidth="1.2" />
+          <rect x="20" y="27" width="8" height="9" rx="1.2" fill="#92400E" />
+          <rect x="36" y="27" width="11" height="7" rx="1.2" fill="#059669" />
+          <path d="M7 25 L34 6 L61 25 Z" fill="#D97706" />
+        </svg>
+
+        {/* Malaysian welcome signpost (bottom-right pocket) */}
+        <svg className="trail-decor-prop prop-bottom-right" viewBox="0 0 64 56">
+          <rect x="30" y="14" width="4" height="36" rx="1.5" fill="#92400E" />
+          <path d="M10 16 H48 L56 22 L48 28 H10 Z" fill="#059669" />
+          <path d="M52 31 H18 L10 36 L18 41 H52 Z" fill="#F59E0B" />
+          <circle cx="20" cy="22" r="2" fill="#FEF08A" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (sceneId === 'mamak-pasar') {
+    return (
+      <div className="trail-decor-layer" aria-hidden="true">
+        {/* Glowing pasar malam lanterns (top-right pocket) */}
+        <svg className="trail-decor-prop prop-top-right" viewBox="0 0 64 56">
+          <path d="M4 12 Q32 24 60 10" stroke="#F59E0B" strokeWidth="2" fill="none" />
+          <ellipse cx="18" cy="22" rx="6" ry="8" fill="#EA580C" />
+          <ellipse cx="36" cy="25" rx="6" ry="8" fill="#F59E0B" />
+          <ellipse cx="52" cy="20" rx="5.5" ry="7.5" fill="#DC2626" />
+          <rect x="15" y="13" width="6" height="2" fill="#78350F" />
+          <rect x="33" y="16" width="6" height="2" fill="#78350F" />
+          <rect x="49" y="11" width="6" height="2" fill="#78350F" />
+        </svg>
+
+        {/* Mamak teh tarik counter icon (mid-left pocket) */}
+        <svg className="trail-decor-prop prop-mid-left" viewBox="0 0 64 56">
+          <rect x="10" y="34" width="44" height="14" rx="3" fill="#EA580C" opacity="0.88" />
+          <path d="M22 18 H38 L36 34 H24 Z" fill="#FDE68A" stroke="#B45309" strokeWidth="1.6" />
+          <ellipse cx="30" cy="18" rx="8" ry="2.2" fill="#FFFBEB" />
+          <path d="M27 13 Q25 9 28 6 M33 13 Q31 9 34 6" stroke="#F59E0B" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        </svg>
+
+        {/* Pasar malam RM price tag & tropical leaf (bottom-right pocket) */}
+        <svg className="trail-decor-prop prop-bottom-right" viewBox="0 0 64 56">
+          <circle cx="34" cy="28" r="16" fill="#F59E0B" opacity="0.9" />
+          <circle cx="34" cy="28" r="12" fill="none" stroke="#FEF3C7" strokeWidth="1.6" strokeDasharray="3 2" />
+          <text x="34" y="32" textAnchor="middle" fontSize="11" fontWeight="800" fill="#7C2D12">
+            RM
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div className="trail-decor-layer" aria-hidden="true">
+      {/* Lush Malaysian park trees (top-right pocket) */}
+      <svg className="trail-decor-prop prop-top-right" viewBox="0 0 64 60">
+        <rect x="29" y="34" width="5" height="18" fill="#78350F" />
+        <circle cx="31.5" cy="24" r="14" fill="#0D9488" />
+        <circle cx="43" cy="29" r="9.5" fill="#10B981" />
+        <circle cx="20" cy="30" r="8.5" fill="#34D399" />
+      </svg>
+
+      {/* Cozy neighbourhood home (mid-left pocket) */}
+      <svg className="trail-decor-prop prop-mid-left" viewBox="0 0 64 56">
+        <rect x="12" y="24" width="40" height="24" rx="2.5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.4" />
+        <path d="M6 25 L32 8 L58 25 Z" fill="#0284C7" />
+        <rect x="19" y="30" width="9" height="8" rx="1.4" fill="#FDE047" />
+        <rect x="34" y="31" width="10" height="17" rx="1.4" fill="#0D9488" />
+      </svg>
+
+      {/* Urban LRT station signpost (bottom-right pocket) */}
+      <svg className="trail-decor-prop prop-bottom-right" viewBox="0 0 64 56">
+        <rect x="30" y="26" width="4" height="24" fill="#0369A1" />
+        <rect x="12" y="10" width="40" height="18" rx="5" fill="#0284C7" />
+        <text x="32" y="22.5" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#FFFFFF">
+          LRT
+        </text>
+      </svg>
+    </div>
+  );
+}
+

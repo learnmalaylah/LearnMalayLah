@@ -108,12 +108,12 @@
 }
 
 /* =========================================================
-   Malaysian Adventure Roadmap Zones & Winding Trail
+   Continuous Connected Malaysian Adventure Roadmap
    ========================================================= */
 .adventure-roadmap {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
 }
 
 .adventure-unit-zone {
@@ -125,8 +125,48 @@
   box-shadow: var(--shadow-sm);
 }
 
-.adventure-unit-zone.locked {
-  border-style: dashed;
+.adventure-unit-zone.is-active-unit {
+  border-width: 2px;
+  box-shadow: var(--shadow-md);
+}
+
+/* Inter-Unit Malaysian Destination Bridge */
+.adventure-unit-bridge {
+  position: relative;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unit-bridge-svg {
+  position: absolute;
+  inset: 0;
+  width: 120px;
+  height: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.unit-bridge-signpost {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.unit-bridge-signpost strong {
+  color: var(--text-primary);
 }
 
 /* Scenery Destination Header */
@@ -160,9 +200,9 @@
   padding: 14px 16px 15px;
   background: linear-gradient(
     180deg,
-    rgba(6, 24, 18, 0.2) 0%,
-    rgba(6, 24, 18, 0.56) 55%,
-    rgba(6, 24, 18, 0.78) 100%
+    rgba(6, 20, 15, 0.16) 0%,
+    rgba(6, 20, 15, 0.56) 55%,
+    rgba(6, 20, 15, 0.8) 100%
   );
   display: flex;
   flex-direction: column;
@@ -187,8 +227,19 @@
   text-transform: uppercase;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(4px);
+}
+
+.adventure-active-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: #FDE047;
+  color: #451A03;
 }
 
 .adventure-progress-chip {
@@ -199,7 +250,7 @@
   font-weight: 800;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
   white-space: nowrap;
 }
 
@@ -217,95 +268,173 @@
 .adventure-banner-sub {
   font-size: 0.8rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .adventure-banner-focus {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.86);
   margin-top: 2px;
 }
 
-.unit-locked-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-/* Winding Adventure Trail */
-.adventure-trail {
-  padding: 20px 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.adventure-stop-row {
+/* =========================================================
+   Unified Continuous Winding Trail Canvas (592px / 5 Stops)
+   ========================================================= */
+.adventure-trail-canvas {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-bottom: 24px;
+  width: 100%;
+  overflow: hidden;
 }
 
-.adventure-stop-row:last-child {
-  padding-bottom: 4px;
-}
-
-.adventure-trail-connector {
+.adventure-continuous-svg {
   position: absolute;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(240px, 84%);
-  height: 76px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Decorative Malaysian Cultural Scenery Layer */
+.trail-decor-layer {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
   z-index: 0;
 }
 
-.adventure-stop-anchor {
-  position: relative;
+.trail-decor-prop {
+  position: absolute;
+  width: 58px;
+  height: 52px;
+  opacity: 0.78;
+}
+
+.trail-decor-prop.prop-top-right {
+  top: 10px;
+  right: 12px;
+}
+
+.trail-decor-prop.prop-mid-left {
+  top: 40%;
+  left: 8px;
+}
+
+.trail-decor-prop.prop-bottom-right {
+  bottom: 18px;
+  right: 14px;
+}
+
+/* Individual Stop Row Seated Directly on the SVG Coordinate Grid */
+.trail-stop-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 78%;
-  text-align: center;
+  pointer-events: none;
 }
 
-.current-start-pill {
-  display: inline-block;
-  margin-bottom: 8px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  background: var(--brand-primary);
-  color: var(--text-on-brand);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  box-shadow: 0 4px 12px rgba(15, 107, 79, 0.28);
-  animation: roadmapFloat 2.4s ease-in-out infinite;
-}
-
-.adventure-node-cluster {
-  position: relative;
+.trail-node-pin {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  pointer-events: auto;
+  z-index: 3;
+}
+
+.current-start-pill {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.current-start-pill.primary {
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+  box-shadow: 0 4px 10px rgba(15, 107, 79, 0.34);
+  animation: roadmapFloat 2.4s ease-in-out infinite;
+}
+
+.current-start-pill.secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--brand-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .roadmap-rimau-companion {
   position: absolute;
-  left: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
+  z-index: 4;
+}
+
+.roadmap-rimau-companion.rimau-on-left {
+  right: calc(100% + 6px);
+}
+
+.roadmap-rimau-companion.rimau-on-right {
+  left: calc(100% + 6px);
+}
+
+/* Non-Obstructing Lesson Label Cards Positioned Opposite the Curve */
+.trail-stop-card {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+  pointer-events: none;
+  max-width: 44%;
+  z-index: 2;
+}
+
+.trail-stop-card.label-right {
+  left: 46%;
+  right: 10px;
+  max-width: none;
+  text-align: left;
+}
+
+.trail-stop-card.label-left {
+  left: 10px;
+  right: 46%;
+  max-width: none;
+  text-align: right;
+}
+
+.trail-stop-card.label-left .adventure-stop-meta {
+  justify-content: flex-end;
+}
+
+.trail-stop-card.label-center {
+  top: auto;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 78%;
+  padding: 5px 11px;
+  text-align: center;
+}
+
+.trail-stop-card.label-center .adventure-stop-meta {
+  justify-content: center;
 }
 
 .adventure-node-btn {
@@ -314,24 +443,24 @@
   justify-content: center;
   border: none;
   background: transparent;
-  padding: 4px;
+  padding: 2px;
   border-radius: 50%;
   cursor: pointer;
   transition: transform var(--transition-fast);
 }
 
 .adventure-node-btn:hover {
-  transform: scale(1.05);
+  transform: scale(1.06);
 }
 
 .adventure-node-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 .adventure-node-disc {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -344,28 +473,36 @@
 }
 
 .adventure-node-disc.state-mastered {
-  background: var(--brand-primary);
-  border-color: #0B523C;
-  color: var(--text-on-brand);
-  box-shadow: 0 5px 0 #094431;
+  background: var(--unit-accent, var(--brand-primary));
+  border-color: #FCD34D;
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 rgba(6, 48, 34, 0.72);
 }
 
 .adventure-node-disc.state-completed {
   background: var(--brand-gold);
-  border-color: #A16207;
+  border-color: #B45309;
   color: #FFFFFF;
   box-shadow: 0 5px 0 #854D0E;
 }
 
-.adventure-node-disc.state-current,
-.adventure-node-disc.is-current-stop {
-  background: var(--brand-primary);
-  border-color: #FCD34D;
-  color: var(--text-on-brand);
+.adventure-node-disc.is-primary-stop {
+  background: var(--unit-accent, var(--brand-primary));
+  border-color: #FDE047;
+  color: #FFFFFF;
   box-shadow:
-    0 5px 0 #094431,
-    0 0 0 6px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+    0 5px 0 rgba(6, 48, 34, 0.78),
+    0 0 0 6px color-mix(in srgb, var(--unit-accent, var(--brand-primary)) 28%, transparent);
   animation: roadmapPulseRing 2.2s ease-in-out infinite;
+}
+
+.adventure-node-disc.is-unit-stop:not(.is-primary-stop) {
+  background: var(--unit-accent, var(--brand-primary));
+  border-color: var(--unit-accent-light, var(--brand-primary));
+  color: #FFFFFF;
+  box-shadow:
+    0 5px 0 rgba(10, 32, 24, 0.55),
+    0 0 0 4px color-mix(in srgb, var(--unit-accent, var(--brand-primary)) 18%, transparent);
 }
 
 .adventure-node-disc.state-unlocked {
@@ -376,7 +513,7 @@
 }
 
 .adventure-node-disc.state-locked {
-  background: var(--bg-subtle);
+  background: var(--bg-elevated);
   border-color: var(--border-strong);
   color: var(--text-muted);
   box-shadow: 0 4px 0 var(--border-subtle);
@@ -405,43 +542,35 @@
   position: absolute;
   bottom: -6px;
   right: -4px;
-  min-width: 22px;
-  height: 22px;
+  min-width: 21px;
+  height: 21px;
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 1.5px solid var(--border-strong);
   font-family: var(--font-display);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.adventure-stop-caption {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
 }
 
 .adventure-stop-title {
   font-weight: 800;
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   line-height: 1.2;
   color: var(--text-primary);
+  margin-bottom: 3px;
 }
 
 .adventure-stop-meta {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   color: var(--text-secondary);
 }
 
@@ -449,10 +578,10 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-pill);
   font-weight: 700;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
 }
 
 .stop-status-tag.state-mastered {
@@ -476,10 +605,9 @@
   color: var(--text-muted);
 }
 
-/* Rimau's Cultural Fact Strip beside current stop */
-.roadmap-cultural-note {
-  margin-top: 10px;
-  width: min(100%, 340px);
+/* Rimau's Cultural Fact Strip inside Active Unit */
+.roadmap-cultural-strip {
+  margin: 0 12px 10px;
   padding: 9px 12px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
@@ -487,15 +615,11 @@
   font-size: 0.78rem;
   color: var(--text-secondary);
   line-height: 1.4;
-  text-align: left;
-  position: relative;
-  z-index: 2;
 }
 
-/* Inline Prerequisite Callout when tapping a locked lesson */
+/* Non-shifting Prerequisite Callout inside Unit Card */
 .locked-prereq-callout {
-  margin-top: 10px;
-  width: min(100%, 340px);
+  margin: 0 12px 12px;
   padding: 11px 13px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
@@ -504,8 +628,6 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  position: relative;
-  z-index: 3;
 }
 
 .locked-prereq-text {
@@ -541,7 +663,7 @@
 }
 
 /* =========================================================
-   Malaysian Travel Passport Stamps & Future Destinations
+   Colorful Malaysian Travel Passport Stamps
    ========================================================= */
 .passport-stamp-card {
   display: flex;
@@ -551,17 +673,48 @@
   text-align: center;
 }
 
-.passport-stamp-card.locked {
-  opacity: 0.62;
+.passport-stamp-medallion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.passport-stamp-card.locked .passport-stamp-svg {
+  opacity: 0.82;
+  filter: saturate(0.78);
+}
+
+.passport-stamp-card.earned .passport-stamp-svg {
+  opacity: 1;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.25));
+}
+
+.passport-lock-pip {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.passport-stamp-sm .passport-lock-pip {
+  width: 20px;
+  height: 20px;
 }
 
 .passport-stamp-svg {
   display: block;
   flex-shrink: 0;
-}
-
-.passport-stamp-card.earned .passport-stamp-svg {
-  transform: rotate(-5deg);
 }
 
 .passport-stamp-pop .passport-stamp-svg {
@@ -695,23 +848,23 @@
   0%,
   100% {
     box-shadow:
-      0 5px 0 #094431,
-      0 0 0 5px color-mix(in srgb, var(--brand-primary) 22%, transparent);
+      0 5px 0 rgba(6, 48, 34, 0.78),
+      0 0 0 5px color-mix(in srgb, var(--unit-accent, var(--brand-primary)) 26%, transparent);
   }
   50% {
     box-shadow:
-      0 5px 0 #094431,
-      0 0 0 10px color-mix(in srgb, var(--brand-primary) 10%, transparent);
+      0 5px 0 rgba(6, 48, 34, 0.78),
+      0 0 0 10px color-mix(in srgb, var(--unit-accent, var(--brand-primary)) 12%, transparent);
   }
 }
 
 @keyframes roadmapFloat {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translate(-50%, 0);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translate(-50%, -3px);
   }
 }
 
@@ -733,24 +886,41 @@
 /* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
   .current-start-pill,
-  .adventure-node-disc.state-current,
-  .adventure-node-disc.is-current-stop,
+  .adventure-node-disc.is-primary-stop,
   .passport-stamp-pop .passport-stamp-svg {
     animation: none !important;
   }
 }
 
 :root[data-reduced-motion='true'] .current-start-pill,
-:root[data-reduced-motion='true'] .adventure-node-disc.state-current,
-:root[data-reduced-motion='true'] .adventure-node-disc.is-current-stop,
+:root[data-reduced-motion='true'] .adventure-node-disc.is-primary-stop,
 :root[data-reduced-motion='true'] .passport-stamp-pop .passport-stamp-svg {
   animation: none !important;
 }
 
 /* Compact 320px phone tweaks */
 @media (max-width: 360px) {
+  .adventure-node-disc {
+    width: 58px;
+    height: 58px;
+  }
+
+  .trail-stop-card {
+    padding: 6px 8px;
+  }
+
+  .trail-stop-card.label-right {
+    left: 44%;
+    right: 6px;
+  }
+
+  .trail-stop-card.label-left {
+    left: 6px;
+    right: 44%;
+  }
+
   .roadmap-rimau-companion {
-    left: calc(100% + 4px);
+    display: none;
   }
 
   .passport-stamps-grid {
@@ -771,6 +941,21 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .trail-stop-card.label-right {
+    left: 42%;
+    right: 28px;
+  }
+
+  .trail-stop-card.label-left {
+    left: 28px;
+    right: 42%;
+  }
+
+  .trail-decor-prop {
+    width: 72px;
+    height: 64px;
   }
 
   .future-worlds-grid {

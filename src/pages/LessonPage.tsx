@@ -470,7 +470,7 @@ function LessonSession({
   if (!devBypass && accessStatus && !accessStatus.allowed) {
     const prereq = accessStatus.status?.prerequisiteLesson;
     const isMsUi = validCourseId === 'ms-to-en';
-    const currentStop = accessStatus.currentLesson;
+    const currentStop = accessStatus.unitCurrentLesson ?? accessStatus.currentLesson;
 
     return (
       <div className="container-narrow" style={{ paddingTop: '36px' }}>

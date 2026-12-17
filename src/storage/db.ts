@@ -139,6 +139,12 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
     }
   }
 
+  const lastStudiedUnitByCourse =
+    obj.progress.lastStudiedUnitByCourse &&
+    typeof obj.progress.lastStudiedUnitByCourse === 'object'
+      ? obj.progress.lastStudiedUnitByCourse
+      : undefined;
+
   const unlockedOverrides =
     obj.progress.unlockedOverrides && typeof obj.progress.unlockedOverrides === 'object'
       ? obj.progress.unlockedOverrides
@@ -174,6 +180,7 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
           : 0,
       completedUnits: Array.from(completedUnitsSet),
       passportStamps,
+      ...(lastStudiedUnitByCourse ? { lastStudiedUnitByCourse } : {}),
       ...(unlockedOverrides ? { unlockedOverrides } : {}),
     },
   };
