@@ -8,7 +8,7 @@
 - **Lessons awaiting native review**: 30 / 30
 - **Total exercises**: 157
 - **Unique vocabulary items awaiting review**: 117 / 117
-- **Unique audio clips tracked**: 135 (67 generated · 68 queued for free-tier sync)
+- **Unique audio clips tracked**: 135 (135 generated · 0 queued for free-tier sync)
 - **Original vector illustrations**: 39 catalog assets (37 referenced directly in lessons)
 
 ## English → Malaysian Malay (`en-to-ms`)

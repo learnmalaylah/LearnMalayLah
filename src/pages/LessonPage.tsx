@@ -677,6 +677,46 @@ function LessonSession({
               </p>
             </div>
 
+            {lesson.vocabulary.length > 0 && (
+              <div className="lesson-intro-guide" aria-label="Lesson key phrases preview">
+                <h2 style={{ fontSize: '0.92rem' }}>
+                  {lesson.courseId === 'ms-to-en'
+                    ? 'Dengar Kosa Kata Pelajaran'
+                    : 'Preview Key Phrases'}
+                </h2>
+                <div style={{ display: 'grid', gap: '8px' }}>
+                  {lesson.vocabulary.map((v) => (
+                    <div
+                      key={v.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        padding: '6px 0',
+                        borderTop: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{v.lemma}</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          {v.meaning}
+                        </div>
+                      </div>
+                      <AudioButton
+                        audioId={v.audioId}
+                        text={v.audioText}
+                        lang={v.audioLang}
+                        compact
+                        showSlow
+                        label="Listen"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <RimauMascot
               size="xs"
               mood="waving"
@@ -1361,7 +1401,7 @@ function LessonSession({
                         audioId={currentExercise.audioId}
                         text={currentExercise.audioText}
                         lang={currentExercise.audioLang}
-                        showSlow={expandFeedbackDetails}
+                        showSlow
                         compact
                         label="Hear"
                       />

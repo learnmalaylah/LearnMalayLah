@@ -137,7 +137,7 @@ describe('curriculum data integrity (30-lesson bilingual suite)', () => {
     }
   });
 
-  it('enforces consistent audio references and verifies all active static MP3s use approved Kore/Aoede voices', () => {
+  it('enforces 100% static Kore/Aoede audio coverage across all 30 lessons, 117 vocab items, and spoken exercises', () => {
     const playableLessons = getAllLessons().filter((l) => l.status === 'playable');
     let staticMatchedCount = 0;
 
@@ -149,29 +149,27 @@ describe('curriculum data integrity (30-lesson bilingual suite)', () => {
         expect(vocab.audioLang, `Vocab ${vocab.id} wrong audioLang`).toBe(expectedLang);
 
         const asset = STATIC_AUDIO_MANIFEST[vocab.audioId];
-        if (asset) {
+        expect(asset, `Vocab ${vocab.id} (${vocab.audioId}) missing from STATIC_AUDIO_MANIFEST`).toBeDefined();
+        staticMatchedCount += 1;
+        expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
+        expect(asset.speaker).toMatch(asset.lang === 'ms-MY' ? /Kore|Native/i : /Aoede|Native/i);
+      }
+
+      for (const ex of lesson.exercises) {
+        if (ex.type !== 'word-match') {
+          expect(ex.audioId, `Exercise ${ex.id} must declare audioId`).toBeTruthy();
+          expect(ex.audioLang, `Exercise ${ex.id} wrong audioLang`).toBe(expectedLang);
+          const asset = STATIC_AUDIO_MANIFEST[ex.audioId!];
+          expect(asset, `Exercise ${ex.id} (${ex.audioId}) missing from STATIC_AUDIO_MANIFEST`).toBeDefined();
           staticMatchedCount += 1;
           expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
           expect(asset.speaker).toMatch(asset.lang === 'ms-MY' ? /Kore|Native/i : /Aoede|Native/i);
         }
       }
-
-      for (const ex of lesson.exercises) {
-        if ('audioText' in ex && ex.audioText) {
-          expect(ex.audioId, `Spoken exercise ${ex.id} must declare audioId`).toBeTruthy();
-          expect(ex.audioLang, `Spoken exercise ${ex.id} wrong audioLang`).toBe(expectedLang);
-          const asset = STATIC_AUDIO_MANIFEST[ex.audioId!];
-          if (asset) {
-            staticMatchedCount += 1;
-            expect(asset.src).toMatch(/^\.\/audio\/(ms-MY|en-US)\/.+\.mp3$/);
-            expect(asset.speaker).toMatch(asset.lang === 'ms-MY' ? /Kore|Native/i : /Aoede|Native/i);
-          }
-        }
-      }
     }
 
-    // Preserve all original starter clips at minimum
-    expect(staticMatchedCount).toBeGreaterThanOrEqual(36);
+    expect(Object.keys(STATIC_AUDIO_MANIFEST).length).toBeGreaterThanOrEqual(137);
+    expect(staticMatchedCount).toBe(249);
   });
 
   it('keeps all 30 lessons completely free of Indonesian comparison notes', () => {

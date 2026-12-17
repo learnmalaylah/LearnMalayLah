@@ -38,9 +38,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest,mp3,wav,opus,ogg}'],
+        // Keep MP3s on Range-enabled runtime CacheFirst (Workbox precache returns 200 without 206 Range headers, which breaks iOS Safari <audio>!)
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest}'],
         globIgnores: [
-          'audio/samples/**',
+          'audio/**',
           '**/VoiceAuditionPage-*.js',
           '**/FeedbackLabPage-*.js',
           '**/audioInlineBundle-*.js',
@@ -50,9 +51,13 @@ export default defineConfig({
             urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'learnmalaylah-audio-v1',
+              cacheName: 'learnmalaylah-audio-v2',
+              rangeRequests: true,
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
               expiration: {
-                maxEntries: 250,
+                maxEntries: 300,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
             },

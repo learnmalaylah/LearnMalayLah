@@ -1,7 +1,7 @@
 # LearnMalayLah — Project Status Checkpoint
 
-**Last Updated**: 2026-12-16  
-**Current Phase**: Milestones 1–4 + Malaysian Adventure Roadmap, Sequential Progression & Travel Passport completed  
+**Last Updated**: 2026-12-17  
+**Current Phase**: Milestones 1–4 + Malaysian Adventure Roadmap & Travel Passport + Complete Vocabulary & Sentence Audio Sprint (`100%` coverage) completed  
 **Incremental Spend**: AED 0  
 
 ---
@@ -19,39 +19,43 @@
   - 15-state GPU-accelerated Rimau animations (`RimauMascot.tsx`), duplicate-safe consecutive answer combos (`src/engine/combo.ts`), 13 original procedural Web Audio SFX (`src/engine/soundEffects.ts`) yielding to educational speech, centralized Vibration API haptics (`src/engine/haptics.ts`), single-viewport zero-scroll lesson layout (`deltaY = 0`), temporary non-blocking celebration overlays (`LessonOverlayEffects.tsx`), Lesson Celebration Summary (`LessonCelebrationSummary.tsx`), Settings Sound/Motion preferences, and lazy dev-only `/#/lab`.
 
 ### Milestone 4: 30-Lesson Bilingual Curriculum & Visual Learning Sprint (2026-12-16)
-- **30 Playable Bilingual Lessons (`15 EN→MS` + `15 MS→EN`)**: `157` validated exercises across **10 compact single-viewport types**, `117` vocabulary items (`reviewStatus: 'REVIEW_REQUIRED'`, zero Indonesian comparisons, tracked in `docs/CURRICULUM_REVIEW_QUEUE.md`), personalized mistake prioritization in `/review`, `39` lightweight vector illustrations (`docs/ILLUSTRATION_MANIFEST.json`), and `69/137` active free-tier Kore/Aoede MP3 clips (`0` corrupt, non-robotic pending-audio policy).
+- **30 Playable Bilingual Lessons (`15 EN→MS` + `15 MS→EN`)**: `157` validated exercises across **10 compact single-viewport types**, `117` vocabulary items (`reviewStatus: 'REVIEW_REQUIRED'`, zero Indonesian comparisons, tracked in `docs/CURRICULUM_REVIEW_QUEUE.md`), personalized mistake prioritization in `/review`, `39` lightweight vector illustrations (`docs/ILLUSTRATION_MANIFEST.json`).
 
 ### Malaysian Adventure Roadmap & Sequential Progression Sprint + Visual Refinement (2026-12-16)
-- **Independent Per-Unit Sequential Progression (`src/engine/progression.ts`, `LessonPage.tsx`)**:
-  - Lesson 1 of **every published unit** (`en-ms-u1-l1`, `en-ms-u2-l6`, `en-ms-u3-l11`, and `ms-en-u1-l1`, `ms-en-u2-l6`, `ms-en-u3-l11`) is unlocked by default so learners can freely explore any destination unit; Lessons 2–5 inside each unit remain locked until the immediately preceding stop in that same unit is completed (no perfect score required); completed lessons remain replayable; abandoned lessons never unlock future stops; `en-to-ms` and `ms-to-en` remain strictly independent; direct URL route guards enforce per-unit prerequisites (`?devUnlock=1` in `DEV` only); primary continuation highlights the most recently studied unit (`lastStudiedUnitByCourse`).
-- **Continuous Connected Winding Adventure Path & Malaysian Scenery (`DashboardPage.tsx`, `DashboardPage.css`, `RoadmapScenery.tsx`)**:
-  - Replaced disconnected connectors with a unified high-contrast continuous SVG winding trail (`592px` coordinate canvas per unit, layered road casing + vibrant completed unit gradients + bright dashed uncompleted centerlines visible in both Light & Dark modes), alternating left/right circular stops with non-overlapping offset label cards, decorative trail-side Malaysian scenery props (palms, kampung house, signposts, pasar malam lanterns, teh tarik counter, LRT station), and inter-unit Malaysian destination transition bridges (`Next Destination: Makan & Jalan-Jalan`, `Kehidupan di Malaysia`), plus 6 future regional destinations (Penang, Melaka, Langkawi, Cameron Highlands, Sabah, Sarawak).
-- **Colorful Malaysian Travel Passport & Unit Mastery Rewards (`PassportStamp.tsx`, `roadmapWorlds.ts`, `LessonCelebrationSummary.tsx`, `storage/db.ts`)**:
-  - Distinct destination color palettes shared consistently across headers, trails, and stamps: **Unit 1 — KL Arrival Gate** (emerald green & golden yellow), **Unit 2 — Mamak & Pasar Malam** (warm orange, hibiscus red & amber), **Unit 3 — Malaysian Local** (tropical blue, teal & green).
-  - Locked stamps retain recognizable destination colors with a corner lock badge; earned stamps display full vibrant colors, decorative golden rim + completion date, and stamp-press animation (`+50 XP` duplicate-proof first-time unit reward celebrating unit mastery & passport stamps).
-  - Non-destructive IndexedDB `v1 → v2` migration (`schemaVersion: 2`) preserving all guest progress and backfilling earned stamps.
-- **GPU Artwork Coordination**: Exported structured [`docs/ROADMAP_ILLUSTRATION_MANIFEST.json`](./ROADMAP_ILLUSTRATION_MANIFEST.json) covering active unit banners, passport stamps, and 6 future regional worlds with dimensions, light/dark requirements, and file-size caps while keeping inline SVG fallbacks.
+- **Independent Per-Unit Sequential Progression (`src/engine/progression.ts`, `LessonPage.tsx`)**: Lesson 1 of every published unit is unlocked by default; Lessons 2–5 inside each unit require completing the immediately preceding lesson in that unit; direct URL route guards enforce prerequisites; completed lessons remain replayable; `en-to-ms` and `ms-to-en` remain strictly independent; primary CTA highlights the most recently studied unit.
+- **Continuous Connected Winding Adventure Path & Colorful Travel Passport**: Unified high-contrast continuous SVG winding trail (`592px` per unit), inter-unit destination bridges, trail-side Malaysian scenery, vibrant color-coded Travel Passport stamps (`v1→v2` non-destructive IndexedDB migration, duplicate-proof `+50 XP` unit mastery rewards), and GPU artwork manifest (`docs/ROADMAP_ILLUSTRATION_MANIFEST.json`).
+
+### Complete Vocabulary & Sentence Audio Sprint (2026-12-17)
+- **100% Static Pronunciation Audio Coverage (`137 / 137` MP3s, AED 0)**:
+  - Generated all `68` missing recordings (`58 ms-MY Kore` + `10 en-US Aoede`) and added the missing audio reference on `en-ms-u1-l4-ex2`, achieving **`117/117` (`100%`) vocabulary**, **`132/132` (`100%`) spoken exercises**, and **`23/23` (`100%`) listening/audio-to-picture exercises** (`1,570.0 KB` total across `137` `24 kHz` `48 kbps` EBU R128 `-16 LUFS` normalized MP3s; `0` corrupt, `0` silent).
+- **iOS Safari / Android Chrome / Installed PWA Playback Fixes**:
+  - Removed `.mp3` from Workbox precache (`vite.config.ts`) and moved `/audio/*.mp3` to Range-enabled `CacheFirst` runtime caching (`learnmalaylah-audio-v2`, `rangeRequests: true`) so iOS Safari receives HTTP `206 Partial Content` responses while cutting PWA precache from `1632.93 KiB` to `818.63 KiB`.
+  - Upgraded `src/engine/speech.ts` with a single shared `playsinline` `HTMLAudioElement` (`defaultPlaybackRate` + `playbackRate` for sticky `0.72×` slow speed) + gesture-unlocked **Web Audio API (`AudioContext.decodeAudioData`) MP3 fallback** with in-memory `AudioBuffer` caching and zero-overlap cancellation.
+  - Added Lesson Intro **Preview Key Phrases** (`Listen` + `Slow`) and always-visible feedback bar `Slow` controls in `src/pages/LessonPage.tsx`.
+- **Automated Audio Validator (`npm run audio:validate`)**: Created `scripts/audio/validate.mjs` checking refs, `ffprobe` MP3 decode integrity, `ffmpeg volumedetect` non-silence, 100% vocab/sentence/listening coverage, and `dist/audio/` build assets.
 
 ---
 
-## 2. Verification Summary (2026-12-16)
+## 2. Verification Summary (2026-12-17)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run curriculum:validate` | Pass — 30 playable lessons (`15 EN→MS`, `15 MS→EN`), `157` exercises, `117` vocabulary items, `39` illustrations (`37` used), `0` errors |
+| `npm run audio:validate` | Pass — **`137/137` (`100.0%`)** unique clips, **`117/117` (`100%`)** vocab, **`132/132` (`100%`)** exercises, **`23/23` (`100%`)** listening, `0` corrupt, `0` silent, `1,570.0 KB`, all `137` present in `dist/audio/` |
 | `npm run lint` | Pass (0 ESLint errors, 0 warnings) |
 | `npm run typecheck` | Pass (0 TypeScript errors) |
-| `npm run test` | Pass (8 test files, **39/39** Vitest tests passed — including Lesson 1 open in every published unit, Lessons 2–5 route guards, independent per-unit & bilingual progression, most-recently-studied unit focus, continuous SVG trail/bridge rendering, duplicate-proof passport rewards, and `v1→v2` migration) |
-| `npm run build` | Pass (`1.22s`, `index.css` `11.72 kB` gzip, `index.js` `213.14 kB` gzip, `81` PWA precache entries / `1632.93 KiB`; `FeedbackLabPage`, `VoiceAuditionPage`, `audioInlineBundle` excluded from precache) |
-| Remote Browser QA (`320×568`, `375×812`, `390×844`, `430×932`, `1280×800`) | Pass — `0px` horizontal overflow across all 5 viewports, `0` JS runtime errors; verified Unit 1/2/3 Lesson 1 open by default, Lessons 2–5 locked with route guard (`en-ms-u2-l7` → `en-ms-u2-l6`), 3 continuous SVG trails + 2 inter-unit bridges + 9 trail scenery props + colorful Travel Passport stamps in both Light & Dark modes |
-| Physical Phone Haptics | **Not yet tested on physical hardware** (browser emulation only — Vibration API feature-detected & guarded) |
+| `npm run test` | Pass (8 test files, **41/41** Vitest tests passed — including strict 100% static `Kore`/`Aoede` manifest coverage across all 30 lessons and non-overlapping normal/slow speech tests) |
+| `npm run build` | Pass (`1.65s`, `index.css` `11.72 kB` gzip, `index.js` `215.38 kB` gzip, `12` PWA precache entries / `818.63 KiB`; MP3s served via Range-enabled `learnmalaylah-audio-v2` runtime cache) |
+| Remote Mobile Browser Production QA (`390×844` on `vite preview`) | Pass — verified Settings `135/135` active clips, HTTP `200`/`206` MP3 responses, Reference `Roti canai` Listen/Slow playback, Lesson Intro Preview Key Phrases, compact feedback bar `Hear` + `Slow` buttons across both `EN→MS` (`en-ms-u2-l6`) and `MS→EN` (`ms-en-u3-l11`), `0px` horizontal overflow, and `0` JS console errors |
+| Physical Phone Audio & Haptics | **Not yet verified on physical iOS/Android hardware** (browser emulation & HTTP 206 Range verification only — follow mobile testing checklist after deployment/refresh) |
 
 ---
 
 ## 3. Next Steps
 
-1. **Resume Free-Tier Audio Sync After Daily Quota Refresh**: Run `npm run audio:sync -- --provider=gemini` to automatically synthesize the remaining `68` clips (`58 ms-MY Kore` + `10 en-US Aoede`) at AED 0 without regenerating any of the `69` completed clips.
-2. **Native Malaysian Educator Curriculum Review**: Work through `docs/CURRICULUM_REVIEW_QUEUE.md` (`30` lessons, `117` vocabulary items) to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
-3. **Optional Colab NVIDIA GPU Artwork Upgrade**: Second agent can consume `docs/ILLUSTRATION_MANIFEST.json` and `docs/ROADMAP_ILLUSTRATION_MANIFEST.json` to bulk-generate optimized WebP illustrations and scenery artwork.
-4. **Physical Phone Verification**: Test real-device haptics and installed PWA offline feel on iOS Safari and Android Chrome.
+1. **Physical Phone Audio & Haptics Verification**: Test spoken `Kore`/`Aoede` normal & slow playback, offline PWA caching, and haptics on a real iPhone (Safari + Add to Home Screen) and Android phone (Chrome + installed PWA).
+2. **Native Malaysian Educator Curriculum & Pronunciation Review**: Work through `docs/CURRICULUM_REVIEW_QUEUE.md` (`30` lessons, `117` vocabulary items, and `77` `ms-MY` audio clips — especially colloquial short forms like `nak`, `tak`, `dah`, `jom`) to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
+3. **Commercial Audio Licensing Upgrade Before EEA/UK/CH Launch**: Before commercial launch in EEA, UK, or Switzerland, migrate free-tier Gemini audio to Gemini Paid Tier (covered by Google AI Pro credits), Microsoft Azure Speech (`YasminNeural`), or studio Malaysian native-speaker recordings.
+4. **Optional Colab NVIDIA GPU Artwork Upgrade**: Second agent can consume `docs/ILLUSTRATION_MANIFEST.json` and `docs/ROADMAP_ILLUSTRATION_MANIFEST.json` to bulk-generate optimized WebP illustrations and scenery artwork.
+
 

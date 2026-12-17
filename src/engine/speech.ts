@@ -29,9 +29,73 @@ export interface PlayAudioOptions {
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesListenerAttached = false;
+
+// Single shared HTMLAudioElement (unlocks cleanly on iOS Safari across user gestures)
+let sharedHtmlAudio: HTMLAudioElement | null = null;
 let activeHtmlAudio: HTMLAudioElement | null = null;
+
+// Unlocked Web Audio API MP3 decoder fallback (works reliably on iOS Safari & installed PWAs
+// even if <audio> HTTP 206 Range requests are blocked by a proxy or service worker)
+let speechAudioCtx: AudioContext | null = null;
+let activeWebAudioSource: AudioBufferSourceNode | null = null;
+const decodedBufferCache = new Map<string, AudioBuffer>();
+
 let activeOnEnd: (() => void) | null = null;
-const audioElementCache = new Map<string, HTMLAudioElement>();
+let playbackSeq = 0;
+
+function getSpeechAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  if (!speechAudioCtx) {
+    try {
+      speechAudioCtx = new AudioCtx();
+    } catch {
+      return null;
+    }
+  }
+  if (speechAudioCtx.state === 'suspended') {
+    void speechAudioCtx.resume().catch(() => {
+      // ignore resume rejection outside gesture
+    });
+  }
+  return speechAudioCtx;
+}
+
+function getSharedAudioElement(): HTMLAudioElement | null {
+  if (typeof Audio === 'undefined') return null;
+  if (!sharedHtmlAudio) {
+    sharedHtmlAudio = new Audio();
+    sharedHtmlAudio.preload = 'auto';
+    try {
+      sharedHtmlAudio.setAttribute('playsinline', '');
+      (sharedHtmlAudio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+    } catch {
+      // ignore in jsdom
+    }
+  }
+  return sharedHtmlAudio;
+}
+
+function resolveStaticAudioUrl(relSrc: string): string {
+  if (/^(?:https?:|data:|blob:)/i.test(relSrc)) return relSrc;
+  const cleanRel = relSrc.replace(/^\.\//, '');
+  if (typeof window !== 'undefined' && window.location) {
+    try {
+      const base =
+        typeof document !== 'undefined' && document.baseURI
+          ? document.baseURI
+          : window.location.href;
+      return new URL(cleanRel, base).href;
+    } catch {
+      return `/${cleanRel}`;
+    }
+  }
+  return relSrc;
+}
 
 function refreshCachedVoices(): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -79,7 +143,6 @@ export function selectBestVoice(
     const vLang = voice.lang.toLowerCase().replace('_', '-');
     let score = 0;
 
-    // Exact locale match (ms-my or en-us)
     if (vLang === targetLang) score += 40;
     else if (targetPrefix === 'en' && (vLang === 'en-gb' || vLang === 'en-au' || vLang === 'en-my')) {
       score += 28;
@@ -87,30 +150,25 @@ export function selectBestVoice(
       score += 15;
     }
 
-    // Strongly prefer natural / neural / enhanced / studio voices
     if (name.includes('neural') || name.includes('natural')) score += 60;
     if (name.includes('enhanced') || name.includes('premium') || name.includes('siri')) score += 45;
     if (name.includes('google')) score += 35;
 
-    // Specific higher-quality named voices on Apple / Windows / Chrome platforms
     if (targetPrefix === 'ms') {
       if (name.includes('yasmin') || name.includes('osman') || name.includes('amira')) {
         score += 40;
       }
-    } else {
-      if (
-        name.includes('samantha') ||
-        name.includes('ava') ||
-        name.includes('jenny') ||
-        name.includes('aria') ||
-        name.includes('daniel') ||
-        name.includes('karen')
-      ) {
-        score += 25;
-      }
+    } else if (
+      name.includes('samantha') ||
+      name.includes('ava') ||
+      name.includes('jenny') ||
+      name.includes('aria') ||
+      name.includes('daniel') ||
+      name.includes('karen')
+    ) {
+      score += 25;
     }
 
-    // Penalize noticeably robotic compact/legacy engines
     if (name.includes('espeak') || name.includes('compact') || name.includes('eloquence')) {
       score -= 40;
     }
@@ -147,6 +205,7 @@ export function getSpeechAvailability(): SpeechAvailability {
 }
 
 export function isLessonSpeechActive(): boolean {
+  if (activeWebAudioSource) return true;
   if (activeHtmlAudio && !activeHtmlAudio.paused && !activeHtmlAudio.ended) {
     return true;
   }
@@ -161,11 +220,25 @@ export function isLessonSpeechActive(): boolean {
 }
 
 export function stopSpeech(): void {
+  playbackSeq += 1;
   const previousOnEnd = activeOnEnd;
   activeOnEnd = null;
 
+  if (activeWebAudioSource) {
+    try {
+      activeWebAudioSource.onended = null;
+      activeWebAudioSource.stop();
+      activeWebAudioSource.disconnect();
+    } catch {
+      // ignore already-stopped buffer source
+    }
+    activeWebAudioSource = null;
+  }
+
   if (activeHtmlAudio) {
     try {
+      activeHtmlAudio.onended = null;
+      activeHtmlAudio.onerror = null;
       activeHtmlAudio.pause();
       activeHtmlAudio.currentTime = 0;
     } catch {
@@ -194,6 +267,84 @@ function loadInlineAudioBundle(): Promise<Record<string, string>> {
       .catch(() => ({}));
   }
   return inlineAudioCachePromise;
+}
+
+function dataUriToArrayBuffer(dataUri: string): ArrayBuffer | null {
+  const commaIdx = dataUri.indexOf(',');
+  if (commaIdx < 0) return null;
+  try {
+    const bin = window.atob(dataUri.slice(commaIdx + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes.buffer;
+  } catch {
+    return null;
+  }
+}
+
+async function playViaWebAudio({
+  cacheKey,
+  url,
+  dataUri,
+  playbackRate,
+  seq,
+  onEnd,
+}: {
+  cacheKey: string;
+  url?: string;
+  dataUri?: string;
+  playbackRate: number;
+  seq: number;
+  onEnd?: () => void;
+}): Promise<boolean> {
+  const ctx = getSpeechAudioContext();
+  if (!ctx || typeof ctx.decodeAudioData !== 'function') return false;
+
+  try {
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+
+    let audioBuffer = decodedBufferCache.get(cacheKey);
+    if (!audioBuffer) {
+      let arrayBuf: ArrayBuffer | null = null;
+      if (dataUri) {
+        arrayBuf = dataUriToArrayBuffer(dataUri);
+      } else if (url && typeof fetch === 'function') {
+        const res = await fetch(url);
+        if (!res.ok) return false;
+        arrayBuf = await res.arrayBuffer();
+      }
+      if (!arrayBuf || seq !== playbackSeq) return false;
+      audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
+      decodedBufferCache.set(cacheKey, audioBuffer);
+    }
+
+    if (seq !== playbackSeq) return false;
+
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.playbackRate.value = playbackRate;
+    source.connect(ctx.destination);
+    source.onended = () => {
+      if (activeWebAudioSource === source) {
+        activeWebAudioSource = null;
+      }
+      if (activeOnEnd === onEnd) {
+        activeOnEnd = null;
+      }
+      onEnd?.();
+    };
+
+    activeWebAudioSource = source;
+    activeOnEnd = onEnd ?? null;
+    source.start(0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function speakWithBrowserFallback({
@@ -241,107 +392,178 @@ function speakWithBrowserFallback({
 function playHtmlAudioSrc({
   src,
   playbackRate,
+  seq,
   onStart,
   onEnd,
   onFailure,
 }: {
   src: string;
   playbackRate: number;
+  seq: number;
   onStart?: () => void;
   onEnd?: () => void;
   onFailure?: () => void;
 }): void {
-  let audio = audioElementCache.get(src);
+  const audio = getSharedAudioElement();
   if (!audio) {
-    audio = new Audio(src);
-    audio.preload = 'auto';
-    audioElementCache.set(src, audio);
+    onFailure?.();
+    return;
   }
 
-  audio.currentTime = 0;
+  let handledFailure = false;
+  const triggerFailure = () => {
+    if (handledFailure || seq !== playbackSeq) return;
+    handledFailure = true;
+    activeHtmlAudio = null;
+    if (activeOnEnd === onEnd) activeOnEnd = null;
+    if (onFailure) {
+      onFailure();
+    } else {
+      onEnd?.();
+    }
+  };
+
+  try {
+    audio.pause();
+  } catch {
+    // ignore
+  }
+
+  if (audio.src !== src) {
+    audio.src = src;
+    try {
+      audio.load();
+    } catch {
+      // ignore in jsdom
+    }
+  } else {
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  }
+
+  audio.defaultPlaybackRate = playbackRate;
   audio.playbackRate = playbackRate;
   audio.onended = () => {
+    if (seq !== playbackSeq) return;
     activeHtmlAudio = null;
     if (activeOnEnd === onEnd) activeOnEnd = null;
     onEnd?.();
   };
-  audio.onerror = () => {
-    activeHtmlAudio = null;
-    if (activeOnEnd === onEnd) activeOnEnd = null;
-    if (onFailure) {
-      onFailure();
-    } else {
-      onEnd?.();
-    }
-  };
+  audio.onerror = triggerFailure;
 
   activeHtmlAudio = audio;
   activeOnEnd = onEnd ?? null;
   onStart?.();
-  void audio.play().catch(() => {
-    activeHtmlAudio = null;
-    if (activeOnEnd === onEnd) activeOnEnd = null;
-    if (onFailure) {
-      onFailure();
-    } else {
-      onEnd?.();
+
+  try {
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      void playPromise.catch(triggerFailure);
     }
-  });
+  } catch {
+    triggerFailure();
+  }
 }
 
 /**
- * Static-first audio playback:
- * 1. Plays bundled/cached prerecorded or pre-generated static MP3 clip when available in STATIC_AUDIO_MANIFEST.
- * 2. Automatically uses the lazy-loaded inline MP3 bundle inside blob: preview environments or if static fetch fails.
- * 3. Falls back cleanly to the highest-ranked browser speech voice when no static clip exists.
+ * Static-first, mobile-safe (iOS Safari + Android Chrome + PWA) audio playback:
+ * 1. Synchronously unlocks Web AudioContext and plays the static MP3 via a shared HTMLAudioElement.
+ * 2. If HTMLAudioElement fails (e.g. iOS Safari Service Worker range quirk or blob: preview),
+ *    seamlessly decodes and plays the exact same Kore/Aoede MP3 via Web Audio API (or inline bundle).
+ * 3. Never silently substitutes robotic browser TTS for pending curriculum recordings.
  */
 export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult {
   const { audioId, slow = false, onStart, onEnd } = options;
   stopSpeech();
   stopSoundEffects();
 
+  // Synchronously unlock Web AudioContext inside user gesture so iOS Safari backup always works
+  getSpeechAudioContext();
+  const seq = playbackSeq;
+
   const staticAsset = getStaticAudioAsset(audioId);
-  if (staticAsset && typeof Audio !== 'undefined') {
-    const targetSrc = slow && staticAsset.slowSrc ? staticAsset.slowSrc : staticAsset.src;
+  if (staticAsset && (typeof Audio !== 'undefined' || speechAudioCtx)) {
+    const rawSrc = slow && staticAsset.slowSrc ? staticAsset.slowSrc : staticAsset.src;
+    const resolvedUrl = resolveStaticAudioUrl(rawSrc);
     const playbackRate = slow && !staticAsset.slowSrc ? 0.72 : 1.0;
     const isBlobPreview = typeof window !== 'undefined' && window.location?.protocol === 'blob:';
 
-    const playInlineOrBrowserFallback = () => {
-      void loadInlineAudioBundle().then((bundle) => {
+    const playWebAudioOrInlineFallback = () => {
+      if (seq !== playbackSeq) return;
+      void (async () => {
+        // First try decoding the static MP3 directly over fetch -> Web Audio API (bypasses Safari 206 quirks!)
+        if (!isBlobPreview) {
+          const decodedOk = await playViaWebAudio({
+            cacheKey: resolvedUrl,
+            url: resolvedUrl,
+            playbackRate,
+            seq,
+            onEnd,
+          });
+          if (decodedOk || seq !== playbackSeq) return;
+        }
+
+        // Next try lazy-loaded inline MP3 bundle (for blob: previews or offline edge cases)
+        const bundle = await loadInlineAudioBundle();
+        if (seq !== playbackSeq) return;
         const inlineUri = bundle[staticAsset.audioId];
         if (inlineUri) {
+          const inlineWebAudioOk = await playViaWebAudio({
+            cacheKey: `inline:${staticAsset.audioId}`,
+            dataUri: inlineUri,
+            playbackRate,
+            seq,
+            onEnd,
+          });
+          if (inlineWebAudioOk || seq !== playbackSeq) return;
+
           playHtmlAudioSrc({
             src: inlineUri,
             playbackRate,
+            seq,
             onEnd,
             onFailure: () => {
-              speakWithBrowserFallback(options);
+              if (options.allowDeviceFallback) {
+                speakWithBrowserFallback(options);
+              } else {
+                onEnd?.();
+              }
             },
           });
-        } else {
-          speakWithBrowserFallback(options);
+          return;
         }
-      });
+
+        if (options.allowDeviceFallback) {
+          speakWithBrowserFallback(options);
+        } else {
+          onEnd?.();
+        }
+      })();
     };
 
     try {
       if (isBlobPreview) {
         onStart?.();
-        playInlineOrBrowserFallback();
+        playWebAudioOrInlineFallback();
         return { ok: true, source: 'static', voiceName: staticAsset.speaker };
       }
 
       playHtmlAudioSrc({
-        src: targetSrc,
+        src: resolvedUrl,
         playbackRate,
+        seq,
         onStart,
         onEnd,
-        onFailure: playInlineOrBrowserFallback,
+        onFailure: playWebAudioOrInlineFallback,
       });
 
       return { ok: true, source: 'static', voiceName: staticAsset.speaker };
     } catch {
-      // Fall through cleanly to browser voice fallback
+      playWebAudioOrInlineFallback();
+      return { ok: true, source: 'static', voiceName: staticAsset.speaker };
     }
   }
 

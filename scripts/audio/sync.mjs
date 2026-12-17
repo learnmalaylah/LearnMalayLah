@@ -280,6 +280,16 @@ export async function syncCurriculumAudio({
         speaker: voiceCfg.label,
         origin: 'neural-pregenerated',
       };
+
+      if (!isUpToDate && !dryRun) {
+        writeLockfile(
+          {
+            ...nextLock,
+            clips: { ...(lock.clips || {}), ...nextLock.clips },
+          },
+          lockPath,
+        );
+      }
     }
   }
 

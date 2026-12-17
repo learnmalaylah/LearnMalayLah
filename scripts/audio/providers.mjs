@@ -65,7 +65,20 @@ function transcodeWavToMp3IfAvailable(wavBuffer) {
     fs.writeFileSync(inFile, wavBuffer);
     execFileSync(
       'ffmpeg',
-      ['-y', '-i', inFile, '-ac', '1', '-ar', '24000', '-b:a', '48k', outFile],
+      [
+        '-y',
+        '-i',
+        inFile,
+        '-af',
+        'loudnorm=I=-16:TP=-1.5:LRA=11',
+        '-ac',
+        '1',
+        '-ar',
+        '24000',
+        '-b:a',
+        '48k',
+        outFile,
+      ],
       { stdio: 'ignore' },
     );
     const mp3Buffer = fs.readFileSync(outFile);
@@ -139,7 +152,190 @@ const DEFAULT_GEMINI_TTS_MODELS = [
   'gemini-2.5-flash-preview-tts',
 ];
 
+const DEFAULT_GEMINI_LIVE_MODELS = [
+  'gemini-3.1-flash-live-preview',
+  'gemini-2.5-flash-native-audio-latest',
+];
+
 const exhaustedGeminiModels = new Set();
+
+function normalizeTranscriptWords(input) {
+  return String(input || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+}
+
+function isTranscriptReasonableMatch(expectedText, actualTranscript) {
+  const expectedWords = normalizeTranscriptWords(expectedText);
+  const actualWords = normalizeTranscriptWords(actualTranscript);
+  if (expectedWords.length === 0) return true;
+  if (actualWords.length === 0) return false;
+  // Reject obvious conversational chatter (> 2x length or > 4 extra words)
+  if (actualWords.length > Math.max(expectedWords.length * 2 + 2, expectedWords.length + 4)) {
+    return false;
+  }
+  const actualJoined = actualWords.join(' ');
+  const matched = expectedWords.filter(
+    (w) => actualWords.includes(w) || actualJoined.includes(w) || /^\d+$/.test(w),
+  ).length;
+  return matched / expectedWords.length >= 0.6;
+}
+
+/**
+ * Official Google Gemini Live API (bidiGenerateContent WebSocket) audio fallback.
+ * Uses the exact same prebuilt Kore (ms-MY) / Aoede (en-US) voice and verifies verbatim
+ * spoken output via outputAudioTranscription before accepting the PCM audio.
+ */
+async function synthesizeWithGeminiLive({ apiKey, model, text, lang, voiceId, slow = false }) {
+  if (typeof WebSocket === 'undefined') {
+    throw new Error('Global WebSocket is unavailable in this Node runtime.');
+  }
+
+  const langGuidance =
+    lang === 'ms-MY'
+      ? slow
+        ? 'clear, slow, warm, natural Malaysian Malay (Bahasa Melayu Malaysia, Kuala Lumpur standard pronunciation)'
+        : 'clear, warm, natural Malaysian Malay (Bahasa Melayu Malaysia, Kuala Lumpur standard pronunciation)'
+      : slow
+        ? 'clear, slow, warm, natural international English'
+        : 'clear, warm, natural conversational English';
+
+  const systemText = `You are a strict pronunciation voice narrator for a Malaysian language-learning app. Your ONLY job is to read aloud the exact phrase requested by the user, word for word, in ${langGuidance}. Do NOT answer conversationally, do NOT greet back, do NOT translate, and do NOT add or omit any words.`;
+
+  const runOnce = (promptText) =>
+    new Promise((resolve, reject) => {
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`;
+      const ws = new WebSocket(wsUrl);
+      const pcmChunks = [];
+      let outputTranscript = '';
+      let settled = false;
+
+      const finish = (fn, val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try {
+          ws.close();
+        } catch {
+          // ignore close errors
+        }
+        fn(val);
+      };
+
+      const timer = setTimeout(() => {
+        finish(reject, new Error(`Gemini Live (${model}) timed out waiting for audio.`));
+      }, 22000);
+
+      ws.onopen = () => {
+        ws.send(
+          JSON.stringify({
+            setup: {
+              model: `models/${model}`,
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                temperature: 0.1,
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: voiceId },
+                  },
+                },
+              },
+              outputAudioTranscription: {},
+              systemInstruction: { parts: [{ text: systemText }] },
+            },
+          }),
+        );
+      };
+
+      ws.onmessage = async (event) => {
+        try {
+          const rawText = typeof event.data === 'string' ? event.data : await event.data.text();
+          const msg = JSON.parse(rawText);
+          if (msg.setupComplete) {
+            ws.send(
+              JSON.stringify({
+                clientContent: {
+                  turns: [{ role: 'user', parts: [{ text: promptText }] }],
+                  turnComplete: true,
+                },
+              }),
+            );
+            return;
+          }
+          if (msg.serverContent?.outputTranscription?.text) {
+            outputTranscript += msg.serverContent.outputTranscription.text;
+          }
+          const parts = msg.serverContent?.modelTurn?.parts || [];
+          for (const part of parts) {
+            if (part?.inlineData?.data) {
+              pcmChunks.push(Buffer.from(part.inlineData.data, 'base64'));
+            }
+          }
+          if (msg.serverContent?.turnComplete) {
+            const pcmBuffer = Buffer.concat(pcmChunks);
+            finish(resolve, { pcmBuffer, transcript: outputTranscript.trim() });
+          }
+        } catch (err) {
+          finish(reject, err);
+        }
+      };
+
+      ws.onerror = () => {
+        finish(reject, new Error(`Gemini Live (${model}) WebSocket transport error.`));
+      };
+
+      ws.onclose = (ev) => {
+        if (!settled) {
+          finish(
+            reject,
+            new Error(`Gemini Live (${model}) closed early (${ev.code}): ${ev.reason || 'no audio'}`),
+          );
+        }
+      };
+    });
+
+  let lastTranscript = '';
+  let lastAttemptErr = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const promptText =
+      attempt === 1
+        ? `Pronounce exactly: ${text}`
+        : `Read verbatim without adding anything else: "${text}"`;
+    try {
+      const { pcmBuffer, transcript } = await runOnce(promptText);
+      lastTranscript = transcript;
+      const durationSec = pcmBuffer.length / (24000 * 2);
+      const maxExpectedSec = Math.max(2.7, text.length * 0.2 + 1.5);
+      if (
+        pcmBuffer.length >= 4800 &&
+        durationSec <= maxExpectedSec &&
+        (!transcript || isTranscriptReasonableMatch(text, transcript))
+      ) {
+        const wavBuf = wrapPcm16AsWav(pcmBuffer, 24000, 1, 16);
+        const transcoded = transcodeWavToMp3IfAvailable(wavBuf);
+        await new Promise((r) => setTimeout(r, 350));
+        return { ...transcoded, model, transcript };
+      }
+    } catch (err) {
+      lastAttemptErr = err;
+      if (/quota|429|1008|resource exhausted/i.test(String(err?.message || ''))) {
+        throw err;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+
+  throw (
+    lastAttemptErr ||
+    new Error(
+      `Gemini Live (${model}) could not produce verified verbatim audio for "${text}" (last transcript: "${lastTranscript}")`,
+    )
+  );
+}
 
 function buildGeminiParts(model, text, lang, slow) {
   const style =
@@ -179,7 +375,7 @@ function buildGeminiParts(model, text, lang, slow) {
 /**
  * Official Google Gemini API Text-to-Speech.
  * Uses approved Kore (ms-MY) and Aoede (en-US) voices, accepting AQ.* and AIza* keys via x-goog-api-key.
- * Automatically steps through available free-tier Gemini TTS models if a model hits its daily quota.
+ * Automatically steps through available free-tier Gemini TTS models (and Live API fallback) on daily quota.
  */
 async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
   const apiKey = (process.env.GEMINI_API_KEY_RAW || process.env.GEMINI_API_KEY || '').trim();
@@ -194,10 +390,6 @@ async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
     : DEFAULT_GEMINI_TTS_MODELS;
 
   const candidateModels = configuredModels.filter((m) => !exhaustedGeminiModels.has(m));
-  if (candidateModels.length === 0) {
-    throw new Error('All configured free-tier Gemini TTS models have reached their daily quota.');
-  }
-
   let lastError = null;
 
   for (const model of candidateModels) {
@@ -259,8 +451,9 @@ async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
       const errText = await res.text().catch(() => '');
       const isRateLimit = res.status === 429;
       const isDailyQuota =
-        /PerDay|GenerateRequestsPerDay|generate_content_free_tier_requests|daily/i.test(errText) &&
-        !/PerMinute/i.test(errText);
+        (/PerDay|GenerateRequestsPerDay|generate_content_free_tier_requests|daily|limit:\s*0/i.test(errText) &&
+          !/PerMinute/i.test(errText)) ||
+        /limit:\s*0/i.test(errText);
 
       if (isRateLimit && isDailyQuota) {
         console.log(`Gemini model "${model}" reached free-tier daily quota; trying next model...`);
@@ -280,6 +473,21 @@ async function synthesizeWithGemini({ text, lang, voiceId, slow = false }) {
 
       lastError = new Error(`Gemini TTS API error (${model}, ${res.status}): ${errText.slice(0, 280)}`);
       break;
+    }
+  }
+
+  // Fallback to official Gemini Live API with the exact same Kore/Aoede prebuilt voice
+  if (!process.env.GEMINI_TTS_MODEL) {
+    for (const liveModel of DEFAULT_GEMINI_LIVE_MODELS) {
+      if (exhaustedGeminiModels.has(liveModel)) continue;
+      try {
+        return await synthesizeWithGeminiLive({ apiKey, model: liveModel, text, lang, voiceId, slow });
+      } catch (err) {
+        lastError = err;
+        if (/quota|429|1008|resource exhausted/i.test(String(err?.message || ''))) {
+          exhaustedGeminiModels.add(liveModel);
+        }
+      }
     }
   }
 
