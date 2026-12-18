@@ -4,6 +4,10 @@ interface VocabIllustrationProps {
   illustrationId: string;
   size?: number;
   className?: string;
+  /** When true, marks the graphic decorative so screen readers do not leak graded answers */
+  decorative?: boolean;
+  /** Optional neutral accessible description that does not expose the target-language answer */
+  accessibleLabel?: string;
 }
 
 /**
@@ -15,17 +19,20 @@ export function VocabIllustration({
   illustrationId,
   size = 56,
   className = '',
+  decorative = false,
+  accessibleLabel,
 }: VocabIllustrationProps) {
   const asset = getIllustrationAsset(illustrationId);
   const bg = asset?.bgTint ?? '#E8F5EE';
   const accent = asset?.accentColor ?? '#0F6B4F';
-  const alt = asset?.altText ?? illustrationId;
+  const alt = decorative ? '' : (accessibleLabel ?? asset?.altText ?? illustrationId);
 
   if (asset?.status === 'ai-generated') {
     return (
       <img
         src={asset.targetAssetPath}
         alt={alt}
+        aria-hidden={decorative ? 'true' : undefined}
         width={size}
         height={size}
         loading="lazy"
@@ -47,8 +54,9 @@ export function VocabIllustration({
       width={size}
       height={size}
       viewBox="0 0 64 64"
-      role="img"
-      aria-label={alt}
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative ? 'true' : undefined}
+      aria-label={decorative ? undefined : alt}
       className={className}
       style={{
         width: `${size}px`,

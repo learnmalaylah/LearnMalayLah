@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { InstallAppModal } from '../components/InstallAppModal';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { useAppState } from '../context/AppStateContext';
 import { COURSES, getAllVocabulary, getPlayableLessons } from '../curriculum';
@@ -27,6 +28,7 @@ import {
   type OfflineDownloadProgress,
   type OfflineStatusSnapshot,
 } from '../engine/offlineAssets';
+import { isRunningAsInstalledPwa } from '../engine/pwaInstall';
 import { playSoundEffect } from '../engine/soundEffects';
 import { getSpeechAvailability } from '../engine/speech';
 import { getLocalDateKey } from '../engine/srs';
@@ -40,8 +42,10 @@ import type { ReducedMotionPreference, ThemePreference } from '../storage/types'
 export function SettingsPage() {
   const { state, updateProfile, setActiveCourse, importStateJson, resetAllProgress } = useAppState();
   const isMsUi = state.profile.activeCourse === 'ms-to-en';
+  const isInstalledPwa = isRunningAsInstalledPwa();
 
   const [notice, setNotice] = useState<string | null>(null);
+  const [installOpen, setInstallOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingImport, setPendingImport] = useState<{
     rawJson: string;
@@ -611,6 +615,18 @@ export function SettingsPage() {
         )}
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {!isInstalledPwa && (
+            <button
+              type="button"
+              id="settings-install-app-btn"
+              className="btn btn-secondary"
+              onClick={() => setInstallOpen(true)}
+            >
+              <Download size={17} aria-hidden="true" />
+              <span>Install App</span>
+            </button>
+          )}
+
           {!isDownloading ? (
             <button
               type="button"
@@ -625,7 +641,7 @@ export function SettingsPage() {
                   ? 'Check & Update Offline Files'
                   : offlineStatus && offlineStatus.cachedAudioCount > 0
                     ? 'Resume Offline Download'
-                    : 'Download for Offline Learning'}
+                    : 'Download Lessons for Offline Use'}
               </span>
             </button>
           ) : (
@@ -650,6 +666,7 @@ export function SettingsPage() {
             </button>
           )}
         </div>
+        <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
       </section>
 
       {/* 5. PROGRESS & DATA */}

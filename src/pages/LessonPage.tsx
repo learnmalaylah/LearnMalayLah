@@ -249,16 +249,19 @@ function LessonSession({
 
   const commitEvaluation = (exercise: Exercise, result: EvaluationResult) => {
     if (evaluation) return;
+    const isRetryAttempt = attemptedIds.has(exercise.id);
     const submissionKey = `${exercise.id}#${currentIdx}`;
-    const comboUpdate = recordGradedAnswerCombo(combo, submissionKey, result.isCorrect);
+    // Prevent retry answers from artificially inflating combo counts or awarding duplicate XP
+    const comboUpdate = isRetryAttempt
+      ? { state: combo, milestoneHit: null, wasDuplicate: false }
+      : recordGradedAnswerCombo(combo, submissionKey, result.isCorrect);
     if (comboUpdate.wasDuplicate) return;
 
     setEvaluation(result);
     setCombo(comboUpdate.state);
     setExpandFeedbackDetails(false);
 
-    const alreadyAttempted = attemptedIds.has(exercise.id);
-    if (!alreadyAttempted) {
+    if (!isRetryAttempt) {
       const nextAttempted = new Set(attemptedIds);
       nextAttempted.add(exercise.id);
       setAttemptedIds(nextAttempted);
@@ -271,8 +274,12 @@ function LessonSession({
         setMissedExercises((prev) =>
           prev.some((item) => item.id === exercise.id) ? prev : [...prev, exercise],
         );
-        // Non-punitive mastery: gently re-queue missed exercise once at end of lesson
-        setQueue((prev) => [...prev, exercise]);
+        // Non-punitive active recall: reintroduce the missed concept after 3 other questions (max 1 retry — no infinite loop!)
+        setQueue((prev) => {
+          const remainingCount = prev.length - 1 - currentIdx;
+          const insertIdx = remainingCount >= 3 ? currentIdx + 4 : prev.length;
+          return [...prev.slice(0, insertIdx), exercise, ...prev.slice(insertIdx)];
+        });
       }
     }
 
@@ -285,7 +292,7 @@ function LessonSession({
       const praise = pickCorrectFeedbackPhrase(nextCorrectCount, Boolean(result.matchedVariant));
       setFeedbackHeadline(praise);
 
-      const microXp = alreadyAttempted ? 3 : 5;
+      const microXp = isRetryAttempt ? 0 : 5;
       const isHardType = exercise.type === 'translation' || exercise.type === 'sentence-builder';
       const shouldPeekRimau =
         Boolean(comboUpdate.milestoneHit) || isHardType || nextCorrectCount === 1 || nextCorrectCount % 3 === 0;
@@ -321,7 +328,7 @@ function LessonSession({
             : null,
           rimauSpeech: shouldPeekRimau ? praise.malay : undefined,
         });
-        if (comboUpdate.state.current >= 2) {
+        if (!isRetryAttempt && comboUpdate.state.current >= 2) {
           playSfx('comboIncrease', comboUpdate.state.current);
         } else {
           playSfx('correct');
@@ -605,20 +612,18 @@ function LessonSession({
             </span>
           )}
 
-          <span
-            style={{
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              color: 'var(--text-secondary)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {phase === 'playing'
-              ? `${currentIdx + 1}/${queue.length}`
-              : phase === 'summary'
-                ? 'Done'
-                : `~${lesson.estimatedMinutes}m`}
-          </span>
+          {phase !== 'intro' && (
+            <span
+              style={{
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {phase === 'playing' ? `${currentIdx + 1}/${queue.length}` : 'Done'}
+            </span>
+          )}
         </div>
       </header>
 
@@ -632,11 +637,11 @@ function LessonSession({
         }`}
       >
         {phase === 'intro' && (
-          <div className="card-elevated exercise-card animate-rise" style={{ gap: '14px' }}>
-            <div style={{ display: 'grid', gap: '6px' }}>
+          <div className="card-elevated exercise-card animate-rise" style={{ gap: '11px', padding: '14px' }}>
+            <div style={{ display: 'grid', gap: '4px' }}>
               <span
                 style={{
-                  fontSize: '0.82rem',
+                  fontSize: '0.8rem',
                   fontWeight: 700,
                   color: 'var(--brand-primary-ink)',
                 }}
@@ -645,18 +650,18 @@ function LessonSession({
                   ? `Pelajaran ${lesson.order} · ${lesson.exercises.length} latihan · ~${lesson.estimatedMinutes} min`
                   : `Lesson ${lesson.order} · ${lesson.exercises.length} exercises · ~${lesson.estimatedMinutes} min`}
               </span>
-              <h1 style={{ fontSize: 'clamp(1.35rem, 4.8vw, 1.7rem)' }}>{lesson.title}</h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+              <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.6rem)' }}>{lesson.title}</h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.38 }}>
                 {lesson.objective}
               </p>
             </div>
 
             {lesson.vocabulary.length > 0 && (
-              <div style={{ display: 'grid', gap: '8px' }} aria-label="Lesson key phrases preview">
-                <h2 style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+              <div style={{ display: 'grid', gap: '6px' }} aria-label="Lesson key phrases preview">
+                <h2 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   {lesson.courseId === 'ms-to-en' ? 'Frasa Utama' : 'Key Phrases'}
                 </h2>
-                <div style={{ display: 'grid', gap: '8px' }}>
+                <div style={{ display: 'grid', gap: '6px' }}>
                   {lesson.vocabulary.map((v) => (
                     <div
                       key={v.id}
@@ -664,16 +669,18 @@ function LessonSession({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '10px',
+                        gap: '8px',
                         flexWrap: 'wrap',
-                        padding: '10px 12px',
+                        padding: '8px 10px',
                         borderRadius: 'var(--radius-md)',
                         background: 'var(--bg-subtle)',
                       }}
                     >
-                      <div style={{ minWidth: 0, flex: '1 1 130px' }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{v.lemma}</div>
-                        <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                      <div style={{ minWidth: 0, flex: '1 1 120px' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.94rem', lineHeight: 1.25 }}>
+                          {v.lemma}
+                        </div>
+                        <div style={{ fontSize: '0.81rem', color: 'var(--text-secondary)' }}>
                           {v.meaning}
                         </div>
                       </div>
@@ -695,8 +702,8 @@ function LessonSession({
               <summary className="learn-more-summary">
                 <span>
                   {lesson.courseId === 'ms-to-en'
-                    ? 'Ketahui Lebih Lanjut · Rasmi & Harian'
-                    : 'Learn More · Formal & Everyday Tips'}
+                    ? 'Ketahui Lebih Lanjut · Tip & Contoh'
+                    : 'Learn More · Guide & Tips'}
                 </span>
                 <ChevronDown size={18} aria-hidden="true" />
               </summary>
@@ -746,8 +753,8 @@ function LessonSession({
             key={`${currentExercise.id}-${currentIdx}`}
           >
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <RegisterBadge register={currentExercise.register} />
-              {currentIdx >= lesson.exercises.length && (
+              {evaluation && <RegisterBadge register={currentExercise.register} />}
+              {attemptedIds.has(currentExercise.id) && !evaluation && (
                 <span className="badge badge-culture">Quick Retry</span>
               )}
               {combo.highest >= 3 && combo.current === 0 && !evaluation && (
@@ -801,7 +808,7 @@ function LessonSession({
                         <span>{opt.label}</span>
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        {opt.hint && (
+                        {evaluation && opt.hint && (
                           <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                             {opt.hint}
                           </span>
@@ -1079,12 +1086,18 @@ function LessonSession({
                   className="translation-input"
                   value={typedAnswer}
                   disabled={Boolean(evaluation)}
-                  placeholder={currentExercise.placeholder}
+                  placeholder={
+                    lesson.courseId === 'ms-to-en'
+                      ? 'Taip jawapan Bahasa Inggeris...'
+                      : 'Type your answer in Malay...'
+                  }
                   onChange={(e) => setTypedAnswer(e.target.value)}
                   onFocus={(e) =>
                     e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
                   }
                   autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoCapitalize="sentences"
                 />
                 {currentExercise.hintText && !evaluation && (
@@ -1131,7 +1144,7 @@ function LessonSession({
                         vibrate('select');
                       }}
                     >
-                      <VocabIllustration illustrationId={opt.illustrationId} size={52} />
+                      <VocabIllustration illustrationId={opt.illustrationId} size={52} decorative />
                       <span>{opt.label}</span>
                       {evaluation && isCorrectOpt && (
                         <span className="picture-tile-badge option-state-icon" aria-hidden="true">
@@ -1220,7 +1233,7 @@ function LessonSession({
                           vibrate('select');
                         }}
                       >
-                        <VocabIllustration illustrationId={opt.illustrationId} size={48} />
+                        <VocabIllustration illustrationId={opt.illustrationId} size={48} decorative />
                         <span>{opt.label}</span>
                         {evaluation && isCorrectOpt && (
                           <span className="picture-tile-badge option-state-icon" aria-hidden="true">
@@ -1249,7 +1262,7 @@ function LessonSession({
                     <div className="dialogue-trans">{currentExercise.speakerTranslation}</div>
                   </div>
                   {currentExercise.illustrationId && (
-                    <VocabIllustration illustrationId={currentExercise.illustrationId} size={46} />
+                    <VocabIllustration illustrationId={currentExercise.illustrationId} size={46} decorative />
                   )}
                 </div>
 
@@ -1287,7 +1300,7 @@ function LessonSession({
                           <span>{opt.label}</span>
                         </span>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                          {opt.hint && (
+                          {evaluation && opt.hint && (
                             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                               {opt.hint}
                             </span>
@@ -1315,7 +1328,7 @@ function LessonSession({
               <div style={{ display: 'grid', gap: '8px' }}>
                 <div className="vocab-recall-cue">
                   {currentExercise.illustrationId && (
-                    <VocabIllustration illustrationId={currentExercise.illustrationId} size={52} />
+                    <VocabIllustration illustrationId={currentExercise.illustrationId} size={52} decorative />
                   )}
                   <div className="vocab-recall-text">{currentExercise.cueText}</div>
                 </div>
@@ -1328,12 +1341,18 @@ function LessonSession({
                   className="translation-input"
                   value={typedAnswer}
                   disabled={Boolean(evaluation)}
-                  placeholder={currentExercise.placeholder}
+                  placeholder={
+                    lesson.courseId === 'ms-to-en'
+                      ? 'Enter the English word...'
+                      : 'Enter the Malay word...'
+                  }
                   onChange={(e) => setTypedAnswer(e.target.value)}
                   onFocus={(e) =>
                     e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
                   }
                   autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoCapitalize="sentences"
                 />
                 {currentExercise.hintText && !evaluation && (

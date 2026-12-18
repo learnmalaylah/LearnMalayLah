@@ -1,12 +1,13 @@
 .lesson-shell {
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .lesson-topbar {
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   z-index: 35;
   padding: calc(6px + env(safe-area-inset-top, 0px)) 0 6px;
   background: color-mix(in srgb, var(--bg-canvas) 95%, transparent);
@@ -30,18 +31,17 @@
 }
 
 .lesson-stage {
-  flex: 1;
-  padding-top: 10px;
-  /* Reserve generous clearance for bottom action dock so intro Learn More never clips */
-  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-top: 8px;
+  padding-bottom: 16px;
 }
 
-.lesson-stage.has-compact-feedback {
-  padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
-}
-
+.lesson-stage.has-compact-feedback,
 .lesson-stage.has-error-feedback {
-  padding-bottom: calc(204px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 14px;
 }
 
 .exercise-card {
@@ -492,12 +492,11 @@
   animation: check-pop 340ms cubic-bezier(0.22, 1.5, 0.36, 1) both;
 }
 
-/* ===== COMPACT ANCHORED BOTTOM FEEDBACK & ACTION DOCK ===== */
+/* ===== COMPACT ANCHORED BOTTOM FEEDBACK & ACTION DOCK (NEVER COVERS CONTENT) ===== */
 .lesson-action-dock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
   z-index: 38;
   padding: 9px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--bg-surface) 97%, transparent);

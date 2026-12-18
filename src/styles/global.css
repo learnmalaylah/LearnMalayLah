@@ -497,6 +497,30 @@ button {
   margin-top: 2px;
 }
 
+/* PWA Install Guide Steps */
+.install-step-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.install-step-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 /* Surfaces / Cards */
 .card {
   background: var(--bg-surface);

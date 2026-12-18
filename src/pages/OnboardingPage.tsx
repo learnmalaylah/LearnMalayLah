@@ -1,10 +1,12 @@
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
+import { InstallAppModal } from '../components/InstallAppModal';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import type { CourseDirection } from '../curriculum/types';
+import { isRunningAsInstalledPwa } from '../engine/pwaInstall';
 
 const DAILY_GOALS: { minutes: 5 | 10 | 15; enLabel: string; msLabel: string }[] = [
   { minutes: 5, enLabel: '5 min / day', msLabel: '5 min / hari' },
@@ -19,9 +21,11 @@ export function OnboardingPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [course, setCourse] = useState<CourseDirection>(state.profile.activeCourse);
   const [dailyMinutes, setDailyMinutes] = useState<5 | 10 | 15>(state.profile.dailyGoalMinutes);
+  const [installOpen, setInstallOpen] = useState(false);
 
   const isReturning =
     state.profile.onboardingCompleted || Object.keys(state.progress.lessons).length > 0;
+  const isInstalledPwa = isRunningAsInstalledPwa();
 
   if (isHydrated && isReturning) {
     return <Navigate to="/learn" replace />;
@@ -75,7 +79,7 @@ export function OnboardingPage() {
 
         <div className="card-elevated card-padded animate-rise">
           {step === 1 && (
-            <div style={{ textAlign: 'center', display: 'grid', gap: '18px', padding: '12px 4px' }}>
+            <div style={{ textAlign: 'center', display: 'grid', gap: '16px', padding: '10px 4px' }}>
               <div style={{ display: 'flex', justifyContent: 'center' }}>
                 <RimauMascot size="md" mood="waving" priority />
               </div>
@@ -87,27 +91,45 @@ export function OnboardingPage() {
                 <p
                   style={{
                     color: 'var(--text-secondary)',
-                    fontSize: '0.98rem',
+                    fontSize: '0.96rem',
                     maxWidth: '42ch',
                     margin: '0 auto',
                   }}
                 >
-                  Short, friendly lessons for real everyday conversations in Malaysia. No account
-                  needed.
+                  Short, friendly lessons for real everyday conversations in Malaysia.
                 </p>
               </div>
 
-              <button
-                type="button"
-                id="onboarding-get-started"
-                className="btn btn-primary btn-lg btn-block"
-                onClick={() => setStep(2)}
-              >
-                <span>Get Started</span>
-                <ArrowRight size={19} aria-hidden="true" />
-              </button>
+              <div style={{ display: 'grid', gap: '10px' }}>
+                <button
+                  type="button"
+                  id="onboarding-get-started"
+                  className="btn btn-primary btn-lg btn-block"
+                  onClick={() => setStep(2)}
+                >
+                  <span>Get Started</span>
+                  <ArrowRight size={19} aria-hidden="true" />
+                </button>
+
+                {!isInstalledPwa && (
+                  <button
+                    type="button"
+                    id="onboarding-download-app-btn"
+                    className="btn btn-secondary btn-lg btn-block"
+                    onClick={() => setInstallOpen(true)}
+                  >
+                    <Download size={18} aria-hidden="true" />
+                    <span>Download App</span>
+                  </button>
+                )}
+
+                <p style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Free • Learn offline • No account required
+                </p>
+              </div>
             </div>
           )}
+          <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
 
           {step === 2 && (
             <div style={{ display: 'grid', gap: '18px' }}>

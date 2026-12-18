@@ -1,11 +1,13 @@
-import { ArrowRight, ChevronDown, Moon, Smartphone, Sun } from 'lucide-react';
+import { ArrowRight, ChevronDown, Download, Moon, Smartphone, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import { BrandLogo } from '../components/BrandLogo';
+import { InstallAppModal } from '../components/InstallAppModal';
 import { setPhonePreviewMode } from '../components/MobilePreviewShell';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
+import { isRunningAsInstalledPwa } from '../engine/pwaInstall';
 import './LandingPage.css';
 
 interface DemoExample {
@@ -31,12 +33,12 @@ const REGISTER_EXAMPLES: DemoExample[] = [
   },
   {
     id: 'afternoon',
-    english: 'Good afternoon, how are you?',
-    standard: 'Selamat petang, apa khabar?',
+    english: 'Good afternoon.',
+    standard: 'Selamat petang',
     standardAudioId: 'ms-my-selamat-petang',
-    conversational: 'Selamat petang, sihat?',
+    conversational: 'Selamat petang',
     conversationalAudioId: 'ms-my-selamat-petang',
-    note: 'Use "Selamat petang" in the afternoon and reply to "Apa khabar?" with "Khabar baik" or "Sihat!".',
+    note: 'Use "Selamat petang" from around 2 PM through early evening across Malaysia.',
   },
   {
     id: 'invite',
@@ -53,11 +55,13 @@ export function LandingPage() {
   const { state, resolvedTheme, updateProfile } = useAppState();
   const [mode, setMode] = useState<'conversational' | 'standard'>('conversational');
   const [exampleIdx, setExampleIdx] = useState(0);
+  const [installOpen, setInstallOpen] = useState(false);
 
   const activeExample = REGISTER_EXAMPLES[exampleIdx];
   const hasProgress =
     state.profile.onboardingCompleted || Object.keys(state.progress.lessons).length > 0;
   const isMsUi = hasProgress && state.profile.activeCourse === 'ms-to-en';
+  const isInstalledPwa = isRunningAsInstalledPwa();
 
   return (
     <div className="landing-page">
@@ -99,14 +103,14 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main id="landing-main" className="container-narrow" style={{ paddingTop: '28px', paddingBottom: '48px' }}>
+      <main id="landing-main" className="container-narrow" style={{ paddingTop: '24px', paddingBottom: '44px' }}>
         <section
           className="card-elevated card-padded animate-rise"
           style={{
             textAlign: 'center',
             display: 'grid',
-            gap: '20px',
-            padding: 'clamp(24px, 5vw, 40px) clamp(18px, 4vw, 32px)',
+            gap: '18px',
+            padding: 'clamp(22px, 5vw, 38px) clamp(18px, 4vw, 32px)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -114,7 +118,7 @@ export function LandingPage() {
           </div>
 
           <div style={{ display: 'grid', gap: '10px' }}>
-            <h1 style={{ fontSize: 'clamp(1.75rem, 6vw, 2.5rem)' }}>
+            <h1 style={{ fontSize: 'clamp(1.7rem, 6vw, 2.45rem)' }}>
               {hasProgress
                 ? isMsUi
                   ? 'Selamat kembali ke LearnMalayLah!'
@@ -124,7 +128,7 @@ export function LandingPage() {
             <p
               style={{
                 color: 'var(--text-secondary)',
-                fontSize: 'clamp(0.96rem, 2.8vw, 1.06rem)',
+                fontSize: 'clamp(0.95rem, 2.8vw, 1.05rem)',
                 maxWidth: '46ch',
                 margin: '0 auto',
               }}
@@ -133,11 +137,19 @@ export function LandingPage() {
                 ? isMsUi
                   ? 'Teruskan kembara Bahasa Inggeris anda bersama Rimau — kemajuan anda disimpan secara tempatan.'
                   : 'Pick up right where you left off on your Malaysian Adventure with Rimau.'
-                : 'Bite-sized lessons with authentic Malaysian pronunciation, offline support, and no account required.'}
+                : 'Short, focused lessons with authentic Malaysian pronunciation and Rimau as your guide.'}
             </p>
           </div>
 
-          <div style={{ maxWidth: '340px', width: '100%', margin: '0 auto' }}>
+          <div
+            style={{
+              maxWidth: '360px',
+              width: '100%',
+              margin: '0 auto',
+              display: 'grid',
+              gap: '10px',
+            }}
+          >
             <Link
               to={hasProgress ? '/learn' : '/onboarding'}
               className="btn btn-primary btn-lg btn-block"
@@ -152,8 +164,33 @@ export function LandingPage() {
               </span>
               <ArrowRight size={19} aria-hidden="true" />
             </Link>
+
+            {!isInstalledPwa && (
+              <button
+                type="button"
+                id="landing-download-app-btn"
+                className="btn btn-secondary btn-lg btn-block"
+                onClick={() => setInstallOpen(true)}
+              >
+                <Download size={18} aria-hidden="true" />
+                <span>Download App</span>
+              </button>
+            )}
+
+            <p
+              style={{
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                color: 'var(--text-secondary)',
+                marginTop: '2px',
+              }}
+            >
+              Free • Learn offline • No account required
+            </p>
           </div>
         </section>
+
+        <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
 
         {/* Secondary, expandable details so the primary landing screen stays clean & welcoming */}
         <section style={{ marginTop: '18px', display: 'grid', gap: '12px' }}>

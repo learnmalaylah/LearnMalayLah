@@ -516,7 +516,7 @@ export const enToMsCourse: Course = {
               prompt: 'Translate into Malay: "I want to eat."',
               subprompt: 'Formal (mahu) or everyday (nak) are both accepted.',
               register: 'both',
-              placeholder: 'e.g., Saya nak makan or Saya mahu makan',
+              placeholder: 'Enter the Malay word or phrase...',
               hintText: 'Start with "Saya ..." + want + "makan"',
               standardAnswer: 'Saya mahu makan',
               acceptedVariants: [

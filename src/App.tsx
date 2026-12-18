@@ -63,6 +63,10 @@ export function AppRoutes() {
   );
 }
 
+import { initPwaInstallCapture } from './engine/pwaInstall';
+
+initPwaInstallCapture();
+
 export default function App() {
   return (
     <AppErrorBoundary>
