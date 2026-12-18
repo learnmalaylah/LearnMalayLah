@@ -63,18 +63,27 @@ export function isLessonCompletedRecord(rec?: LessonProgressRecord): boolean {
 }
 
 /**
+ * Explicit legacy-to-new lesson split mapping.
+ * When an overloaded lesson is split into focused microlearning stops, existing learners who
+ * completed the original lesson automatically get access to the split continuation without
+ * retroactively awarding completion for genuinely new grammar lessons.
+ */
+export const LEGACY_LESSON_SPLIT_MAP: Record<string, string[]> = {
+  'en-ms-u1-l1': ['en-ms-u1-l1b'],
+  'en-ms-u1-l2': ['en-ms-u1-l2b'],
+};
+
+/**
  * Computes independent per-unit sequential progression for one course direction.
  *
  * Rules:
+ * - Works dynamically for units of ANY length (no 5-lesson assumption).
  * - Course progress is strictly independent between 'en-to-ms' and 'ms-to-en'.
- * - The FIRST playable lesson of EVERY published unit is unlocked by default so learners
- *   can freely explore Unit 1, Unit 2, or Unit 3 without finishing earlier units first.
- * - Lessons 2..N within a unit remain locked until the immediately preceding lesson
- *   in that SAME unit is completed/mastered (or already completed in saved progress,
- *   or explicitly unlocked via unlockedOverrides for a future placement test).
- * - Completed lessons remain replayable forever.
- * - Primary continuation highlights the most recently studied unit that still has
- *   remaining lessons (falling back to the first incomplete unit).
+ * - The FIRST playable lesson of EVERY published unit is unlocked by default.
+ * - Lessons 2..N within a unit unlock sequentially once the immediately preceding lesson
+ *   in that SAME unit is completed/mastered (or if the learner already completed this or a
+ *   later lesson in this unit before curriculum restructuring, or via LEGACY_LESSON_SPLIT_MAP).
+ * - Never retroactively marks genuinely new grammar lessons as completed.
  */
 export function computeCourseProgression(
   courseId: CourseDirection,
@@ -83,6 +92,15 @@ export function computeCourseProgression(
   const course = getCourse(courseId);
   const playableOrdered = getPlayableLessons(courseId);
   const overrideSet = new Set(progress.unlockedOverrides?.[courseId] ?? []);
+
+  // Grant non-retroactive unlock access for split continuations of already-completed legacy lessons
+  for (const [legacyParentId, splitChildren] of Object.entries(LEGACY_LESSON_SPLIT_MAP)) {
+    if (isLessonCompletedRecord(progress.lessons[legacyParentId])) {
+      for (const childId of splitChildren) {
+        overrideSet.add(childId);
+      }
+    }
+  }
 
   const lessonsById: Record<string, LessonRoadmapStatus> = {};
   const preliminaryUnits: Array<{
@@ -100,6 +118,15 @@ export function computeCourseProgression(
     const unlockedIds = new Set<string>();
     const prereqs = new Map<string, Lesson | null>();
 
+    // Track highest completed index in this unit so existing learners who already progressed
+    // past a newly inserted grammar lesson can revisit it freely without being locked out.
+    let highestCompletedIdx = -1;
+    for (let i = 0; i < unitPlayable.length; i += 1) {
+      if (isLessonCompletedRecord(progress.lessons[unitPlayable[i].id])) {
+        highestCompletedIdx = i;
+      }
+    }
+
     for (let i = 0; i < unitPlayable.length; i += 1) {
       const lesson = unitPlayable[i];
       const rec = progress.lessons[lesson.id];
@@ -110,9 +137,15 @@ export function computeCourseProgression(
 
       const alreadyCompleted = isLessonCompletedRecord(rec);
       const hasOverride = overrideSet.has(lesson.id);
+      const beforePreviouslyCompletedStop = highestCompletedIdx >= 0 && i <= highestCompletedIdx;
 
-      // Independent per-unit sequential rule: index 0 of every published unit is always unlocked!
-      if (i === 0 || prevCompleted || alreadyCompleted || hasOverride) {
+      if (
+        i === 0 ||
+        prevCompleted ||
+        alreadyCompleted ||
+        hasOverride ||
+        beforePreviouslyCompletedStop
+      ) {
         unlockedIds.add(lesson.id);
         prereqs.set(lesson.id, null);
       } else {

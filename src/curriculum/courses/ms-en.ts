@@ -1,5 +1,6 @@
 import type { Course } from '../types';
 import { msEnUnit1ExtraLessons } from './ms-en-unit1-extra';
+import { msEnUnit1GrammarLessons } from './ms-en-unit1-grammar';
 import { msEnUnit2 } from './ms-en-unit2';
 import { msEnUnit3 } from './ms-en-unit3';
 
@@ -446,7 +447,7 @@ export const msToEnCourse: Course = {
               prompt: 'Terjemahkan ke Bahasa Inggeris: "Saya berasal dari Malaysia."',
               subprompt: 'Bentuk penuh (I am) atau singkatan (I\'m) kedua-duanya diterima.',
               register: 'both',
-              placeholder: "Contoh: I am from Malaysia / I'm from Malaysia",
+              placeholder: 'Taip jawapan Bahasa Inggeris...',
               hintText: 'Mulakan dengan "I am from..." atau "I\'m from..."',
               standardAnswer: 'I am from Malaysia',
               acceptedVariants: ["I'm from Malaysia", 'I am from Malaysia.', "I'm from Malaysia."],
@@ -460,10 +461,32 @@ export const msToEnCourse: Course = {
             },
           ],
         },
-        ...msEnUnit1ExtraLessons,
+        msEnUnit1GrammarLessons[0],
+        msEnUnit1ExtraLessons[0],
+        msEnUnit1GrammarLessons[1],
+        msEnUnit1GrammarLessons[2],
+        msEnUnit1ExtraLessons[1],
+        msEnUnit1ExtraLessons[2],
       ],
     },
     msEnUnit2,
     msEnUnit3,
   ],
 };
+
+// Keep sequential order 1..N dynamically across all units
+let msEnSeq = 1;
+for (const unit of msToEnCourse.units) {
+  unit.lessons = unit.lessons.map((lesson) => {
+    const updated = {
+      ...lesson,
+      order: msEnSeq,
+      lessonKind:
+        lesson.lessonKind ??
+        (lesson.id.endsWith('-l15') ? ('mastery' as const) : ('standard' as const)),
+    };
+    msEnSeq += 1;
+    return updated;
+  });
+}
+msToEnCourse.level = `Permulaan · 3 Unit (${msEnSeq - 1} Pelajaran)`;

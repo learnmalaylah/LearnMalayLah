@@ -4,17 +4,31 @@ import { STATIC_AUDIO_MANIFEST } from '../audioManifest';
 import { ILLUSTRATION_CATALOG, ILLUSTRATION_LIST } from '../illustrations';
 import { COURSE_LIST, getAllLessons, getAllVocabulary, getPlayableLessons } from '../index';
 
-describe('curriculum data integrity (30-lesson bilingual suite)', () => {
-  it('provides exactly 15 playable EN->MS and 15 playable MS->EN lessons (30 total) in sequential order', () => {
+describe('curriculum data integrity (expanded microlearning & grammar suite)', () => {
+  it('provides focused microlearning & grammar lessons in sequential order for both courses (38 total)', () => {
     expect(COURSE_LIST.map((c) => c.id).sort()).toEqual(['en-to-ms', 'ms-to-en']);
 
     const enMsLessons = getPlayableLessons('en-to-ms');
     const msEnLessons = getPlayableLessons('ms-to-en');
 
-    expect(enMsLessons.length).toBe(15);
-    expect(msEnLessons.length).toBe(15);
-    expect(enMsLessons.map((l) => l.order)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
-    expect(msEnLessons.map((l) => l.order)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(enMsLessons.length).toBe(20);
+    expect(msEnLessons.length).toBe(18);
+    expect(enMsLessons.map((l) => l.order)).toEqual(
+      Array.from({ length: enMsLessons.length }, (_, i) => i + 1),
+    );
+    expect(msEnLessons.map((l) => l.order)).toEqual(
+      Array.from({ length: msEnLessons.length }, (_, i) => i + 1),
+    );
+
+    // Both courses include dedicated interactive grammar lessons
+    const enMsGrammar = enMsLessons.filter((l) => l.lessonKind === 'grammar');
+    const msEnGrammar = msEnLessons.filter((l) => l.lessonKind === 'grammar');
+    expect(enMsGrammar.length).toBeGreaterThanOrEqual(3);
+    expect(msEnGrammar.length).toBeGreaterThanOrEqual(3);
+    for (const g of [...enMsGrammar, ...msEnGrammar]) {
+      expect(g.grammarConcept?.memoryRule.length).toBeGreaterThan(10);
+      expect(g.exercises.length).toBeGreaterThanOrEqual(10);
+    }
   });
 
   it('keeps unique IDs across lessons, exercises, and vocabulary and enforces reviewStatus', () => {
@@ -32,7 +46,7 @@ describe('curriculum data integrity (30-lesson bilingual suite)', () => {
 
       if (lesson.status === 'playable') {
         expect(lesson.exercises.length, `Lesson ${lesson.id} needs >= 5 exercises`).toBeGreaterThanOrEqual(5);
-        expect(lesson.vocabulary.length, `Lesson ${lesson.id} needs >= 3 vocab`).toBeGreaterThanOrEqual(3);
+        expect(lesson.vocabulary.length, `Lesson ${lesson.id} needs >= 1 vocab`).toBeGreaterThanOrEqual(1);
       }
 
       for (const ex of lesson.exercises) {
@@ -66,6 +80,25 @@ describe('curriculum data integrity (30-lesson bilingual suite)', () => {
       expect(item.audioId.trim().length).toBeGreaterThan(0);
       expect(item.audioText.trim().length).toBeGreaterThan(0);
       expect(['REVIEW_REQUIRED', 'NATIVE_REVIEWED']).toContain(item.reviewStatus);
+    }
+  });
+
+  it('prevents answer leakage in placeholders across all typed exercises', () => {
+    for (const lesson of getAllLessons()) {
+      for (const ex of lesson.exercises) {
+        if (ex.type === 'translation' || ex.type === 'vocab-recall') {
+          expect(ex.placeholder, `${ex.id} placeholder must not show example answers`).not.toMatch(
+            /^(e\.g\.|contoh:)/i,
+          );
+          const cleanAnswer = ex.standardAnswer.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+          if (cleanAnswer.length >= 3) {
+            expect(
+              ex.placeholder.toLowerCase().includes(cleanAnswer),
+              `${ex.id} placeholder "${ex.placeholder}" leaks answer "${ex.standardAnswer}"`,
+            ).toBe(false);
+          }
+        }
+      }
     }
   });
 
@@ -137,7 +170,7 @@ describe('curriculum data integrity (30-lesson bilingual suite)', () => {
     }
   });
 
-  it('enforces 100% static Kore/Aoede audio coverage across all 30 lessons, 117 vocab items, and spoken exercises', () => {
+  it('enforces 100% static Kore/Aoede audio coverage across all playable lessons, vocabulary, and spoken exercises', () => {
     const playableLessons = getAllLessons().filter((l) => l.status === 'playable');
     let staticMatchedCount = 0;
 
@@ -169,7 +202,7 @@ describe('curriculum data integrity (30-lesson bilingual suite)', () => {
     }
 
     expect(Object.keys(STATIC_AUDIO_MANIFEST).length).toBeGreaterThanOrEqual(137);
-    expect(staticMatchedCount).toBe(249);
+    expect(staticMatchedCount).toBeGreaterThanOrEqual(300);
   });
 
   it('keeps all 30 lessons completely free of Indonesian comparison notes', () => {

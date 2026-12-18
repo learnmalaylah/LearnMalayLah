@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import type { ParticlePreset } from '../components/CelebrationParticles';
+import { GrammarIntroPanel } from '../components/GrammarIntroPanel';
 import {
   LessonCelebrationSummary,
   type LessonSummaryMetrics,
@@ -656,7 +657,14 @@ function LessonSession({
               </p>
             </div>
 
-            {lesson.vocabulary.length > 0 && (
+            {lesson.grammarConcept && (
+              <GrammarIntroPanel
+                concept={lesson.grammarConcept}
+                isMsUi={lesson.courseId === 'ms-to-en'}
+              />
+            )}
+
+            {lesson.vocabulary.length > 0 && !lesson.grammarConcept && (
               <div style={{ display: 'grid', gap: '6px' }} aria-label="Lesson key phrases preview">
                 <h2 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   {lesson.courseId === 'ms-to-en' ? 'Frasa Utama' : 'Key Phrases'}

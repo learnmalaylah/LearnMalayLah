@@ -34,7 +34,7 @@ describe('answer evaluator', () => {
 
     const builderEx = lesson!.exercises.find((e) => e.type === 'sentence-builder')!;
     expect(
-      evaluateExerciseResponse(builderEx, ['Khabar', 'baik,', 'terima', 'kasih']).isCorrect,
+      evaluateExerciseResponse(builderEx, builderEx.tokens).isCorrect,
     ).toBe(true);
   });
 });

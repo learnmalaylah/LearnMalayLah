@@ -1,5 +1,6 @@
 import {
   Award,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronRight,
@@ -34,15 +35,14 @@ import {
 import { calculateCourseMastery, getDueReviewItems, getLocalDateKey } from '../engine/srs';
 import './DashboardPage.css';
 
-// Continuous winding node coordinates in unified SVG space (viewBox 0 0 320 592)
-// Matches the 5 fixed-height stop rows (112px each + 16px vertical pad) with ZERO gaps!
+// Dynamic winding node coordinates in unified SVG space (supports units of ANY length!)
 const TRAIL_VIEW_W = 320;
 const TRAIL_ROW_H = 112;
 const TRAIL_PAD_TOP = 16;
-const TRAIL_NODE_X_PCT = [28, 72, 28, 72, 50] as const;
 
-function getStopPoint(index: number) {
-  const xPct = TRAIL_NODE_X_PCT[index % TRAIL_NODE_X_PCT.length];
+function getStopPoint(index: number, totalInUnit: number) {
+  const isFinal = totalInUnit > 0 && index === totalInUnit - 1;
+  const xPct = isFinal ? 50 : index % 2 === 0 ? 28 : 72;
   const x = (xPct / 100) * TRAIL_VIEW_W;
   const y = TRAIL_PAD_TOP + index * TRAIL_ROW_H + TRAIL_ROW_H / 2;
   return { x, y, xPct };
@@ -238,9 +238,10 @@ export function DashboardPage() {
           const unitBannerGradient = isDark ? world.bannerGradientDark : world.bannerGradientLight;
           const unitZoneBg = isDark ? world.zoneBgDark : world.zoneBgLight;
 
-          const trailHeight = TRAIL_PAD_TOP * 2 + unitStatus.lessons.length * TRAIL_ROW_H;
-          const firstPt = getStopPoint(0);
-          const lastPt = getStopPoint(unitStatus.lessons.length - 1);
+          const unitCount = unitStatus.lessons.length;
+          const trailHeight = TRAIL_PAD_TOP * 2 + unitCount * TRAIL_ROW_H;
+          const firstPt = getStopPoint(0, unitCount);
+          const lastPt = getStopPoint(Math.max(0, unitCount - 1), unitCount);
           const gradId = `trail-grad-${unit.id}`;
 
           const nextUnitObj = progression.units[unitIdx + 1];
@@ -363,10 +364,10 @@ export function DashboardPage() {
                       );
                     })()}
 
-                    {/* Continuous curved segments directly center-to-center between Stops 1->2->3->4->5 */}
+                    {/* Continuous curved segments directly center-to-center between every stop */}
                     {unitStatus.lessons.slice(0, -1).map((lessonStatus, idx) => {
-                      const from = getStopPoint(idx);
-                      const to = getStopPoint(idx + 1);
+                      const from = getStopPoint(idx, unitCount);
+                      const to = getStopPoint(idx + 1, unitCount);
                       const segD = buildCurvePath(from.x, from.y, to.x, to.y);
                       const isSegDone = lessonStatus.isCompleted;
                       return (
@@ -405,7 +406,7 @@ export function DashboardPage() {
                       );
                     })}
 
-                    {/* Exit path connecting Stop 5 smoothly to Unit Stamp Footer & Inter-Unit Bridge */}
+                    {/* Exit path connecting final stop smoothly to Unit Stamp Footer & Inter-Unit Bridge */}
                     {(() => {
                       const exitD = `M ${lastPt.x} ${lastPt.y} L ${TRAIL_VIEW_W / 2} ${trailHeight}`;
                       return (
@@ -440,7 +441,7 @@ export function DashboardPage() {
                     })()}
                   </svg>
 
-                  {/* 5 Interactive Circular Stops Positioned Directly on the Continuous Curve */}
+                  {/* Interactive Circular Stops Positioned Directly on the Continuous Curve */}
                   {unitStatus.lessons.map((lessonStatus, idx) => {
                     const {
                       lesson,
@@ -450,8 +451,11 @@ export function DashboardPage() {
                       isUnitCurrent,
                       record,
                     } = lessonStatus;
-                    const pt = getStopPoint(idx);
-                    const isMasteryChallenge = lesson.order === 15;
+                    const pt = getStopPoint(idx, unitCount);
+                    const isGrammarLesson = lesson.lessonKind === 'grammar';
+                    const isMasteryChallenge =
+                      lesson.lessonKind === 'mastery' ||
+                      lesson.order === progression.totalPlayableCount;
                     const sideLayout =
                       pt.xPct < 45 ? 'label-right' : pt.xPct > 55 ? 'label-left' : 'label-center';
 
@@ -473,9 +477,13 @@ export function DashboardPage() {
                                 ? 'Sedia Dimula'
                                 : 'Start Stop'
                               : nodeUnlocked
-                                ? isMsUi
-                                  ? 'Terbuka'
-                                  : 'Ready'
+                                ? isGrammarLesson
+                                  ? isMsUi
+                                    ? 'Tatabahasa'
+                                    : 'Grammar'
+                                  : isMsUi
+                                    ? 'Terbuka'
+                                    : 'Ready'
                                 : isMsUi
                                   ? 'Terkunci'
                                   : 'Locked';
@@ -484,7 +492,9 @@ export function DashboardPage() {
                       <span
                         className={`adventure-node-disc state-${nodeState} ${
                           isPrimaryCurrent ? 'is-primary-stop' : isUnitCurrent ? 'is-unit-stop' : ''
-                        } ${isMasteryChallenge ? 'is-capstone' : ''}`}
+                        } ${isMasteryChallenge ? 'is-capstone' : ''} ${
+                          isGrammarLesson ? 'is-grammar-node' : ''
+                        }`}
                         style={
                           nodeState === 'current' || nodeState === 'mastered'
                             ? ({
@@ -508,10 +518,12 @@ export function DashboardPage() {
                           <Lock size={20} />
                         ) : isMasteryChallenge ? (
                           <Award size={23} />
+                        ) : isGrammarLesson ? (
+                          <BookOpen size={22} />
                         ) : (
                           <Play size={21} fill="currentColor" style={{ marginLeft: '2px' }} />
                         )}
-                        <span className="node-step-tag">{lesson.order}</span>
+                        <span className="node-step-tag">{isGrammarLesson ? 'G' : lesson.order}</span>
                       </span>
                     );
 

@@ -523,6 +523,14 @@
   border-color: #F59E0B;
 }
 
+.adventure-node-disc.is-grammar-node {
+  border-radius: 20px;
+}
+
+.adventure-node-disc.is-grammar-node:not(.state-locked):not(.state-mastered):not(.state-completed) {
+  border-color: #0284C7;
+}
+
 .node-crown-pip {
   position: absolute;
   top: -5px;

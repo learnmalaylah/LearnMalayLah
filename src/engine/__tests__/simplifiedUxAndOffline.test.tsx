@@ -135,15 +135,15 @@ describe('Simplified Onboarding, Vocabulary Unlocking, Backup & Offline Learning
 
     const unlockedEnMs = getUnlockedVocabularyCollection('en-to-ms', state.progress.lessons);
     const unlockedMsEn = getUnlockedVocabularyCollection('ms-to-en', state.progress.lessons);
-    expect(unlockedEnMs.unlockedCount).toBe(6);
+    expect(unlockedEnMs.unlockedCount).toBe(3);
     expect(unlockedMsEn.unlockedCount).toBe(0);
-    expect(new Set(unlockedEnMs.unlockedEntries.map((e) => e.item.lemma)).size).toBe(6);
+    expect(new Set(unlockedEnMs.unlockedEntries.map((e) => e.item.lemma)).size).toBe(3);
 
     window.localStorage.setItem('learnmalaylah_guest_state_v1', JSON.stringify(state));
     renderAt('/vocabulary');
 
     expect(
-      await screen.findByText(new RegExp(`6 / ${unlockedEnMs.totalCourseWords} words collected`)),
+      await screen.findByText(new RegExp(`3 / ${unlockedEnMs.totalCourseWords} words collected`)),
     ).toBeInTheDocument();
 
     // Tap word row to reveal expanded Standard / Everyday / Example details

@@ -86,13 +86,15 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     await clearGuestState();
   });
 
-  it('unlocks Lesson 1 of every published unit by default while locking Lessons 2–5 inside each unit', () => {
+  it('unlocks Lesson 1 of every published unit by default while locking subsequent lessons inside each unit', () => {
     const fresh = createDefaultGuestState();
     const enProg = computeCourseProgression('en-to-ms', fresh.progress);
     const msProg = computeCourseProgression('ms-to-en', fresh.progress);
 
+    expect(enProg.totalPlayableCount).toBe(20);
+    expect(msProg.totalPlayableCount).toBe(18);
+
     for (const prog of [enProg, msProg]) {
-      expect(prog.totalPlayableCount).toBe(15);
       expect(prog.units.length).toBe(3);
 
       for (const unitStatus of prog.units) {
@@ -102,7 +104,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
         expect(unitStatus.lessons[0].state).toBe('current');
         expect(unitStatus.nextLesson?.id).toBe(unitStatus.lessons[0].lesson.id);
 
-        // Lessons 2–5 within each unit remain locked until their immediate predecessor in that unit finishes
+        // Subsequent lessons within each unit remain locked until their immediate predecessor finishes
         for (let i = 1; i < unitStatus.lessons.length; i += 1) {
           expect(unitStatus.lessons[i].isUnlocked).toBe(false);
           expect(unitStatus.lessons[i].state).toBe('locked');
@@ -143,7 +145,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     expect(prog.lessonsById['en-ms-u2-l7'].isUnlocked).toBe(true);
     expect(prog.lessonsById['en-ms-u2-l8'].isUnlocked).toBe(false);
     expect(prog.lessonsById['en-ms-u1-l1'].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u1-l2'].isUnlocked).toBe(false);
+    expect(prog.lessonsById['en-ms-u1-l1b'].isUnlocked).toBe(false);
     expect(prog.lessonsById['en-ms-u3-l11'].isUnlocked).toBe(true);
     expect(prog.lessonsById['en-ms-u3-l12'].isUnlocked).toBe(false);
   });
@@ -202,7 +204,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     });
   });
 
-  it('non-destructively migrates v1 saved progress and persists across reload', async () => {
+  it('non-destructively migrates v1 saved progress and preserves access to split & newly inserted grammar lessons without retroactively completing them', async () => {
     const legacyV1 = {
       schemaVersion: 1,
       updatedAt: 1700000000000,
@@ -252,6 +254,34 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     expect(getLessonAccessStatus('en-to-ms', 'en-ms-u1-l1', reloaded.progress).allowed).toBe(true);
     expect(getLessonAccessStatus('en-to-ms', 'en-ms-u2-l6', reloaded.progress).allowed).toBe(true);
     expect(getLessonAccessStatus('en-to-ms', 'en-ms-u2-l7', reloaded.progress).allowed).toBe(false);
+
+    // Partial legacy user who finished old Lessons 1..4 before micro-split & grammar insertion
+    const partialLegacy = createDefaultGuestState();
+    for (const id of ['en-ms-u1-l1', 'en-ms-u1-l2', 'en-ms-u1-l3', 'en-ms-u1-l4']) {
+      partialLegacy.progress.lessons[id] = {
+        lessonId: id,
+        courseId: 'en-to-ms',
+        status: 'mastered',
+        bestScore: 92,
+        lastScore: 92,
+        attempts: 1,
+        completedAt: 1700000000000,
+        masteredAt: 1700000000000,
+      };
+    }
+    const partialProg = computeCourseProgression('en-to-ms', partialLegacy.progress);
+    // Split lessons & inserted grammar lessons before l4 are unlocked so user is never trapped,
+    // yet NOT retroactively marked completed!
+    expect(partialProg.lessonsById['en-ms-u1-l1b'].isUnlocked).toBe(true);
+    expect(partialProg.lessonsById['en-ms-u1-l1b'].isCompleted).toBe(false);
+    expect(partialProg.lessonsById['en-ms-u1-g1'].isUnlocked).toBe(true);
+    expect(partialProg.lessonsById['en-ms-u1-g1'].isCompleted).toBe(false);
+    expect(partialProg.lessonsById['en-ms-u1-g2'].isUnlocked).toBe(true);
+    expect(partialProg.lessonsById['en-ms-u1-g2'].isCompleted).toBe(false);
+    expect(partialProg.lessonsById['en-ms-u1-g3'].isUnlocked).toBe(true);
+    expect(partialProg.lessonsById['en-ms-u1-g3'].isCompleted).toBe(false);
+    // Next lesson after l4 (en-ms-u1-l5) is unlocked too
+    expect(partialProg.lessonsById['en-ms-u1-l5'].isUnlocked).toBe(true);
   });
 
   it('enforces direct URL route restrictions for locked Lessons 2–5, allows Unit 2/3 Lesson 1, renders continuous SVG trails, and shows colorful locked passport stamps', async () => {
@@ -271,28 +301,28 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     expect(await screen.findByText(/Stop Locked/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Complete Lesson 6 \(Numbers, Prices & Ringgit\) first/i),
+      screen.getByText(/Complete Lesson 11 \(Numbers, Prices & Ringgit\) first/i),
     ).toBeInTheDocument();
 
-    // CTA redirects straight to Unit 2 Lesson 1 (Lesson 6), which IS unlocked!
-    await user.click(screen.getByRole('link', { name: /Go to Lesson 6/i }));
+    // CTA redirects straight to Unit 2 Lesson 1 (Lesson 11), which IS unlocked!
+    await user.click(screen.getByRole('link', { name: /Go to Lesson 11/i }));
     await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
-    // Abandoning Lesson 6 does NOT unlock Lesson 7!
+    // Abandoning Lesson 11 does NOT unlock Lesson 12!
     await user.click(screen.getByRole('link', { name: /Exit lesson/i }));
 
     // Verify continuous SVG trails & inter-unit bridges render on Dashboard
     expect(
-      await screen.findByRole('link', { name: /Lesson 6: Numbers, Prices & Ringgit/i }),
+      await screen.findByRole('link', { name: /Lesson 11: Numbers, Prices & Ringgit/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Lesson 11: Transportation/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Lesson 16: Transportation/i })).toBeInTheDocument();
 
     const lockedL7 = screen.getByRole('button', {
-      name: /Lesson 7: Food & Drinks — Locked/i,
+      name: /Lesson 12: Food & Drinks — Locked/i,
     });
     expect(lockedL7).toHaveAttribute('aria-disabled', 'true');
     await user.click(lockedL7);
     expect(
-      screen.getByText(/Complete Lesson 6 \(Numbers, Prices & Ringgit\) in Unit 2 first/i),
+      screen.getByText(/Complete Lesson 11 \(Numbers, Prices & Ringgit\) in Unit 2 first/i),
     ).toBeInTheDocument();
 
     expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(3);
@@ -308,11 +338,12 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
   it('preserves placement-test unlockedOverrides extensibility cleanly', () => {
     const state = createDefaultGuestState();
     const playable = getPlayableLessons('en-to-ms');
-    state.progress.unlockedOverrides = { 'en-to-ms': [playable[2].id] }; // en-ms-u1-l3
+    const targetLesson = playable.find((l) => l.id === 'en-ms-u1-l3')!;
+    state.progress.unlockedOverrides = { 'en-to-ms': [targetLesson.id] };
 
     const prog = computeCourseProgression('en-to-ms', state.progress);
     expect(prog.lessonsById['en-ms-u1-l3'].isUnlocked).toBe(true);
-    expect(prog.lessonsById['en-ms-u1-l2'].isUnlocked).toBe(false);
+    expect(prog.lessonsById['en-ms-u1-l1b'].isUnlocked).toBe(false);
     expect(prog.lessonsById['en-ms-u1-l4'].isUnlocked).toBe(false);
   });
 });

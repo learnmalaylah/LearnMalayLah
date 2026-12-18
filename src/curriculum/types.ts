@@ -151,17 +151,67 @@ export type Exercise =
   | DialogueChoiceExercise
   | VocabRecallExercise;
 
+export type LessonKind = 'standard' | 'grammar' | 'mastery';
+
+export interface GrammarScenarioCard {
+  title: string;
+  badge: string;
+  participants: string;
+  listenerIncluded?: boolean;
+  example: string;
+  translation: string;
+}
+
+export interface GrammarProgressiveStep {
+  phrase: string;
+  gloss: string;
+  note?: string;
+}
+
+export interface GrammarWordBreakdown {
+  word: string;
+  role: string;
+}
+
+export interface GrammarExampleComparison {
+  correct: string;
+  incorrect?: string;
+  translation: string;
+  why: string;
+}
+
+export interface GrammarAudioWord {
+  label: string;
+  audioId: string;
+  audioText: string;
+  audioLang: 'ms-MY' | 'en-US';
+}
+
+export interface GrammarConcept {
+  category: 'pronouns' | 'word-order' | 'verbs' | 'questions' | 'politeness';
+  ruleTitle: string;
+  memoryRule: string;
+  explanation: string;
+  progressiveSteps?: GrammarProgressiveStep[];
+  scenarioCards?: GrammarScenarioCard[];
+  wordBreakdown?: GrammarWordBreakdown[];
+  examples: GrammarExampleComparison[];
+  audioWords?: GrammarAudioWord[];
+}
+
 export interface Lesson {
   id: string;
   courseId: CourseDirection;
   unitId: string;
   order: number;
+  lessonKind?: LessonKind;
   title: string;
   subtitle: string;
   estimatedMinutes: number;
   objective: string;
   status: 'playable' | 'planned';
   registerFocus: RegisterFocus;
+  grammarConcept?: GrammarConcept;
   culturalMicroNote: string;
   reviewTags: string[];
   reviewStatus: ReviewStatus;

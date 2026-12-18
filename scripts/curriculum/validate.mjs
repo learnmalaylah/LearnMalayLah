@@ -59,8 +59,9 @@ for (const course of courses) {
         if (lesson.exercises.length < 5) {
           errors.push(`Lesson ${lesson.id} has fewer than 5 exercises (${lesson.exercises.length})`);
         }
-        if (lesson.vocabulary.length < 3) {
-          errors.push(`Lesson ${lesson.id} has fewer than 3 vocabulary entries (${lesson.vocabulary.length})`);
+        const minVocab = lesson.lessonKind === 'grammar' ? 1 : 2;
+        if (lesson.vocabulary.length < minVocab) {
+          errors.push(`Lesson ${lesson.id} has fewer than ${minVocab} vocabulary entries (${lesson.vocabulary.length})`);
         }
       }
 
@@ -70,6 +71,9 @@ for (const course of courses) {
         lesson.objective,
         lesson.culturalMicroNote,
         lesson.registerFocus?.contextNote,
+        lesson.grammarConcept?.ruleTitle,
+        lesson.grammarConcept?.memoryRule,
+        lesson.grammarConcept?.explanation,
       ]) {
         if (txt && forbidden.test(txt)) errors.push(`Forbidden comparison text in ${lesson.id}: "${txt}"`);
       }
@@ -98,6 +102,9 @@ for (const course of courses) {
         exerciseIds.add(ex.id);
         if (forbidden.test(`${ex.prompt} ${ex.explanation} ${ex.usageTip ?? ''}`)) {
           errors.push(`Forbidden comparison text in exercise ${ex.id}`);
+        }
+        if (ex.placeholder && /\b(e\.g\.|contoh:)/i.test(ex.placeholder)) {
+          errors.push(`Answer-leaking placeholder in exercise ${ex.id}: "${ex.placeholder}"`);
         }
         if (ex.audioId && ex.audioText) {
           audioRefs.set(ex.audioId, { lang: ex.audioLang, text: ex.audioText });
