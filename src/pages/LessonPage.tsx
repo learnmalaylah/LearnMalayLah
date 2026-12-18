@@ -691,6 +691,12 @@ function LessonSession({
                         <div style={{ fontSize: '0.81rem', color: 'var(--text-secondary)' }}>
                           {v.meaning}
                         </div>
+                        {v.audioText.toLowerCase().replace(/[^a-z0-9]/g, '') !==
+                          v.lemma.toLowerCase().replace(/[^a-z0-9]/g, '') && (
+                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                            Audio: “{v.audioText}”
+                          </div>
+                        )}
                       </div>
                       <AudioButton
                         audioId={v.audioId}

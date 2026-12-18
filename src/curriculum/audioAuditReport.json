@@ -1,0 +1,2540 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-18T07:02:33.624Z",
+  "transcriptionModel": null,
+  "disclaimer": "Automated speech-to-text transcription is supporting triage evidence only — it does not replace native Malaysian speaker verification. Every clip remains PENDING_HUMAN_REVIEW until manually signed off.",
+  "summary": {
+    "totalClips": 147,
+    "transcribedClips": 0,
+    "okCount": 147,
+    "suspiciousCount": 0,
+    "mismatchCount": 0
+  },
+  "clips": [
+    {
+      "audioId": "en-us-a-glass-of-water",
+      "lang": "en-US",
+      "expectedSpokenText": "A glass of water, please.",
+      "lockedText": "A glass of water, please.",
+      "detectedTranscript": "A glass of water, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-a-glass-of-water.mp3",
+      "durationSec": 1.37,
+      "bytes": 8445,
+      "lessons": [
+        "ms-en-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-black-coffee-iced-tea",
+      "lang": "en-US",
+      "expectedSpokenText": "One black coffee and one iced tea, please.",
+      "lockedText": "One black coffee and one iced tea, please.",
+      "detectedTranscript": "One black coffee and one iced tea, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-black-coffee-iced-tea.mp3",
+      "durationSec": 2.16,
+      "bytes": 13197,
+      "lessons": [
+        "ms-en-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-can-i-pay-by-card",
+      "lang": "en-US",
+      "expectedSpokenText": "Can I pay by card, please?",
+      "lockedText": "Can I pay by card, please?",
+      "detectedTranscript": "Can I pay by card, please?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-can-i-pay-by-card.mp3",
+      "durationSec": 1.46,
+      "bytes": 9021,
+      "lessons": [
+        "ms-en-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-can-i-try-this-on",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, can I try this on?",
+      "lockedText": "Excuse me, can I try this on?",
+      "detectedTranscript": "Excuse me. Can I try this on?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-can-i-try-this-on.mp3",
+      "durationSec": 1.97,
+      "bytes": 12045,
+      "lessons": [
+        "ms-en-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-congratulations-great-job",
+      "lang": "en-US",
+      "expectedSpokenText": "Congratulations, you did a great job!",
+      "lockedText": "Congratulations, you did a great job!",
+      "detectedTranscript": "Congratulations! You did a great job.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-congratulations-great-job.mp3",
+      "durationSec": 2.54,
+      "bytes": 15501,
+      "lessons": [
+        "ms-en-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-could-i-have-the-bill",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, could I have the bill, please?",
+      "lockedText": "Excuse me, could I have the bill, please?",
+      "detectedTranscript": "Excuse me. Could I have the bill, please?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-could-i-have-the-bill.mp3",
+      "durationSec": 1.82,
+      "bytes": 11181,
+      "lessons": [
+        "ms-en-u2-l8"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-could-you-help-me",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, could you help me, please?",
+      "lockedText": "Excuse me, could you help me, please?",
+      "detectedTranscript": "Excuse me. Could you help me, please?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-could-you-help-me.mp3",
+      "durationSec": 2.04,
+      "bytes": 12477,
+      "lessons": [
+        "ms-en-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-delicious-fresh-fruit",
+      "lang": "en-US",
+      "expectedSpokenText": "Malaysia has delicious fresh fruit.",
+      "lockedText": "Malaysia has delicious fresh fruit.",
+      "detectedTranscript": "Malaysia has delicious fresh fruit.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-delicious-fresh-fruit.mp3",
+      "durationSec": 2.74,
+      "bytes": 16653,
+      "lessons": [
+        "ms-en-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-drop-me-off-here",
+      "lang": "en-US",
+      "expectedSpokenText": "Please drop me off here, thank you.",
+      "lockedText": "Please drop me off here, thank you.",
+      "detectedTranscript": "Please drop me off here. Thank you.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-drop-me-off-here.mp3",
+      "durationSec": 2.02,
+      "bytes": 12333,
+      "lessons": [
+        "ms-en-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-excuse-me",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me",
+      "lockedText": "Excuse me",
+      "detectedTranscript": "Excuse me.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-excuse-me.mp3",
+      "durationSec": 0.77,
+      "bytes": 4845,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-excuse-me-lrt",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, where is the LRT station?",
+      "lockedText": "Excuse me, where is the LRT station?",
+      "detectedTranscript": "Excuse me, where is the LRT station?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-excuse-me-lrt.mp3",
+      "durationSec": 2.81,
+      "bytes": 17085,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-for-takeaway-please",
+      "lang": "en-US",
+      "expectedSpokenText": "I would like this for takeaway, please.",
+      "lockedText": "I would like this for takeaway, please.",
+      "detectedTranscript": "I would like this for takeaway, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-for-takeaway-please.mp3",
+      "durationSec": 2.42,
+      "bytes": 14781,
+      "lessons": [
+        "ms-en-u2-l8"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-go-straight-turn-right",
+      "lang": "en-US",
+      "expectedSpokenText": "Go straight, then turn right.",
+      "lockedText": "Go straight, then turn right.",
+      "detectedTranscript": "Go straight, then turn right.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-go-straight-turn-right.mp3",
+      "durationSec": 1.87,
+      "bytes": 11469,
+      "lessons": [
+        "ms-en-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-go-to-work-by-train",
+      "lang": "en-US",
+      "expectedSpokenText": "I go to work by train.",
+      "lockedText": "I go to work by train.",
+      "detectedTranscript": "I go to work by train.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-go-to-work-by-train.mp3",
+      "durationSec": 1.63,
+      "bytes": 10029,
+      "lessons": [
+        "ms-en-u3-l11",
+        "ms-en-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-good-morning",
+      "lang": "en-US",
+      "expectedSpokenText": "Good morning",
+      "lockedText": "Good morning",
+      "detectedTranscript": "Good morning.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-good-morning.mp3",
+      "durationSec": 0.67,
+      "bytes": 4269,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-have-a-nice-day",
+      "lang": "en-US",
+      "expectedSpokenText": "Thank you, have a nice day!",
+      "lockedText": "Thank you, have a nice day!",
+      "detectedTranscript": "Thank you. Have a nice day.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-have-a-nice-day.mp3",
+      "durationSec": 1.63,
+      "bytes": 10029,
+      "lessons": [
+        "ms-en-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-hello-my-name-is-nurul",
+      "lang": "en-US",
+      "expectedSpokenText": "Hello, my name is Nurul.",
+      "lockedText": "Hello, my name is Nurul.",
+      "detectedTranscript": "Hello, my name is Nurul.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-hello-my-name-is-nurul.mp3",
+      "durationSec": 1.54,
+      "bytes": 9453,
+      "lessons": [
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-how-are-you",
+      "lang": "en-US",
+      "expectedSpokenText": "How are you?",
+      "lockedText": "How are you?",
+      "detectedTranscript": "How are you?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-how-are-you.mp3",
+      "durationSec": 0.86,
+      "bytes": 5421,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-how-are-you-im-doing-well",
+      "lang": "en-US",
+      "expectedSpokenText": "How are you? I'm doing well, thank you.",
+      "lockedText": "How are you? I'm doing well, thank you.",
+      "detectedTranscript": "How are you? I'm doing well, thank you.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-how-are-you-im-doing-well.mp3",
+      "durationSec": 2.95,
+      "bytes": 17949,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-how-much-is-this",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, how much is this?",
+      "lockedText": "Excuse me, how much is this?",
+      "detectedTranscript": "Excuse me, how much is this?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-how-much-is-this.mp3",
+      "durationSec": 1.87,
+      "bytes": 11469,
+      "lessons": [
+        "ms-en-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-i-am-from-johor-bahru",
+      "lang": "en-US",
+      "expectedSpokenText": "I am from Johor Bahru.",
+      "lockedText": "I am from Johor Bahru.",
+      "detectedTranscript": "I am from Johor Bahru.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-i-am-from-johor-bahru.mp3",
+      "durationSec": 1.68,
+      "bytes": 10317,
+      "lessons": [
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-i-am-from-malaysia",
+      "lang": "en-US",
+      "expectedSpokenText": "I am from Malaysia",
+      "lockedText": "I am from Malaysia",
+      "detectedTranscript": "I am from Malaysia.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-i-am-from-malaysia.mp3",
+      "durationSec": 1.78,
+      "bytes": 10893,
+      "lessons": [
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-i-have-already-eaten",
+      "lang": "en-US",
+      "expectedSpokenText": "I have already eaten, thank you.",
+      "lockedText": "I have already eaten, thank you.",
+      "detectedTranscript": "I have already eaten. Thank you.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-i-have-already-eaten.mp3",
+      "durationSec": 2.14,
+      "bytes": 13053,
+      "lessons": [
+        "ms-en-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-i-live-in-kl",
+      "lang": "en-US",
+      "expectedSpokenText": "I live in Kuala Lumpur.",
+      "lockedText": "I live in Kuala Lumpur.",
+      "detectedTranscript": "I live in KL.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-i-live-in-kl.mp3",
+      "durationSec": 1.61,
+      "bytes": 9885,
+      "lessons": [
+        "ms-en-u1-g1",
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-i-would-like-a-coffee",
+      "lang": "en-US",
+      "expectedSpokenText": "I would like a coffee, please.",
+      "lockedText": "I would like a coffee, please.",
+      "detectedTranscript": "I would like a coffee, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-i-would-like-a-coffee.mp3",
+      "durationSec": 1.87,
+      "bytes": 11469,
+      "lessons": [
+        "ms-en-u1-g3",
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-i-would-like-some-water",
+      "lang": "en-US",
+      "expectedSpokenText": "I would like some water, please.",
+      "lockedText": "I would like some water, please.",
+      "detectedTranscript": "I would like some water, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-i-would-like-some-water.mp3",
+      "durationSec": 1.8,
+      "bytes": 11037,
+      "lessons": [
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-iced-tea-less-sugar",
+      "lang": "en-US",
+      "expectedSpokenText": "Could I have an iced tea with less sugar, please?",
+      "lockedText": "Could I have an iced tea with less sugar, please?",
+      "detectedTranscript": "Could I have an iced tea with less sugar, please?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-iced-tea-less-sugar.mp3",
+      "durationSec": 2.54,
+      "bytes": 15501,
+      "lessons": [
+        "ms-en-u2-l8",
+        "ms-en-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-is-station-far",
+      "lang": "en-US",
+      "expectedSpokenText": "Is the station far from here?",
+      "lockedText": "Is the station far from here?",
+      "detectedTranscript": "Is the station far from here?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-is-station-far.mp3",
+      "durationSec": 1.78,
+      "bytes": 10893,
+      "lessons": [
+        "ms-en-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-like-this-green-shirt",
+      "lang": "en-US",
+      "expectedSpokenText": "I like this green shirt.",
+      "lockedText": "I like this green shirt.",
+      "detectedTranscript": "I like this green shirt.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-like-this-green-shirt.mp3",
+      "durationSec": 1.9,
+      "bytes": 11613,
+      "lessons": [
+        "ms-en-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-my-family-lives-ipoh",
+      "lang": "en-US",
+      "expectedSpokenText": "My family lives in Ipoh.",
+      "lockedText": "My family lives in Ipoh.",
+      "detectedTranscript": "My family lives in Ipoh.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-my-family-lives-ipoh.mp3",
+      "durationSec": 1.54,
+      "bytes": 9453,
+      "lessons": [
+        "ms-en-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-my-house-key",
+      "lang": "en-US",
+      "expectedSpokenText": "My house key",
+      "lockedText": "My house key",
+      "detectedTranscript": "my house key",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-my-house-key.mp3",
+      "durationSec": 0.86,
+      "bytes": 5421,
+      "lessons": [
+        "ms-en-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-my-house-near-park",
+      "lang": "en-US",
+      "expectedSpokenText": "My house is near the park.",
+      "lockedText": "My house is near the park.",
+      "detectedTranscript": "My house is near the park.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-my-house-near-park.mp3",
+      "durationSec": 1.54,
+      "bytes": 9453,
+      "lessons": [
+        "ms-en-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-my-mother-is-teacher",
+      "lang": "en-US",
+      "expectedSpokenText": "My mother is a teacher.",
+      "lockedText": "My mother is a teacher.",
+      "detectedTranscript": "My mother is a teacher.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-my-mother-is-teacher.mp3",
+      "durationSec": 1.94,
+      "bytes": 11901,
+      "lessons": [
+        "ms-en-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-my-name-is-nurul",
+      "lang": "en-US",
+      "expectedSpokenText": "My name is Nurul",
+      "lockedText": "My name is Nurul",
+      "detectedTranscript": "My name is Nurul.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-my-name-is-nurul.mp3",
+      "durationSec": 2.3,
+      "bytes": 14061,
+      "lessons": [
+        "ms-en-u1-g1",
+        "ms-en-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-nice-to-meet-you",
+      "lang": "en-US",
+      "expectedSpokenText": "Nice to meet you",
+      "lockedText": "Nice to meet you",
+      "detectedTranscript": "Nice to meet you.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-nice-to-meet-you.mp3",
+      "durationSec": 1.66,
+      "bytes": 10173,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-one-two-three",
+      "lang": "en-US",
+      "expectedSpokenText": "One, two, three.",
+      "lockedText": "One, two, three.",
+      "detectedTranscript": "One, two, three.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-one-two-three.mp3",
+      "durationSec": 3.26,
+      "bytes": 19821,
+      "lessons": [
+        "ms-en-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-reading-english-book",
+      "lang": "en-US",
+      "expectedSpokenText": "I am reading an English book.",
+      "lockedText": "I am reading an English book.",
+      "detectedTranscript": "I am reading an English book.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-reading-english-book.mp3",
+      "durationSec": 2.26,
+      "bytes": 13773,
+      "lessons": [
+        "ms-en-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-rice-fried-chicken",
+      "lang": "en-US",
+      "expectedSpokenText": "I would like rice with fried chicken.",
+      "lockedText": "I would like rice with fried chicken.",
+      "detectedTranscript": "I would like rice with fried chicken.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-rice-fried-chicken.mp3",
+      "durationSec": 2.9,
+      "bytes": 17661,
+      "lessons": [
+        "ms-en-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-see-you-tomorrow-morning",
+      "lang": "en-US",
+      "expectedSpokenText": "See you tomorrow morning!",
+      "lockedText": "See you tomorrow morning!",
+      "detectedTranscript": "See you tomorrow morning.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-see-you-tomorrow-morning.mp3",
+      "durationSec": 1.73,
+      "bytes": 10605,
+      "lessons": [
+        "ms-en-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-seven-eight-nine-ten",
+      "lang": "en-US",
+      "expectedSpokenText": "Seven, eight, nine, ten.",
+      "lockedText": "Seven, eight, nine, ten.",
+      "detectedTranscript": "Seven, eight, nine, ten.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-seven-eight-nine-ten.mp3",
+      "durationSec": 4.06,
+      "bytes": 24573,
+      "lessons": [
+        "ms-en-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-sorry-i-dont-know",
+      "lang": "en-US",
+      "expectedSpokenText": "Sorry, I don't know.",
+      "lockedText": "Sorry, I don't know.",
+      "detectedTranscript": "Sorry, I don't know.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-sorry-i-dont-know.mp3",
+      "durationSec": 2.3,
+      "bytes": 14061,
+      "lessons": [
+        "ms-en-u1-g3",
+        "ms-en-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-sounds-good-meet-noon",
+      "lang": "en-US",
+      "expectedSpokenText": "Sounds good! Let's meet at noon.",
+      "lockedText": "Sounds good! Let's meet at noon.",
+      "detectedTranscript": "Sounds good. Let's meet at noon.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-sounds-good-meet-noon.mp3",
+      "durationSec": 2.57,
+      "bytes": 15645,
+      "lessons": [
+        "ms-en-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-speak-a-bit-slower",
+      "lang": "en-US",
+      "expectedSpokenText": "Sorry, could you speak a bit slower, please?",
+      "lockedText": "Sorry, could you speak a bit slower, please?",
+      "detectedTranscript": "Sorry, could you speak a bit slower, please?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-speak-a-bit-slower.mp3",
+      "durationSec": 3.7,
+      "bytes": 22413,
+      "lessons": [
+        "ms-en-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-spicy-and-delicious",
+      "lang": "en-US",
+      "expectedSpokenText": "This sambal is spicy and delicious!",
+      "lockedText": "This sambal is spicy and delicious!",
+      "detectedTranscript": "This sambal is spicy and delicious.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-spicy-and-delicious.mp3",
+      "durationSec": 3.53,
+      "bytes": 21405,
+      "lessons": [
+        "ms-en-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-table-for-four",
+      "lang": "en-US",
+      "expectedSpokenText": "A table for four, please.",
+      "lockedText": "A table for four, please.",
+      "detectedTranscript": "A table for four, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-table-for-four.mp3",
+      "durationSec": 2.26,
+      "bytes": 13773,
+      "lessons": [
+        "ms-en-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-take-care-see-you-soon",
+      "lang": "en-US",
+      "expectedSpokenText": "Take care, see you again soon!",
+      "lockedText": "Take care, see you again soon!",
+      "detectedTranscript": "Take care! See you soon.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-take-care-see-you-soon.mp3",
+      "durationSec": 2.18,
+      "bytes": 13341,
+      "lessons": [
+        "ms-en-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-take-me-to-airport",
+      "lang": "en-US",
+      "expectedSpokenText": "Please take me to the airport.",
+      "lockedText": "Please take me to the airport.",
+      "detectedTranscript": "Please take me to the airport.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-take-me-to-airport.mp3",
+      "durationSec": 1.94,
+      "bytes": 11901,
+      "lessons": [
+        "ms-en-u3-l11",
+        "ms-en-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-thank-you",
+      "lang": "en-US",
+      "expectedSpokenText": "Thank you",
+      "lockedText": "Thank you",
+      "detectedTranscript": "Thank you.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-thank-you.mp3",
+      "durationSec": 1.34,
+      "bytes": 8301,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-thank-you-very-much",
+      "lang": "en-US",
+      "expectedSpokenText": "Thank you very much",
+      "lockedText": "Thank you very much",
+      "detectedTranscript": "Thank you very much.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-thank-you-very-much.mp3",
+      "durationSec": 1.66,
+      "bytes": 10173,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-thanks-a-lot",
+      "lang": "en-US",
+      "expectedSpokenText": "Thanks a lot!",
+      "lockedText": "Thanks a lot!",
+      "detectedTranscript": "Thanks a lot.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-thanks-a-lot.mp3",
+      "durationSec": 1.58,
+      "bytes": 9741,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-this-is-my-friend-adam",
+      "lang": "en-US",
+      "expectedSpokenText": "This is my friend, Adam.",
+      "lockedText": "This is my friend, Adam.",
+      "detectedTranscript": "This is my friend, Adam.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-this-is-my-friend-adam.mp3",
+      "durationSec": 1.22,
+      "bytes": 7581,
+      "lessons": [
+        "ms-en-u1-g1",
+        "ms-en-u1-g2",
+        "ms-en-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-this-is-my-house-key",
+      "lang": "en-US",
+      "expectedSpokenText": "This is my house key.",
+      "lockedText": "This is my house key.",
+      "detectedTranscript": "this is my house key",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-this-is-my-house-key.mp3",
+      "durationSec": 1.3,
+      "bytes": 8013,
+      "lessons": [
+        "ms-en-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-total-twenty-ringgit",
+      "lang": "en-US",
+      "expectedSpokenText": "The total is twenty ringgit.",
+      "lockedText": "The total is twenty ringgit.",
+      "detectedTranscript": "The total is twenty ringgit.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-total-twenty-ringgit.mp3",
+      "durationSec": 1.44,
+      "bytes": 8877,
+      "lessons": [
+        "ms-en-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-turn-left-traffic-light",
+      "lang": "en-US",
+      "expectedSpokenText": "Turn left at the traffic light.",
+      "lockedText": "Turn left at the traffic light.",
+      "detectedTranscript": "Turn left at the traffic light.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-turn-left-traffic-light.mp3",
+      "durationSec": 1.44,
+      "bytes": 8877,
+      "lessons": [
+        "ms-en-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-two-tickets-please",
+      "lang": "en-US",
+      "expectedSpokenText": "Two tickets, please.",
+      "lockedText": "Two tickets, please.",
+      "detectedTranscript": "Two tickets, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-two-tickets-please.mp3",
+      "durationSec": 0.91,
+      "bytes": 5709,
+      "lessons": [
+        "ms-en-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-very-affordable",
+      "lang": "en-US",
+      "expectedSpokenText": "This cafe is very affordable.",
+      "lockedText": "This cafe is very affordable.",
+      "detectedTranscript": "This cafe is very affordable.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-very-affordable.mp3",
+      "durationSec": 2.33,
+      "bytes": 14205,
+      "lessons": [
+        "ms-en-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-water",
+      "lang": "en-US",
+      "expectedSpokenText": "Water",
+      "lockedText": "Water",
+      "detectedTranscript": "water",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-water.mp3",
+      "durationSec": 1.18,
+      "bytes": 7293,
+      "lessons": [
+        "ms-en-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-we-are",
+      "lang": "en-US",
+      "expectedSpokenText": "We are",
+      "lockedText": "We are",
+      "detectedTranscript": "we are",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-we-are.mp3",
+      "durationSec": 1.32,
+      "bytes": 8157,
+      "lessons": [
+        "ms-en-u1-g1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-what-is-this",
+      "lang": "en-US",
+      "expectedSpokenText": "What is this?",
+      "lockedText": "What is this?",
+      "detectedTranscript": "What is this?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-what-is-this.mp3",
+      "durationSec": 1.37,
+      "bytes": 8445,
+      "lessons": [
+        "ms-en-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-what-time-is-it",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, what time is it now?",
+      "lockedText": "Excuse me, what time is it now?",
+      "detectedTranscript": "Excuse me, what time is it?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-what-time-is-it.mp3",
+      "durationSec": 1.78,
+      "bytes": 10893,
+      "lessons": [
+        "ms-en-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-where-is-my-phone",
+      "lang": "en-US",
+      "expectedSpokenText": "Where is my phone?",
+      "lockedText": "Where is my phone?",
+      "detectedTranscript": "Where is my phone?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-where-is-my-phone.mp3",
+      "durationSec": 1.32,
+      "bytes": 8157,
+      "lessons": [
+        "ms-en-u1-g2",
+        "ms-en-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-where-is-the-restroom",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, where is the restroom?",
+      "lockedText": "Excuse me, where is the restroom?",
+      "detectedTranscript": "Excuse me, where is the restroom?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-where-is-the-restroom.mp3",
+      "durationSec": 1.85,
+      "bytes": 11325,
+      "lessons": [
+        "ms-en-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-yes-i-understand",
+      "lang": "en-US",
+      "expectedSpokenText": "Yes, I understand.",
+      "lockedText": "Yes, I understand.",
+      "detectedTranscript": "Yes, I understand.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-yes-i-understand.mp3",
+      "durationSec": 1.58,
+      "bytes": 9741,
+      "lessons": [
+        "ms-en-u1-g3",
+        "ms-en-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-youre-welcome",
+      "lang": "en-US",
+      "expectedSpokenText": "You're welcome",
+      "lockedText": "You're welcome",
+      "detectedTranscript": "You're welcome.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-youre-welcome.mp3",
+      "durationSec": 1.37,
+      "bytes": 8445,
+      "lessons": [
+        "ms-en-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-abang-kakak-adik",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Abang, kakak, adik.",
+      "lockedText": "Abang, kakak, adik.",
+      "detectedTranscript": "abang kakak adik",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-abang-kakak-adik.mp3",
+      "durationSec": 2.78,
+      "bytes": 16941,
+      "lessons": [
+        "en-ms-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-ada-saiz-lain",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ada saiz lain?",
+      "lockedText": "Ada saiz lain?",
+      "detectedTranscript": "ada saiz lain",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-ada-saiz-lain.mp3",
+      "durationSec": 0.98,
+      "bytes": 6141,
+      "lessons": [
+        "en-ms-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-air",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Air",
+      "lockedText": "Air",
+      "detectedTranscript": "air",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-air.mp3",
+      "durationSec": 0.74,
+      "bytes": 4701,
+      "lessons": [
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-ais-panas",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ais. Panas.",
+      "lockedText": "Ais. Panas.",
+      "detectedTranscript": "ais panas",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-ais-panas.mp3",
+      "durationSec": 2.28,
+      "bytes": 13917,
+      "lessons": [
+        "en-ms-u2-l8"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-apa-ini",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Apa ini?",
+      "lockedText": "Apa ini?",
+      "detectedTranscript": "apa ini",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-apa-ini.mp3",
+      "durationSec": 1.03,
+      "bytes": 6429,
+      "lessons": [
+        "en-ms-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-apa-khabar",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Apa khabar?",
+      "lockedText": "Apa khabar?",
+      "detectedTranscript": "apa khabar",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-apa-khabar.mp3",
+      "durationSec": 1.34,
+      "bytes": 8301,
+      "lessons": [
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-apa-khabar-khabar-baik",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Apa khabar? Khabar baik.",
+      "lockedText": "Apa khabar? Khabar baik.",
+      "detectedTranscript": "apa khabar khabar baik",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-apa-khabar-khabar-baik.mp3",
+      "durationSec": 2.81,
+      "bytes": 17085,
+      "lessons": [
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-baju",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Baju",
+      "lockedText": "Baju",
+      "detectedTranscript": "baju",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-baju.mp3",
+      "durationSec": 0.65,
+      "bytes": 4125,
+      "lessons": [
+        "en-ms-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-bas",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Bas",
+      "lockedText": "Bas",
+      "detectedTranscript": "bas",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-bas.mp3",
+      "durationSec": 0.7,
+      "bytes": 4413,
+      "lessons": [
+        "en-ms-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-beg",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Beg",
+      "lockedText": "Beg",
+      "detectedTranscript": "beg",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-beg.mp3",
+      "durationSec": 0.74,
+      "bytes": 4701,
+      "lessons": [
+        "en-ms-u1-g3",
+        "en-ms-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-beli-tiket",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya nak beli satu tiket.",
+      "lockedText": "Saya nak beli satu tiket.",
+      "detectedTranscript": "saya nak beli satu tiket",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-beli-tiket.mp3",
+      "durationSec": 1.46,
+      "bytes": 9021,
+      "lessons": [
+        "en-ms-u1-g1",
+        "en-ms-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-belum-lagi",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Belum lagi.",
+      "lockedText": "Belum lagi.",
+      "detectedTranscript": "Belum lagi.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-belum-lagi.mp3",
+      "durationSec": 1.32,
+      "bytes": 8157,
+      "lessons": [
+        "en-ms-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-berapa-harga-ini",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Berapa harga ini?",
+      "lockedText": "Berapa harga ini?",
+      "detectedTranscript": "Berapa harga ini?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-berapa-harga-ini.mp3",
+      "durationSec": 1.18,
+      "bytes": 7293,
+      "lessons": [
+        "en-ms-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-boleh",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Boleh",
+      "lockedText": "Boleh",
+      "detectedTranscript": "Boleh.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-boleh.mp3",
+      "durationSec": 1.3,
+      "bytes": 8013,
+      "lessons": [
+        "en-ms-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-boleh-bantu-saya",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Maaf, boleh bantu saya?",
+      "lockedText": "Maaf, boleh bantu saya?",
+      "detectedTranscript": "Maaf, boleh bantu saya?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-boleh-bantu-saya.mp3",
+      "durationSec": 2.57,
+      "bytes": 15645,
+      "lessons": [
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-boleh-bayar-kad",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Boleh bayar guna kad?",
+      "lockedText": "Boleh bayar guna kad?",
+      "detectedTranscript": "Boleh bayar kad?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-boleh-bayar-kad.mp3",
+      "durationSec": 1.78,
+      "bytes": 10893,
+      "lessons": [
+        "en-ms-u2-l9",
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-boleh-kira",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Maaf, boleh kira?",
+      "lockedText": "Maaf, boleh kira?",
+      "detectedTranscript": "Maaf, boleh kira?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-boleh-kira.mp3",
+      "durationSec": 2.09,
+      "bytes": 12765,
+      "lessons": [
+        "en-ms-u2-l8",
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-bungkus",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Bungkus ya.",
+      "lockedText": "Bungkus ya.",
+      "detectedTranscript": "Bungkus ya.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-bungkus.mp3",
+      "durationSec": 1.37,
+      "bytes": 8445,
+      "lessons": [
+        "en-ms-u2-l8"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-dekat-jauh",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Dekat. Jauh.",
+      "lockedText": "Dekat. Jauh.",
+      "detectedTranscript": "Dekat? Jauh?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-dekat-jauh.mp3",
+      "durationSec": 3.02,
+      "bytes": 18381,
+      "lessons": [
+        "en-ms-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-di-mana-tandas",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Di mana tandas?",
+      "lockedText": "Di mana tandas?",
+      "detectedTranscript": "Di mana tandas?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-di-mana-tandas.mp3",
+      "durationSec": 1.9,
+      "bytes": 11613,
+      "lessons": [
+        "en-ms-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-dua-puluh-ringgit",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Dua puluh ringgit.",
+      "lockedText": "Dua puluh ringgit.",
+      "detectedTranscript": "Dua puluh ringgit.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-dua-puluh-ringgit.mp3",
+      "durationSec": 1.85,
+      "bytes": 11325,
+      "lessons": [
+        "en-ms-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-empat-lima",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Empat, lima.",
+      "lockedText": "Empat, lima.",
+      "detectedTranscript": "empat lima",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-empat-lima.mp3",
+      "durationSec": 2.54,
+      "bytes": 15501,
+      "lessons": [
+        "en-ms-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-enam-tujuh-lapan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Enam, tujuh, lapan.",
+      "lockedText": "Enam, tujuh, lapan.",
+      "detectedTranscript": "enam tujuh lapan",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-enam-tujuh-lapan.mp3",
+      "durationSec": 4.25,
+      "bytes": 25725,
+      "lessons": [
+        "en-ms-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-hati-hati",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Hati-hati ya, jumpa lagi!",
+      "lockedText": "Hati-hati ya, jumpa lagi!",
+      "detectedTranscript": "hati-hati ya jumpa lagi",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-hati-hati.mp3",
+      "durationSec": 2.86,
+      "bytes": 17373,
+      "lessons": [
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-ibu-ayah",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ini ibu dan ayah saya.",
+      "lockedText": "Ini ibu dan ayah saya.",
+      "detectedTranscript": "ini ibu dan ayah saya",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-ibu-ayah.mp3",
+      "durationSec": 3.1,
+      "bytes": 18813,
+      "lessons": [
+        "en-ms-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-ini-kunci-rumah-saya",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ini kunci rumah saya.",
+      "lockedText": "Ini kunci rumah saya.",
+      "detectedTranscript": "ini kunci rumah saya",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-ini-kunci-rumah-saya.mp3",
+      "durationSec": 1.68,
+      "bytes": 10317,
+      "lessons": [
+        "en-ms-u1-g3",
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jalan-terus",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jalan terus.",
+      "lockedText": "Jalan terus.",
+      "detectedTranscript": "jalan terus",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jalan-terus.mp3",
+      "durationSec": 1.44,
+      "bytes": 8877,
+      "lessons": [
+        "en-ms-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jom",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jom!",
+      "lockedText": "Jom!",
+      "detectedTranscript": "jom",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jom.mp3",
+      "durationSec": 0.84,
+      "bytes": 5277,
+      "lessons": [
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jom-kita-minum-kopi",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jom kita minum kopi!",
+      "lockedText": "Jom kita minum kopi!",
+      "detectedTranscript": "jom kita minum kopi",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jom-kita-minum-kopi.mp3",
+      "durationSec": 1.92,
+      "bytes": 11757,
+      "lessons": [
+        "en-ms-u1-g2",
+        "en-ms-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jom-makan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jom makan!",
+      "lockedText": "Jom makan!",
+      "detectedTranscript": "jom makan",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jom-makan.mp3",
+      "durationSec": 1.34,
+      "bytes": 8301,
+      "lessons": [
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jom-makan-tengah-hari",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jom makan tengah hari!",
+      "lockedText": "Jom makan tengah hari!",
+      "detectedTranscript": "jom makan tengah hari",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jom-makan-tengah-hari.mp3",
+      "durationSec": 1.82,
+      "bytes": 11181,
+      "lessons": [
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jumpa-esok",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jumpa esok pagi!",
+      "lockedText": "Jumpa esok pagi!",
+      "detectedTranscript": "jumpa esok pagi",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jumpa-esok.mp3",
+      "durationSec": 1.15,
+      "bytes": 7149,
+      "lessons": [
+        "en-ms-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-jumpa-lagi",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Jumpa lagi!",
+      "lockedText": "Jumpa lagi!",
+      "detectedTranscript": "Jumpa lagi.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-jumpa-lagi.mp3",
+      "durationSec": 1.22,
+      "bytes": 7581,
+      "lessons": [
+        "en-ms-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kami",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kami",
+      "lockedText": "Kami",
+      "detectedTranscript": "kami",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kami.mp3",
+      "durationSec": 0.94,
+      "bytes": 5853,
+      "lessons": [
+        "en-ms-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kasut",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kasut",
+      "lockedText": "Kasut",
+      "detectedTranscript": "Kasut.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kasut.mp3",
+      "durationSec": 0.91,
+      "bytes": 5709,
+      "lessons": [
+        "en-ms-u2-l9"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kawan-saya",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ini kawan saya.",
+      "lockedText": "Ini kawan saya.",
+      "detectedTranscript": "Ini kawan saya.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kawan-saya.mp3",
+      "durationSec": 1.94,
+      "bytes": 11901,
+      "lessons": [
+        "en-ms-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-keluarga-saya",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Keluarga saya tinggal di Melaka.",
+      "lockedText": "Keluarga saya tinggal di Melaka.",
+      "detectedTranscript": "Keluarga saya tinggal di Melaka.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-keluarga-saya.mp3",
+      "durationSec": 2.47,
+      "bytes": 15069,
+      "lessons": [
+        "en-ms-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kereta",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kereta",
+      "lockedText": "Kereta",
+      "detectedTranscript": "Kereta.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kereta.mp3",
+      "durationSec": 1.15,
+      "bytes": 7149,
+      "lessons": [
+        "en-ms-u1-g3",
+        "en-ms-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-khabar-baik-terima-kasih",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Khabar baik, terima kasih",
+      "lockedText": "Khabar baik, terima kasih",
+      "detectedTranscript": "Khabar baik. Terima kasih.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-khabar-baik-terima-kasih.mp3",
+      "durationSec": 2.38,
+      "bytes": 14493,
+      "lessons": [
+        "en-ms-u1-g2",
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kiri-kanan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Belok kiri. Belok kanan.",
+      "lockedText": "Belok kiri. Belok kanan.",
+      "detectedTranscript": "Belok kiri, belok kanan.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kiri-kanan.mp3",
+      "durationSec": 2.35,
+      "bytes": 14349,
+      "lessons": [
+        "en-ms-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kita",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kita",
+      "lockedText": "Kita",
+      "detectedTranscript": "kita",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kita.mp3",
+      "durationSec": 1.03,
+      "bytes": 6429,
+      "lessons": [
+        "en-ms-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kita-makan-bersama",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kita makan bersama",
+      "lockedText": "Kita makan bersama",
+      "detectedTranscript": "Kita makan bersama.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kita-makan-bersama.mp3",
+      "durationSec": 1.56,
+      "bytes": 9597,
+      "lessons": [
+        "en-ms-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kita-minum-kopi",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kita minum kopi",
+      "lockedText": "Kita minum kopi",
+      "detectedTranscript": "Kita minum kopi.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kita-minum-kopi.mp3",
+      "durationSec": 1.68,
+      "bytes": 10317,
+      "lessons": [
+        "en-ms-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kopi-o",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kopi O",
+      "lockedText": "Kopi O",
+      "detectedTranscript": "Kopi o.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kopi-o.mp3",
+      "durationSec": 0.72,
+      "bytes": 4557,
+      "lessons": [
+        "en-ms-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kucing",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kucing",
+      "lockedText": "Kucing",
+      "detectedTranscript": "kucing",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kucing.mp3",
+      "durationSec": 0.89,
+      "bytes": 5565,
+      "lessons": [
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kunci",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kunci",
+      "lockedText": "Kunci",
+      "detectedTranscript": "kunci",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kunci.mp3",
+      "durationSec": 0.84,
+      "bytes": 5277,
+      "lessons": [
+        "en-ms-u1-g3",
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-kurang-manis",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Teh tarik ais satu, kurang manis.",
+      "lockedText": "Teh tarik ais satu, kurang manis.",
+      "detectedTranscript": "Teh tarik air satu kurang manis.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kurang-manis.mp3",
+      "durationSec": 2.88,
+      "bytes": 17517,
+      "lessons": [
+        "en-ms-u2-l8"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-lapangan-terbang",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Lapangan terbang",
+      "lockedText": "Lapangan terbang",
+      "detectedTranscript": "lapangan terbang",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-lapangan-terbang.mp3",
+      "durationSec": 1.75,
+      "bytes": 10749,
+      "lessons": [
+        "en-ms-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-mahu",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Mahu",
+      "lockedText": "Mahu",
+      "detectedTranscript": "mahu",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-mahu.mp3",
+      "durationSec": 1.97,
+      "bytes": 12045,
+      "lessons": [
+        "en-ms-u1-g1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-mari-kita-makan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Mari kita makan tengah hari.",
+      "lockedText": "Mari kita makan tengah hari.",
+      "detectedTranscript": "Mari kita makan tengah hari.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-mari-kita-makan.mp3",
+      "durationSec": 1.46,
+      "bytes": 9021,
+      "lessons": [],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-murah-mahal",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Murah. Mahal.",
+      "lockedText": "Murah. Mahal.",
+      "detectedTranscript": "murah mahal",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-murah-mahal.mp3",
+      "durationSec": 2.11,
+      "bytes": 12909,
+      "lessons": [
+        "en-ms-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-nak",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Nak",
+      "lockedText": "Nak",
+      "detectedTranscript": "nak",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-nak.mp3",
+      "durationSec": 0.74,
+      "bytes": 4701,
+      "lessons": [
+        "en-ms-u1-g1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-nama-saya-amir",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Nama saya Amir",
+      "lockedText": "Nama saya Amir",
+      "detectedTranscript": "Nama saya Amir.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-nama-saya-amir.mp3",
+      "durationSec": 1.75,
+      "bytes": 10749,
+      "lessons": [
+        "en-ms-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-nama-saya-sara",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Nama saya Sara",
+      "lockedText": "Nama saya Sara",
+      "detectedTranscript": "Nama saya Sara.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-nama-saya-sara.mp3",
+      "durationSec": 1.68,
+      "bytes": 10317,
+      "lessons": [
+        "en-ms-u1-l2",
+        "en-ms-u1-l2b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-nasi-lemak",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Nasi lemak",
+      "lockedText": "Nasi lemak",
+      "detectedTranscript": "nasi lemak",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-nasi-lemak.mp3",
+      "durationSec": 0.86,
+      "bytes": 5421,
+      "lessons": [
+        "en-ms-u2-l7",
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-pukul-berapa",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Pukul berapa sekarang?",
+      "lockedText": "Pukul berapa sekarang?",
+      "detectedTranscript": "Pukul berapa sekarang?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-pukul-berapa.mp3",
+      "durationSec": 1.92,
+      "bytes": 11757,
+      "lessons": [
+        "en-ms-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-roti-canai",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Roti canai",
+      "lockedText": "Roti canai",
+      "detectedTranscript": "roti canai",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-roti-canai.mp3",
+      "durationSec": 2.47,
+      "bytes": 15069,
+      "lessons": [
+        "en-ms-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-rumah",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Rumah",
+      "lockedText": "Rumah",
+      "detectedTranscript": "rumah",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-rumah.mp3",
+      "durationSec": 1.08,
+      "bytes": 6717,
+      "lessons": [
+        "en-ms-u1-g3",
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-sama-sama",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Sama-sama",
+      "lockedText": "Sama-sama",
+      "detectedTranscript": "sama-sama",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-sama-sama.mp3",
+      "durationSec": 1.1,
+      "bytes": 6861,
+      "lessons": [
+        "en-ms-u1-l1",
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-satu-dua-tiga",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Satu, dua, tiga.",
+      "lockedText": "Satu, dua, tiga.",
+      "detectedTranscript": "satu dua tiga",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-satu-dua-tiga.mp3",
+      "durationSec": 3.14,
+      "bytes": 19101,
+      "lessons": [
+        "en-ms-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya",
+      "lockedText": "Saya",
+      "detectedTranscript": "Saya",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya.mp3",
+      "durationSec": 0.98,
+      "bytes": 6141,
+      "lessons": [
+        "en-ms-u1-l2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya-dah-makan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya dah makan.",
+      "lockedText": "Saya dah makan.",
+      "detectedTranscript": "saya dah makan",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya-dah-makan.mp3",
+      "durationSec": 1.78,
+      "bytes": 10893,
+      "lessons": [
+        "en-ms-u3-l13",
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya-mahu-makan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya mahu makan.",
+      "lockedText": "Saya mahu makan.",
+      "detectedTranscript": "saya mahu makan",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya-mahu-makan.mp3",
+      "durationSec": 1.68,
+      "bytes": 10317,
+      "lessons": [
+        "en-ms-u1-g1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya-mahu-minum-air",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya mahu minum air.",
+      "lockedText": "Saya mahu minum air.",
+      "detectedTranscript": "saya mahu minum air",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya-mahu-minum-air.mp3",
+      "durationSec": 2.11,
+      "bytes": 12909,
+      "lessons": [
+        "en-ms-u1-g1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya-nak-makan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya nak makan.",
+      "lockedText": "Saya nak makan.",
+      "detectedTranscript": "saya nak makan",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya-nak-makan.mp3",
+      "durationSec": 1.99,
+      "bytes": 12189,
+      "lessons": [
+        "en-ms-u1-g1",
+        "en-ms-u1-g2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya-tinggal-di-kl",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya tinggal di Kuala Lumpur",
+      "lockedText": "Saya tinggal di Kuala Lumpur",
+      "detectedTranscript": "saya tinggal di KL",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya-tinggal-di-kl.mp3",
+      "durationSec": 2.71,
+      "bytes": 16509,
+      "lessons": [
+        "en-ms-u1-l2b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-saya-tinggal-di-pulau-pinang",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya tinggal di Pulau Pinang",
+      "lockedText": "Saya tinggal di Pulau Pinang",
+      "detectedTranscript": "saya tinggal di Pulau Pinang",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-saya-tinggal-di-pulau-pinang.mp3",
+      "durationSec": 2.42,
+      "bytes": 14781,
+      "lessons": [
+        "en-ms-u1-g2",
+        "en-ms-u1-l2b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-sedap-pedas",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Sedap. Pedas.",
+      "lockedText": "Sedap. Pedas.",
+      "detectedTranscript": "Sedap. Pedas.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-sedap-pedas.mp3",
+      "durationSec": 3.38,
+      "bytes": 20541,
+      "lessons": [
+        "en-ms-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-selamat-pagi",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Selamat pagi",
+      "lockedText": "Selamat pagi",
+      "detectedTranscript": "Selamat pagi.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-selamat-pagi.mp3",
+      "durationSec": 1.44,
+      "bytes": 8877,
+      "lessons": [
+        "en-ms-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-selamat-petang",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Selamat petang",
+      "lockedText": "Selamat petang",
+      "detectedTranscript": "Selamat petang",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-selamat-petang.mp3",
+      "durationSec": 1.32,
+      "bytes": 8157,
+      "lessons": [
+        "en-ms-u1-l1b"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-sembilan-sepuluh",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Sembilan, sepuluh.",
+      "lockedText": "Sembilan, sepuluh.",
+      "detectedTranscript": "Sembilan, sepuluh.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-sembilan-sepuluh.mp3",
+      "durationSec": 2.09,
+      "bytes": 12765,
+      "lessons": [
+        "en-ms-u1-l5"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-sepuluh-ringgit",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Sepuluh ringgit.",
+      "lockedText": "Sepuluh ringgit.",
+      "detectedTranscript": "Sepuluh ringgit.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-sepuluh-ringgit.mp3",
+      "durationSec": 1.8,
+      "bytes": 11037,
+      "lessons": [
+        "en-ms-u2-l6"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tahniah-hebat",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tahniah, anda hebat!",
+      "lockedText": "Tahniah, anda hebat!",
+      "detectedTranscript": "Tahniah! Anda hebat.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tahniah-hebat.mp3",
+      "durationSec": 2.4,
+      "bytes": 14637,
+      "lessons": [
+        "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tak-apa-tunggu",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tak apa, saya boleh tunggu.",
+      "lockedText": "Tak apa, saya boleh tunggu.",
+      "detectedTranscript": "Tak apa. Saya boleh tunggu.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tak-apa-tunggu.mp3",
+      "durationSec": 2.4,
+      "bytes": 14637,
+      "lessons": [
+        "en-ms-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tandas",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tandas",
+      "lockedText": "Tandas",
+      "detectedTranscript": "tandas",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tandas.mp3",
+      "durationSec": 1.15,
+      "bytes": 7149,
+      "lessons": [
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-teh-tarik",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Teh tarik",
+      "lockedText": "Teh tarik",
+      "detectedTranscript": "Teh tarik.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-teh-tarik.mp3",
+      "durationSec": 1.7,
+      "bytes": 10461,
+      "lessons": [
+        "en-ms-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-telefon",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Telefon",
+      "lockedText": "Telefon",
+      "detectedTranscript": "telefon",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-telefon.mp3",
+      "durationSec": 1.44,
+      "bytes": 8877,
+      "lessons": [
+        "en-ms-u1-g3",
+        "en-ms-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-terima-kasih",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Terima kasih",
+      "lockedText": "Terima kasih",
+      "detectedTranscript": "Terima kasih.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-terima-kasih.mp3",
+      "durationSec": 1.46,
+      "bytes": 9021,
+      "lessons": [
+        "en-ms-u1-l1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tidak-terima-kasih",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tidak, terima kasih.",
+      "lockedText": "Tidak, terima kasih.",
+      "detectedTranscript": "Tidak, terima kasih.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tidak-terima-kasih.mp3",
+      "durationSec": 2.11,
+      "bytes": 12909,
+      "lessons": [
+        "en-ms-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tumpang-tanya-lrt",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Maaf, tumpang tanya, di mana stesen LRT?",
+      "lockedText": "Maaf, tumpang tanya, di mana stesen LRT?",
+      "detectedTranscript": "Maaf, tumpang tanya, di mana stesen LRT?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tumpang-tanya-lrt.mp3",
+      "durationSec": 4.37,
+      "bytes": 26445,
+      "lessons": [
+        "en-ms-u2-l10"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tunggu-sekejap",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tunggu sekejap ya.",
+      "lockedText": "Tunggu sekejap ya.",
+      "detectedTranscript": "Tunggu sekejap ya?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tunggu-sekejap.mp3",
+      "durationSec": 1.63,
+      "bytes": 10029,
+      "lessons": [
+        "en-ms-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-turun-di-sini",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya turun di sini ya, terima kasih.",
+      "lockedText": "Saya turun di sini ya, terima kasih.",
+      "detectedTranscript": "Saya turun di sini ya, terima kasih.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-turun-di-sini.mp3",
+      "durationSec": 3.26,
+      "bytes": 19821,
+      "lessons": [
+        "en-ms-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-ya-boleh",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ya, boleh!",
+      "lockedText": "Ya, boleh!",
+      "detectedTranscript": "Ya, boleh.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-ya-boleh.mp3",
+      "durationSec": 1.58,
+      "bytes": 9741,
+      "lessons": [
+        "en-ms-u1-l4"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    }
+  ]
+}

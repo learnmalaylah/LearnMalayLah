@@ -1,7 +1,7 @@
 import { STATIC_AUDIO_MANIFEST } from '../curriculum/audioManifest';
 
-export const OFFLINE_MANIFEST_VERSION = '2026-12-17-v1';
-export const AUDIO_CACHE_NAME = 'learnmalaylah-audio-v2';
+export const OFFLINE_MANIFEST_VERSION = '2026-12-18-v2';
+export const AUDIO_CACHE_NAME = 'learnmalaylah-audio-v3';
 export const CORE_OFFLINE_CACHE_NAME = 'learnmalaylah-offline-core-v1';
 const OFFLINE_META_KEY = 'learnmalaylah_offline_meta_v1';
 

@@ -354,11 +354,11 @@ function buildGeminiParts(model, text, lang, slow) {
     const promptPrefix =
       lang === 'ms-MY'
         ? slow
-          ? 'Say slowly and clearly in authentic Malaysian Malay:'
-          : 'Say naturally in authentic Malaysian Malay:'
+          ? 'Speak ONLY these exact Malaysian Malay words slowly and clearly, with zero extra words or translations:'
+          : 'Speak ONLY these exact Malaysian Malay words naturally, with zero extra words or translations:'
         : slow
-          ? 'Say slowly and clearly in English:'
-          : 'Say naturally in English:';
+          ? 'Speak ONLY these exact English words slowly and clearly, with zero extra words:'
+          : 'Speak ONLY these exact English words naturally, with zero extra words:';
     return [{ text: `${promptPrefix} ${text}` }];
   }
   // gemini-2.5-*-preview-tts reliably emits audio with explicit verbatim read-aloud framing
@@ -366,8 +366,8 @@ function buildGeminiParts(model, text, lang, slow) {
     {
       text:
         lang === 'ms-MY'
-          ? `Read the following Malaysian Malay phrase aloud naturally, without adding any extra words: ${text}`
-          : `Read the following English phrase aloud naturally, without adding any extra words: ${text}`,
+          ? `Read ONLY these exact Malaysian Malay words aloud once naturally. Do not add translations, explanations, greetings, or any extra words: ${text}`
+          : `Read ONLY these exact English words aloud once naturally. Do not add explanations, greetings, or any extra words: ${text}`,
     },
   ];
 }

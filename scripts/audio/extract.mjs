@@ -176,6 +176,19 @@ export function extractCurriculumAudioInventory(rootDir = ROOT_DIR) {
             }
           }
 
+          for (const gWord of lesson.grammarConcept?.audioWords ?? []) {
+            if (gWord.audioId && gWord.audioText && gWord.audioLang) {
+              rawItems.push({
+                audioId: gWord.audioId,
+                text: gWord.audioText.trim(),
+                lang: gWord.audioLang,
+                kind: 'vocabulary',
+                courseId: lesson.courseId,
+                lessonId: lesson.id,
+              });
+            }
+          }
+
           for (const ex of lesson.exercises ?? []) {
             if (ex.audioId && ex.audioText && ex.audioLang) {
               rawItems.push({

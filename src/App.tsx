@@ -14,6 +14,7 @@ import { SettingsPage } from './pages/SettingsPage';
 
 const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
 const FeedbackLabPage = lazy(() => import('./pages/FeedbackLabPage'));
+const AudioReviewPage = lazy(() => import('./pages/AudioReviewPage'));
 
 export function AppRoutes() {
   return (
@@ -46,6 +47,20 @@ export function AppRoutes() {
             }
           >
             <FeedbackLabPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/audio-review"
+        element={
+          <Suspense
+            fallback={
+              <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
+                Loading Audio Review Lab...
+              </div>
+            }
+          >
+            <AudioReviewPage />
           </Suspense>
         }
       />

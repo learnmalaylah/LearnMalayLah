@@ -44,6 +44,7 @@ export default defineConfig({
           'audio/**',
           '**/VoiceAuditionPage-*.js',
           '**/FeedbackLabPage-*.js',
+          '**/AudioReviewPage-*.js',
           '**/audioInlineBundle-*.js',
         ],
         runtimeCaching: [
@@ -51,7 +52,7 @@ export default defineConfig({
             urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'learnmalaylah-audio-v2',
+              cacheName: 'learnmalaylah-audio-v3',
               rangeRequests: true,
               cacheableResponse: {
                 statuses: [0, 200],
