@@ -65,9 +65,14 @@ describe('SpeakingLabPage', () => {
     const record = screen.getByRole('button', { name: /^record$/i });
     expect(record).toBeDisabled();
 
-    // Model selector defaults to Malaysian Whisper Base and allows switching to Small v3
+    // Default engine is the on-device model. jsdom has no Web Worker / Cache API, so it must degrade
+    // gracefully with a clear message instead of crashing, and recording must stay disabled.
     const engineSelect = screen.getByLabelText(/recognition model/i) as HTMLSelectElement;
-    expect(engineSelect.value).toBe('base');
+    expect(engineSelect.value).toBe('device');
+    expect(await screen.findByTestId('on-device-unsupported')).toHaveTextContent(/not available in this browser/i);
+    expect(screen.getByText(/57\.1 MB/)).toBeInTheDocument();
+
+    // The development server models remain selectable.
     await user.selectOptions(engineSelect, 'small');
     expect(engineSelect.value).toBe('small');
 

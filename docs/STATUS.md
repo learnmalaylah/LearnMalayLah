@@ -59,3 +59,6 @@
    - **Option B (Fastest Setup — Zero Credit Card)**: Create a free Google AI Studio `GEMINI_API_KEY` (or claim your existing **Google AI Pro \$10/month** developer credits) so we can audition **Gemini 3.8 Flash TTS** (`ms-MY` + `en-US`) and sync all 36 clips automatically.
 2. **Native Curriculum Review**: Review the 4 starter lessons with qualified native Malaysian educators to transition `reviewStatus` from `REVIEW_REQUIRED` to `NATIVE_REVIEWED`.
 3. **Milestone 4 Curriculum Expansion**: Expand Unit 1 lessons — and run `npm run audio:sync` after each new lesson to generate only the new clips automatically.
+
+## AI branch checkpoint (feature/ai-speech-experiments)
+On-device Tiny-Malaysian-STT-CTC provider and Speaking Lab integration done and browser-tested (headless Chrome, offline verified). See docs/AI_ROADMAP.md. Not merged; provenance unresolved.

@@ -68,3 +68,6 @@
 - **Context**: The 640×640 JPEG Rimau mascot (50 KB, duplicated in `public/assets/`) loaded lazily above the fold, and default browser `speechSynthesis` sounded robotic when `voiceschanged` was unhandled.
 - **Decision**: Ship size-targeted WebP + progressive JPEG fallbacks (`rimau-logo.webp` ~2 KB inlined, `rimau-mascot-sm.webp` ~8.8 KB, `rimau-mascot-lg.webp` ~18 KB) with eager high-priority above-the-fold loading and optimized PWA icons. Upgrade `src/engine/speech.ts` to a static-first hybrid engine keyed by stable `audioId`s with Workbox `CacheFirst` audio caching and ranked natural browser voice fallback (`voiceschanged`-aware). Document voice provider evaluation in `docs/AUDIO_STRATEGY.md` pending founder approval before activating any external TTS account.
 - **Consequences**: Instant mascot/logo paint, >85% smaller PWA icons, better fallback voice selection today, and drop-in support for studio/neural static clips with zero billing enabled.
+
+## ADR: On-device ASR via onnxruntime-web (experimental)
+npm sherpa-onnx is Node-only, so the Lab uses onnxruntime-web (MIT) with our own fbank/CTC decoder. The model is downloaded opt-in from a pinned Hugging Face revision, hash-checked, cached in Cache API, and never redistributed by us. The Lab stays gated until provenance (docs/AI_PROVENANCE.md) is resolved.

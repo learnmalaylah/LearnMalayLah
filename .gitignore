@@ -31,3 +31,6 @@ ai/__pycache__/
 *.onnx
 *.ct2/
 *.bin
+
+# Fetched at dev time by `npm run ai:runtime` (MIT onnxruntime-web WASM runtime; not committed)
+public/ai/ort/

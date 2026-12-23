@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, Check, Equal, Minus, Mic, Plus, Square, Upload, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Download, Equal, Minus, Mic, Plus, Square, Trash2, Upload, X } from 'lucide-react';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
@@ -14,12 +14,15 @@ import {
 import { compareSpokenToExpected, type AlignedWord, type SpeakingComparison } from '../ai/speech/compare';
 import { getSpeakingPhrases } from '../ai/speech/phrases';
 import { checkServerHealth, createLocalEndpointProvider, type ServerHealth } from '../ai/speech/providers';
+import { formatMB, getAssetSpecs, MODEL_REPO, MODEL_REVISION, totalDownloadBytes } from '../ai/speech/onDevice/assets';
+import { useOnDeviceModel } from '../ai/speech/onDevice/useOnDeviceModel';
 import './SpeakingLabPage.css';
 
 type Phase = 'idle' | 'recording' | 'processing' | 'done' | 'error';
 
 /** Same-origin dev routes (proxied by Vite to ai/asr/serve.py). Base is the default: fastest on CPU. */
 const ENGINES = [
+  { id: 'device', label: 'On this device — Tiny Malaysian STT (offline, experimental)', endpoint: '' },
   { id: 'base', label: 'Malaysian Whisper Base — faster', endpoint: '/asr/base' },
   { id: 'small', label: 'Malaysian Whisper Small v3 — more accurate, slower', endpoint: '/asr/small' },
 ] as const;
@@ -43,8 +46,10 @@ const VERDICT_COPY: Record<SpeakingComparison['verdict'], string> = {
 export default function SpeakingLabPage() {
   const phrases = useMemo(() => getSpeakingPhrases(), []);
   const [phraseIdx, setPhraseIdx] = useState(0);
-  const [engineId, setEngineId] = useState<(typeof ENGINES)[number]['id']>('base');
+  const [engineId, setEngineId] = useState<(typeof ENGINES)[number]['id']>('device');
   const [customEndpoint, setCustomEndpoint] = useState('');
+  const onDevice = engineId === 'device';
+  const device = useOnDeviceModel();
   const endpoint = customEndpoint.trim() || ENGINES.find((e) => e.id === engineId)!.endpoint;
   const [consent, setConsent] = useState(false);
   const [health, setHealth] = useState<ServerHealth | null>(null);
@@ -52,7 +57,7 @@ export default function SpeakingLabPage() {
   const [error, setError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [comparison, setComparison] = useState<SpeakingComparison | null>(null);
-  const [meta, setMeta] = useState<{ ms: number; model?: string; seconds: number; quiet: boolean } | null>(null);
+  const [meta, setMeta] = useState<{ ms: number; model?: string; seconds: number; quiet: boolean; loadMs?: number } | null>(null);
   const sessionRef = useRef<RecordingSession | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -70,8 +75,9 @@ export default function SpeakingLabPage() {
   const runPipeline = async (audio: PcmAudio) => {
     setPhase('processing');
     try {
-      const provider = createLocalEndpointProvider(endpoint);
+      const provider = onDevice ? device.provider : createLocalEndpointProvider(endpoint);
       const res = await provider.transcribe(audio, 'ms');
+      const stats = onDevice ? device.provider.getStats() : null;
       setTranscript(res.text);
       setComparison(compareSpokenToExpected(phrase.expected, res.text, phrase.acceptedVariants));
       setMeta({
@@ -79,12 +85,15 @@ export default function SpeakingLabPage() {
         model: res.model,
         seconds: audio.durationSec,
         quiet: rmsLevel(audio.samples) < QUIET_RMS,
+        loadMs: stats?.loadMs,
       });
       setPhase('done');
     } catch (err) {
       setError(
         err instanceof Error
-          ? `Could not reach the speech recogniser (${err.message}). Is the recogniser server running?`
+          ? onDevice
+            ? `The on-device recogniser could not run (${err.message}). Try a shorter recording, or delete and re-download the model.`
+            : `Could not reach the speech recogniser (${err.message}). Is the recogniser server running?`
           : 'Speech recognition failed.',
       );
       setPhase('error');
@@ -202,15 +211,85 @@ export default function SpeakingLabPage() {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={async () => setHealth(await checkServerHealth(endpoint))}
-          >
-            Check connection
-          </button>
+          {!onDevice ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={async () => setHealth(await checkServerHealth(endpoint))}
+            >
+              Check connection
+            </button>
+          ) : null}
         </div>
-        <details className="lab-advanced">
+        {onDevice ? (
+          <div className="lab-device" data-testid="on-device-panel">
+            <p className="lab-hint">
+              Runs in a background thread in your browser. After a one-time download of{' '}
+              <strong>{formatMB(totalDownloadBytes())}</strong> ({formatMB(getAssetSpecs().find((a) => a.key === 'model')!.bytes)} speech
+              model + {formatMB(getAssetSpecs().find((a) => a.key === 'ortWasm')!.bytes)} runtime) it works offline.
+            </p>
+            {device.state === 'checking' ? <p className="lab-hint">Checking this browser…</p> : null}
+            {device.state === 'unsupported' ? (
+              <div className="lab-status bad" role="alert" data-testid="on-device-unsupported">
+                <X size={16} aria-hidden="true" />
+                <span>
+                  On-device recognition is not available in this browser.
+                  <ul>
+                    {device.unsupportedReasons.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
+                  You can pick a development server model above, or use “Use an audio file”.
+                </span>
+              </div>
+            ) : null}
+            {device.state === 'not-downloaded' || device.state === 'error' ? (
+              <>
+                <p className="lab-hint">
+                  The model file is downloaded from huggingface.co ({MODEL_REPO}, pinned revision{' '}
+                  {MODEL_REVISION.slice(0, 7)}, Apache-2.0). Hugging Face will see your IP address; no recording is involved.
+                  Mobile data charges may apply.
+                </p>
+                <button type="button" className="btn btn-primary" onClick={() => void device.enable()}>
+                  <Download size={18} aria-hidden="true" /> Enable on-device speaking ({formatMB(totalDownloadBytes())})
+                </button>
+              </>
+            ) : null}
+            {device.state === 'downloading' ? (
+              <div data-testid="on-device-progress">
+                <progress
+                  className="lab-progress"
+                  max={100}
+                  value={Math.round((device.progress?.fraction ?? 0) * 100)}
+                  aria-label="Download progress"
+                />
+                <p className="lab-hint" role="status">
+                  {formatMB(device.progress?.loadedBytes ?? 0)} of {formatMB(device.progress?.totalBytes ?? totalDownloadBytes())} (
+                  {Math.round((device.progress?.fraction ?? 0) * 100)}%) — {device.progress?.currentLabel ?? 'starting'}
+                </p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={device.cancel}>
+                  Cancel
+                </button>
+              </div>
+            ) : null}
+            {device.state === 'ready' ? (
+              <div data-testid="on-device-ready">
+                <p className="lab-status ok" role="status">
+                  <Check size={16} aria-hidden="true" /> Ready — {formatMB(device.storedBytes)} saved on this device. Works offline.
+                </p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void device.remove()}>
+                  <Trash2 size={16} aria-hidden="true" /> Delete downloaded model
+                </button>
+              </div>
+            ) : null}
+            {device.error ? (
+              <p className="lab-status bad" role="alert">
+                <X size={16} aria-hidden="true" /> {device.error}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <details className="lab-advanced" hidden={onDevice}>
           <summary>Advanced: custom recogniser address</summary>
           <input
             id="endpoint"
@@ -238,8 +317,9 @@ export default function SpeakingLabPage() {
         <label className="lab-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>
-            I agree that my voice recording (up to {MAX_RECORDING_SECONDS} seconds) is sent to the address above (the
-            LearnMalayLah development recogniser) to be turned into text. LearnMalayLah does not save recordings; it is discarded after the result appears.
+            {onDevice
+              ? `I agree to use my microphone (up to ${MAX_RECORDING_SECONDS} seconds). The recording is processed on this device only, is not uploaded and is discarded after the result appears.`
+              : `I agree that my voice recording (up to ${MAX_RECORDING_SECONDS} seconds) is sent to the address above (the LearnMalayLah development recogniser) to be turned into text. LearnMalayLah does not save recordings; it is discarded after the result appears.`}
           </span>
         </label>
       </section>
@@ -255,7 +335,7 @@ export default function SpeakingLabPage() {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!consent || !supported || busy}
+              disabled={!consent || !supported || busy || (onDevice && device.state !== 'ready')}
               onClick={() => void handleStart()}
             >
               <Mic size={18} aria-hidden="true" /> Record
@@ -264,7 +344,7 @@ export default function SpeakingLabPage() {
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={!consent || busy}
+            disabled={!consent || busy || (onDevice && device.state !== 'ready')}
             onClick={() => fileRef.current?.click()}
           >
             <Upload size={18} aria-hidden="true" /> Use an audio file
@@ -287,10 +367,17 @@ export default function SpeakingLabPage() {
           Skip to next phrase
         </button>
         {!consent ? <p className="lab-hint">Tick the consent box above to enable recording.</p> : null}
+        {onDevice && device.state !== 'ready' ? (
+          <p className="lab-hint">Enable on-device speaking above first (a one-time download), or choose another recogniser.</p>
+        ) : null}
         {!supported ? <p className="lab-hint">This browser cannot record audio. Use an audio file instead.</p> : null}
         <p className="lab-live" role="status" aria-live="polite">
           {phase === 'recording' ? `Recording… speak now (stops by itself after ${MAX_RECORDING_SECONDS}s).` : null}
-          {phase === 'processing' ? 'Listening to your recording…' : null}
+          {phase === 'processing'
+            ? onDevice && !device.provider.getStats()
+              ? 'Loading the speech model on this device (first use only), then listening to your recording…'
+              : 'Listening to your recording…'
+            : null}
         </p>
         {error ? (
           <p className="lab-status bad" role="alert">
@@ -336,6 +423,7 @@ export default function SpeakingLabPage() {
           {meta ? (
             <p className="lab-meta">
               {meta.seconds.toFixed(1)}s of audio · recogniser took {meta.ms} ms · model {meta.model ?? 'unknown'}
+              {meta.loadMs ? ` · model load ${meta.loadMs} ms` : ''}
               {meta.quiet ? ' · the recording was very quiet' : ''}
             </p>
           ) : null}

@@ -217,3 +217,38 @@ It is more accurate than Whisper base, ~6x faster, and ~3.5x smaller than base. 
 ## Speaking Lab HTTP 403 - root cause
 
 The 403 comes from the **remote browser sandbox**, not the app: any request from the sandbox browser to `localhost` sub-resources (even `/favicon.ico`) returns `destination IP is blocked by guest SSRF policy: private/loopback IP ::1 requires explicit literal host permission`. The Vite proxy and `serve.py` return 200 (curl, with and without Origin headers) and CORS stays localhost-only (no wildcard). No security was weakened and the sandbox policy was not bypassed. On your own machine this check works; verify the Lab there against a local dev server.
+
+## On-device speech recognition (Tiny-Malaysian-STT-CTC) — experimental
+
+**Status:** implemented behind the Lab gate (dev or `VITE_ENABLE_AI_LAB=true`). Not cleared for commercial use — see [AI_PROVENANCE.md](AI_PROVENANCE.md).
+
+### Notebook 03 (Colab CPU) vs other runs — FLEURS ms_my test, 40 clips
+| Run | WER | CER | RTF |
+| :-- | :-- | :-- | :-- |
+| Colab CPU, 2 threads (Notebook 03) | 0.161 | 0.050 | 0.062 |
+| VM native sherpa-onnx, 4 threads | 0.163 | 0.050 | 0.023 |
+| VM Node WASM, 1 thread | 0.166 | 0.050 | 0.121 |
+| **Browser (Chrome headless, onnxruntime-web, 1 thread)** | **0.161** | **0.053** | **0.123** |
+| T4 GPU whisper-base / small-v3 (Notebook 01) | 0.221 / 0.129 | – | 0.035 / 0.053 |
+| 1-thread CPU whisper-base / small-v3 | 0.221 / 0.129 | – | 0.283 / 0.735 |
+
+Tiny STT (42 MB) matches Whisper-small-v3 class accuracy to within ~3 WER points at a fraction of the CPU cost; it is ~6x faster than whisper-base on one CPU thread.
+
+### Architecture
+- Runtime: **onnxruntime-web (MIT)** + own Kaldi-compatible fbank + CTC greedy decoder (`src/ai/speech/onDevice/`), in a module Web Worker. npm `sherpa-onnx` is Node-only (NODERAWFS) and cannot run in browsers; a browser sherpa build from source is deferred.
+- Opt-in download of 57.1 MB (42.1 model + 14.8 runtime); model from pinned Hugging Face revision, SHA-256 verified, stored in Cache API (`lml-ai-asr-v1`); deletable in the UI. We do not host or redistribute the model. Hugging Face sees the learner's IP at download.
+- Audio never leaves the device.
+
+### Measured in headless Chrome on the Linux VM (`npm run ai:browser-test`)
+- Download ~2.2 s on VM network; 5 assets cached; survives reload; works with Hugging Face blocked.
+- **Offline** (production build + service worker, network disabled): app loads and recognises — PASS.
+- 40 clips (441.7 s audio) in 54.2 s through the UI; model load ~4.2 s.
+- Browser process RSS: 653 MB before enable → 792 MB after download → 952 MB after first inference → 1123 MB after 40 clips (does not fully release; 772 MB after delete). Expect trouble on low-RAM phones.
+- Mobile viewport 390×844: no overflow, controls ≥ 44 px. Unsupported browser and mic-denied paths show clear messages. Fake-mic recording transcribed.
+- Results: `ai/results/browser-ondevice-dev.json`, `browser-ondevice-offline.json`, `colab-cpu-tiny-stt-ctc.json`. The first check in the dev run ("opt-in text") failed because of a test race (the page still said "Checking this browser"); the script was fixed afterwards.
+
+### Limitations
+Not tested on physical iOS/Android or real Safari; headless desktop Chrome on Linux only. Accuracy shown on FLEURS read speech only. Speech recognition is not pronunciation assessment. 57 MB download; ~1 GB browser RSS.
+
+### Next
+Ask Scicom-intl and Mesolitica to confirm training-data rights; test on your own phone; consider a smaller or streaming model.

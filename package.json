@@ -14,7 +14,11 @@
     "audio:audit": "node scripts/audio/sync.mjs --dry-run",
     "audio:sync": "node scripts/audio/sync.mjs",
     "audio:sample": "node scripts/audio/sync.mjs --sample",
-    "curriculum:validate": "node scripts/curriculum/validate.mjs"
+    "curriculum:validate": "node scripts/curriculum/validate.mjs",
+    "ai:runtime": "node scripts/ai/fetch-ort-runtime.mjs",
+    "predev": "node scripts/ai/fetch-ort-runtime.mjs",
+    "ai:browser-test": "node scripts/ai/browser-e2e.mjs",
+    "prebuild": "node scripts/ai/fetch-ort-runtime.mjs --for-build"
   },
   "dependencies": {
     "lucide-react": "^1.92.0",
@@ -36,6 +40,8 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
+    "onnxruntime-web": "^1.31.1",
+    "playwright-core": "^1.66.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.3",
