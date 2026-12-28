@@ -1,4 +1,5 @@
 import type { Course, Lesson, Unit } from '../types';
+import { enMsListeningLessons } from './en-ms-listening';
 import { enMsUnit1ExtraLessons } from './en-ms-unit1-extra';
 import { enMsUnit1MicroAndGrammarLessons } from './en-ms-unit1-micro';
 import { enMsUnit2 } from './en-ms-unit2';
@@ -584,7 +585,36 @@ const rawUnit1Lessons: Lesson[] = [
   // Lesson 9 & 10 (Original en-ms-u1-l4 & en-ms-u1-l5): Yes/No & Numbers 1-10
   enMsUnit1ExtraLessons[1],
   enMsUnit1ExtraLessons[2],
+
+  // End of Unit 1 (Listen & Learn): Greetings & Introductions
+  enMsListeningLessons.u1End,
 ];
+
+const enMsUnit2WithListening: Unit = {
+  ...enMsUnit2,
+  lessons: [
+    enMsUnit2.lessons[0], // Numbers, Prices & Ringgit
+    enMsUnit2.lessons[1], // Food & Drinks
+    enMsUnit2.lessons[2], // Ordering at a Mamak
+    enMsListeningLessons.u2Mid, // Listen & Learn: Ordering Food & Drinks
+    enMsUnit2.lessons[3], // Shopping
+    enMsUnit2.lessons[4], // Asking for Directions
+    enMsListeningLessons.u2End, // Listen & Learn: Shopping, Prices & Directions
+  ],
+};
+
+const enMsUnit3WithListening: Unit = {
+  ...enMsUnit3,
+  lessons: [
+    enMsUnit3.lessons[0], // Transportation
+    enMsUnit3.lessons[1], // Family & Friends
+    enMsUnit3.lessons[2], // Time & Daily Routines
+    enMsListeningLessons.u3Mid, // Listen & Learn: Everyday Malaysian Situations
+    enMsUnit3.lessons[3], // Everyday Malaysian Conversations
+    enMsListeningLessons.u3End, // Listen & Learn: Short Malaysian Conversations
+    enMsUnit3.lessons[4], // Unit Mastery Challenge
+  ],
+};
 
 const sequencedUnits = assignSequentialLessonOrder([
   {
@@ -597,12 +627,12 @@ const sequencedUnits = assignSequentialLessonOrder([
     objectives: [
       'Greet locals warmly and introduce your name & city naturally',
       'Master mahu vs nak, kita vs kami, and Malay noun-first word order',
-      'Use essential everyday words, yes/no replies, and numbers 1–10',
+      'Use essential everyday words, yes/no replies, numbers 1–10, and guided listening',
     ],
     lessons: rawUnit1Lessons,
   },
-  enMsUnit2,
-  enMsUnit3,
+  enMsUnit2WithListening,
+  enMsUnit3WithListening,
 ]);
 
 export const enToMsCourse: Course = {

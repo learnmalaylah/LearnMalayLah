@@ -59,7 +59,8 @@ for (const course of courses) {
         if (lesson.exercises.length < 5) {
           errors.push(`Lesson ${lesson.id} has fewer than 5 exercises (${lesson.exercises.length})`);
         }
-        const minVocab = lesson.lessonKind === 'grammar' ? 1 : 2;
+        const minVocab =
+          lesson.lessonKind === 'grammar' || lesson.lessonKind === 'listening' ? 1 : 2;
         if (lesson.vocabulary.length < minVocab) {
           errors.push(`Lesson ${lesson.id} has fewer than ${minVocab} vocabulary entries (${lesson.vocabulary.length})`);
         }

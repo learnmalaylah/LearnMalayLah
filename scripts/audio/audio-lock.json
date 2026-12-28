@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": "gemini",
-  "updatedAt": "2026-12-18T06:59:23.263Z",
+  "updatedAt": "2026-12-28T08:03:23.329Z",
   "clips": {
     "en-us-a-glass-of-water": {
       "hash": "6cba6f87ba5694c9",
@@ -20,6 +20,15 @@
       "lang": "en-US",
       "text": "One black coffee and one iced tea, please.",
       "relFile": "audio/en-US/en-us-black-coffee-iced-tea.mp3"
+    },
+    "en-us-book": {
+      "hash": "bdd53654a60d4824",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Book",
+      "relFile": "audio/en-US/en-us-book.mp3"
     },
     "en-us-can-i-pay-by-card": {
       "hash": "608061dae86fa065",
@@ -110,6 +119,24 @@
       "lang": "en-US",
       "text": "I would like this for takeaway, please.",
       "relFile": "audio/en-US/en-us-for-takeaway-please.mp3"
+    },
+    "en-us-fresh-fruit": {
+      "hash": "8e49f90da29d5728",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Fresh fruit",
+      "relFile": "audio/en-US/en-us-fresh-fruit.mp3"
+    },
+    "en-us-fried-chicken": {
+      "hash": "52d9218f0c15806a",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Fried chicken",
+      "relFile": "audio/en-US/en-us-fried-chicken.mp3"
     },
     "en-us-go-straight-turn-right": {
       "hash": "99ef2fd22f3606e7",
@@ -263,6 +290,105 @@
       "lang": "en-US",
       "text": "I like this green shirt.",
       "relFile": "audio/en-US/en-us-like-this-green-shirt.mp3"
+    },
+    "en-us-listen-airport-help": {
+      "hash": "068a445c7ead56ad",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, could you help me, please? I need to go to the airport by bus.",
+      "relFile": "audio/en-US/en-us-listen-airport-help.mp3"
+    },
+    "en-us-listen-dialogue-cafe-order": {
+      "hash": "97bb850bc0638a25",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "For here or takeaway? For here, please. I would like rice with fried chicken.",
+      "relFile": "audio/en-US/en-us-listen-dialogue-cafe-order.mp3"
+    },
+    "en-us-listen-dialogue-directions-station": {
+      "hash": "6667242c5cbe4098",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, is the station far from here? No, go straight, then turn right.",
+      "relFile": "audio/en-US/en-us-listen-dialogue-directions-station.mp3"
+    },
+    "en-us-listen-dialogue-how-are-you": {
+      "hash": "a5b72888cf5eca16",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Good afternoon! How are you? I am doing well, thank you!",
+      "relFile": "audio/en-US/en-us-listen-dialogue-how-are-you.mp3"
+    },
+    "en-us-listen-dialogue-meet-noon": {
+      "hash": "c92737bb5de4e283",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Shall we have lunch together? Sounds good! Let's meet at noon.",
+      "relFile": "audio/en-US/en-us-listen-dialogue-meet-noon.mp3"
+    },
+    "en-us-listen-dialogue-take-care": {
+      "hash": "edd3cfae154c735b",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Thank you for your help! Have a nice day! Take care, see you again soon!",
+      "relFile": "audio/en-US/en-us-listen-dialogue-take-care.mp3"
+    },
+    "en-us-listen-green-shirt-affordable": {
+      "hash": "4205d284d47e2935",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I like this green shirt. It is very affordable, only twenty ringgit.",
+      "relFile": "audio/en-US/en-us-listen-green-shirt-affordable.mp3"
+    },
+    "en-us-listen-hello-nurul-jb": {
+      "hash": "35f11cb0394abe55",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Good morning! My name is Nurul. I am from Johor Bahru.",
+      "relFile": "audio/en-US/en-us-listen-hello-nurul-jb.mp3"
+    },
+    "en-us-listen-mother-teacher-friend": {
+      "hash": "f922f58696d529cb",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My mother is a teacher in Ipoh. This is my friend, Adam. We work together.",
+      "relFile": "audio/en-US/en-us-listen-mother-teacher-friend.mp3"
+    },
+    "en-us-listen-table-for-four": {
+      "hash": "62d8585db347a37f",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Hello! We are from Malaysia. We would like a table for four, please.",
+      "relFile": "audio/en-US/en-us-listen-table-for-four.mp3"
+    },
+    "en-us-listen-where-is-my-key": {
+      "hash": "801a4b638438e691",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, where is my house key?",
+      "relFile": "audio/en-US/en-us-listen-where-is-my-key.mp3"
     },
     "en-us-my-family-lives-ipoh": {
       "hash": "1495ebb9fbb4e52e",
@@ -678,6 +804,15 @@
       "text": "Saya nak beli satu tiket.",
       "relFile": "audio/ms-MY/ms-my-beli-tiket.mp3"
     },
+    "ms-my-belum": {
+      "hash": "3bbac3666f6d0852",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Belum",
+      "relFile": "audio/ms-MY/ms-my-belum.mp3"
+    },
     "ms-my-belum-lagi": {
       "hash": "6ec6132efea4cbdc",
       "provider": "gemini",
@@ -894,6 +1029,15 @@
       "text": "Kasut",
       "relFile": "audio/ms-MY/ms-my-kasut.mp3"
     },
+    "ms-my-kawan": {
+      "hash": "b65a5c96c9a2c122",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kawan",
+      "relFile": "audio/ms-MY/ms-my-kawan.mp3"
+    },
     "ms-my-kawan-saya": {
       "hash": "27f9421fd3b2c6e7",
       "provider": "gemini",
@@ -902,6 +1046,15 @@
       "lang": "ms-MY",
       "text": "Ini kawan saya.",
       "relFile": "audio/ms-MY/ms-my-kawan-saya.mp3"
+    },
+    "ms-my-keluarga": {
+      "hash": "534025d4fc77c65f",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Keluarga",
+      "relFile": "audio/ms-MY/ms-my-keluarga.mp3"
     },
     "ms-my-keluarga-saya": {
       "hash": "44b462817c23cb2d",
@@ -1011,6 +1164,231 @@
       "text": "Lapangan terbang",
       "relFile": "audio/ms-MY/ms-my-lapangan-terbang.mp3"
     },
+    "ms-my-listen-amir-kucing-rumah": {
+      "hash": "7c746fafe73dfb64",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Nama saya Amir. Ini rumah saya. Saya ada dua kucing di rumah.",
+      "relFile": "audio/ms-MY/ms-my-listen-amir-kucing-rumah.mp3"
+    },
+    "ms-my-listen-apa-khabar-terima-kasih": {
+      "hash": "ebad59dedb6994c6",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Apa khabar? Khabar baik, terima kasih.",
+      "relFile": "audio/ms-MY/ms-my-listen-apa-khabar-terima-kasih.mp3"
+    },
+    "ms-my-listen-ayam-goreng-sedap": {
+      "hash": "a978e07c6dacf637",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Ayam goreng ini sangat sedap, tetapi tidak pedas.",
+      "relFile": "audio/ms-MY/ms-my-listen-ayam-goreng-sedap.mp3"
+    },
+    "ms-my-listen-bayar-guna-kad": {
+      "hash": "8c0457d61e707770",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Boleh saya bayar guna kad?",
+      "relFile": "audio/ms-MY/ms-my-listen-bayar-guna-kad.mp3"
+    },
+    "ms-my-listen-berapa-harga-baju": {
+      "hash": "9f76a41540fc031a",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Berapa harga baju ini?",
+      "relFile": "audio/ms-MY/ms-my-listen-berapa-harga-baju.mp3"
+    },
+    "ms-my-listen-dah-makan-belum": {
+      "hash": "1c13cb7208ebdaa7",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Awak dah makan? Belum lagi, jom kita makan sekarang.",
+      "relFile": "audio/ms-MY/ms-my-listen-dah-makan-belum.mp3"
+    },
+    "ms-my-listen-dialogue-arah-lrt": {
+      "hash": "820f1f177e7a4e01",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Maaf, tumpang tanya, di mana stesen LRT? Jalan terus, kemudian belok kiri.",
+      "relFile": "audio/ms-MY/ms-my-listen-dialogue-arah-lrt.mp3"
+    },
+    "ms-my-listen-dialogue-hati-hati": {
+      "hash": "3374faf9406253e2",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Terima kasih banyak untuk hari ini! Sama-sama! Hati-hati ya, jumpa lagi!",
+      "relFile": "audio/ms-MY/ms-my-listen-dialogue-hati-hati.mp3"
+    },
+    "ms-my-listen-dialogue-jom-kita-makan": {
+      "hash": "1bd858c0a7b4d91f",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Selamat petang, Sara! Jom kita makan. Ya, boleh! Jom!",
+      "relFile": "audio/ms-MY/ms-my-listen-dialogue-jom-kita-makan.mp3"
+    },
+    "ms-my-listen-dialogue-kafe-kawan": {
+      "hash": "8cca224880aa2e56",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hai Adam, ini kawan saya, Mei. Selamat berkenalan, Mei! Jom kita minum kopi.",
+      "relFile": "audio/ms-MY/ms-my-listen-dialogue-kafe-kawan.mp3"
+    },
+    "ms-my-listen-dialogue-mamak-kira": {
+      "hash": "9aba357777a111f7",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Maaf, boleh kira? Semua sepuluh ringgit.",
+      "relFile": "audio/ms-MY/ms-my-listen-dialogue-mamak-kira.mp3"
+    },
+    "ms-my-listen-ibu-ayah-melaka": {
+      "hash": "6d3cfd035cb5b69a",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Ibu dan ayah saya tinggal di Melaka. Saya selalu telefon mereka.",
+      "relFile": "audio/ms-MY/ms-my-listen-ibu-ayah-melaka.mp3"
+    },
+    "ms-my-listen-jumpa-esok-pagi": {
+      "hash": "548e6344f9a3a313",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Tak apa, saya boleh tunggu sekejap. Kita jumpa esok pagi di kafe.",
+      "relFile": "audio/ms-MY/ms-my-listen-jumpa-esok-pagi.mp3"
+    },
+    "ms-my-listen-kami-pulau-pinang": {
+      "hash": "81f788419dbc44a9",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Semalam kami pergi ke Pulau Pinang dengan keluarga. Makanan di sana sangat sedap.",
+      "relFile": "audio/ms-MY/ms-my-listen-kami-pulau-pinang.mp3"
+    },
+    "ms-my-listen-kopi-o-kurang-manis": {
+      "hash": "89928d453a2f5fda",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kopi O ais satu, kurang manis ya.",
+      "relFile": "audio/ms-MY/ms-my-listen-kopi-o-kurang-manis.mp3"
+    },
+    "ms-my-listen-maaf-boleh-bantu": {
+      "hash": "cc713bb6402fb3af",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Maaf, boleh bantu saya? Saya nak beli satu tiket ke KL Sentral.",
+      "relFile": "audio/ms-MY/ms-my-listen-maaf-boleh-bantu.mp3"
+    },
+    "ms-my-listen-nasi-lemak-bungkus": {
+      "hash": "bbc654edbec39d97",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya nak nasi lemak satu, bungkus ya.",
+      "relFile": "audio/ms-MY/ms-my-listen-nasi-lemak-bungkus.mp3"
+    },
+    "ms-my-listen-pasar-malam-harga": {
+      "hash": "85a2e29903b5346c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Beg ini murah, dua puluh ringgit sahaja. Kasut itu lima puluh ringgit.",
+      "relFile": "audio/ms-MY/ms-my-listen-pasar-malam-harga.mp3"
+    },
+    "ms-my-listen-roti-canai-teh-tarik": {
+      "hash": "c89ace6c9a7994a1",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya nak roti canai dan teh tarik.",
+      "relFile": "audio/ms-MY/ms-my-listen-roti-canai-teh-tarik.mp3"
+    },
+    "ms-my-listen-rutin-lrt-lapan": {
+      "hash": "8addfd85a836496d",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Setiap pagi saya naik LRT pada pukul lapan. Pada waktu petang, saya balik ke rumah.",
+      "relFile": "audio/ms-MY/ms-my-listen-rutin-lrt-lapan.mp3"
+    },
+    "ms-my-listen-saya-nak-minum-air": {
+      "hash": "ea9b5ea3b443eeee",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya nak minum air.",
+      "relFile": "audio/ms-MY/ms-my-listen-saya-nak-minum-air.mp3"
+    },
+    "ms-my-listen-saya-turun-di-sini": {
+      "hash": "2feb23f1d73c9bc5",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya turun di sini ya, terima kasih.",
+      "relFile": "audio/ms-MY/ms-my-listen-saya-turun-di-sini.mp3"
+    },
+    "ms-my-listen-selamat-pagi-sara": {
+      "hash": "a0f9b79e039bdc91",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Selamat pagi! Nama saya Sara. Saya tinggal di Kuala Lumpur.",
+      "relFile": "audio/ms-MY/ms-my-listen-selamat-pagi-sara.mp3"
+    },
+    "ms-my-listen-stesen-dekat-sini": {
+      "hash": "ee3515dae8c2c584",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Stesen bas sangat dekat dari sini, tidak jauh.",
+      "relFile": "audio/ms-MY/ms-my-listen-stesen-dekat-sini.mp3"
+    },
+    "ms-my-listen-tahniah-jom-minum": {
+      "hash": "a2519995938acafb",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Tahniah, anda hebat! Sekarang jom kita minum teh tarik bersama.",
+      "relFile": "audio/ms-MY/ms-my-listen-tahniah-jom-minum.mp3"
+    },
     "ms-my-mahu": {
       "hash": "d2d9d8a9d27e32b7",
       "provider": "gemini",
@@ -1082,6 +1460,15 @@
       "lang": "ms-MY",
       "text": "Pukul berapa sekarang?",
       "relFile": "audio/ms-MY/ms-my-pukul-berapa.mp3"
+    },
+    "ms-my-ringgit": {
+      "hash": "32677f46f12fb7b6",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Ringgit",
+      "relFile": "audio/ms-MY/ms-my-ringgit.mp3"
     },
     "ms-my-roti-canai": {
       "hash": "60ca00e570b5e558",
@@ -1191,6 +1578,15 @@
       "text": "Sedap. Pedas.",
       "relFile": "audio/ms-MY/ms-my-sedap-pedas.mp3"
     },
+    "ms-my-sekejap": {
+      "hash": "f70a6e7749d8b164",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Sekejap",
+      "relFile": "audio/ms-MY/ms-my-sekejap.mp3"
+    },
     "ms-my-selamat-pagi": {
       "hash": "081aaf8b5da4d585",
       "provider": "gemini",
@@ -1235,6 +1631,15 @@
       "lang": "ms-MY",
       "text": "Tahniah, anda hebat!",
       "relFile": "audio/ms-MY/ms-my-tahniah-hebat.mp3"
+    },
+    "ms-my-tak-apa": {
+      "hash": "0e83dd1fbaeb4832",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Tak apa",
+      "relFile": "audio/ms-MY/ms-my-tak-apa.mp3"
     },
     "ms-my-tak-apa-tunggu": {
       "hash": "1fb090ffe2053e89",
@@ -1290,6 +1695,15 @@
       "text": "Tidak, terima kasih.",
       "relFile": "audio/ms-MY/ms-my-tidak-terima-kasih.mp3"
     },
+    "ms-my-tiket": {
+      "hash": "70cac3d917849d58",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Tiket",
+      "relFile": "audio/ms-MY/ms-my-tiket.mp3"
+    },
     "ms-my-tumpang-tanya-lrt": {
       "hash": "20054b8d4784a996",
       "provider": "gemini",
@@ -1307,15 +1721,6 @@
       "lang": "ms-MY",
       "text": "Tunggu sekejap ya.",
       "relFile": "audio/ms-MY/ms-my-tunggu-sekejap.mp3"
-    },
-    "ms-my-turun-di-sini": {
-      "hash": "2feb23f1d73c9bc5",
-      "provider": "gemini",
-      "voice": "Kore",
-      "speaker": "Kore (Warm Female · Gemini TTS)",
-      "lang": "ms-MY",
-      "text": "Saya turun di sini ya, terima kasih.",
-      "relFile": "audio/ms-MY/ms-my-turun-di-sini.mp3"
     },
     "ms-my-ya-boleh": {
       "hash": "2b309c9e8e21cec4",

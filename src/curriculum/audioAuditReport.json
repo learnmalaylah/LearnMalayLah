@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T07:02:33.624Z",
-  "transcriptionModel": null,
+  "generatedAt": "2026-12-28T08:05:57.662Z",
+  "transcriptionModel": "gemini-3.5-flash-lite",
   "disclaimer": "Automated speech-to-text transcription is supporting triage evidence only — it does not replace native Malaysian speaker verification. Every clip remains PENDING_HUMAN_REVIEW until manually signed off.",
   "summary": {
-    "totalClips": 147,
-    "transcribedClips": 0,
-    "okCount": 147,
+    "totalClips": 193,
+    "transcribedClips": 10,
+    "okCount": 191,
     "suspiciousCount": 0,
-    "mismatchCount": 0
+    "mismatchCount": 2
   },
   "clips": [
     {
@@ -46,6 +46,23 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "en-us-book",
+      "lang": "en-US",
+      "expectedSpokenText": "Book",
+      "lockedText": "Book",
+      "detectedTranscript": "book",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-book.mp3",
+      "durationSec": 0.48,
+      "bytes": 3117,
+      "lessons": [
+        "ms-en-u1-l3"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "en-us-can-i-pay-by-card",
       "lang": "en-US",
       "expectedSpokenText": "Can I pay by card, please?",
@@ -56,7 +73,8 @@
       "durationSec": 1.46,
       "bytes": 9021,
       "lessons": [
-        "ms-en-u2-l9"
+        "ms-en-u2-l9",
+        "ms-en-u2-listen2"
       ],
       "status": "ok",
       "flags": [],
@@ -73,7 +91,8 @@
       "durationSec": 1.97,
       "bytes": 12045,
       "lessons": [
-        "ms-en-u2-l9"
+        "ms-en-u2-l9",
+        "ms-en-u2-listen2"
       ],
       "status": "ok",
       "flags": [],
@@ -90,7 +109,8 @@
       "durationSec": 2.54,
       "bytes": 15501,
       "lessons": [
-        "ms-en-u3-l15"
+        "ms-en-u3-l15",
+        "ms-en-u3-listen2"
       ],
       "status": "ok",
       "flags": [],
@@ -107,7 +127,8 @@
       "durationSec": 1.82,
       "bytes": 11181,
       "lessons": [
-        "ms-en-u2-l8"
+        "ms-en-u2-l8",
+        "ms-en-u2-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -158,7 +179,8 @@
       "durationSec": 2.02,
       "bytes": 12333,
       "lessons": [
-        "ms-en-u3-l11"
+        "ms-en-u3-l11",
+        "ms-en-u3-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -209,7 +231,42 @@
       "durationSec": 2.42,
       "bytes": 14781,
       "lessons": [
-        "ms-en-u2-l8"
+        "ms-en-u2-l8",
+        "ms-en-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-fresh-fruit",
+      "lang": "en-US",
+      "expectedSpokenText": "Fresh fruit",
+      "lockedText": "Fresh fruit",
+      "detectedTranscript": "fresh fruit",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-fresh-fruit.mp3",
+      "durationSec": 1.01,
+      "bytes": 6285,
+      "lessons": [
+        "ms-en-u2-l7"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-fried-chicken",
+      "lang": "en-US",
+      "expectedSpokenText": "Fried chicken",
+      "lockedText": "Fried chicken",
+      "detectedTranscript": "fried chicken",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-fried-chicken.mp3",
+      "durationSec": 1.18,
+      "bytes": 7293,
+      "lessons": [
+        "ms-en-u2-l7"
       ],
       "status": "ok",
       "flags": [],
@@ -244,7 +301,8 @@
       "bytes": 10029,
       "lessons": [
         "ms-en-u3-l11",
-        "ms-en-u3-l15"
+        "ms-en-u3-l15",
+        "ms-en-u3-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -397,7 +455,8 @@
       "durationSec": 2.14,
       "bytes": 13053,
       "lessons": [
-        "ms-en-u3-l13"
+        "ms-en-u3-l13",
+        "ms-en-u3-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -450,7 +509,8 @@
       "durationSec": 1.8,
       "bytes": 11037,
       "lessons": [
-        "ms-en-u1-l2"
+        "ms-en-u1-l2",
+        "ms-en-u1-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -468,6 +528,7 @@
       "bytes": 15501,
       "lessons": [
         "ms-en-u2-l8",
+        "ms-en-u2-listen1",
         "ms-en-u3-l15"
       ],
       "status": "ok",
@@ -509,6 +570,193 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "en-us-listen-airport-help",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, could you help me, please? I need to go to the airport by bus.",
+      "lockedText": "Excuse me, could you help me, please? I need to go to the airport by bus.",
+      "detectedTranscript": "Excuse me, could you help me please? I need to go to the airport by bus.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-airport-help.mp3",
+      "durationSec": 4.1,
+      "bytes": 24861,
+      "lessons": [
+        "ms-en-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-dialogue-cafe-order",
+      "lang": "en-US",
+      "expectedSpokenText": "For here or takeaway? For here, please. I would like rice with fried chicken.",
+      "lockedText": "For here or takeaway? For here, please. I would like rice with fried chicken.",
+      "detectedTranscript": "For here or takeout? For here, please. I would like rice with fried chicken.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-dialogue-cafe-order.mp3",
+      "durationSec": 4.66,
+      "bytes": 28173,
+      "lessons": [
+        "ms-en-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-dialogue-directions-station",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, is the station far from here? No, go straight, then turn right.",
+      "lockedText": "Excuse me, is the station far from here? No, go straight, then turn right.",
+      "detectedTranscript": "Excuse me, is the station far from here? No, go straight, then turn right.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-dialogue-directions-station.mp3",
+      "durationSec": 4.87,
+      "bytes": 29469,
+      "lessons": [
+        "ms-en-u2-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-dialogue-how-are-you",
+      "lang": "en-US",
+      "expectedSpokenText": "Good afternoon! How are you? I am doing well, thank you!",
+      "lockedText": "Good afternoon! How are you? I am doing well, thank you!",
+      "detectedTranscript": "Good afternoon, how are you? I am doing well. Thank you.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-dialogue-how-are-you.mp3",
+      "durationSec": 3.72,
+      "bytes": 22557,
+      "lessons": [
+        "ms-en-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-dialogue-meet-noon",
+      "lang": "en-US",
+      "expectedSpokenText": "Shall we have lunch together? Sounds good! Let's meet at noon.",
+      "lockedText": "Shall we have lunch together? Sounds good! Let's meet at noon.",
+      "detectedTranscript": "Shall we have lunch together? Sounds good. Let's meet at noon.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-dialogue-meet-noon.mp3",
+      "durationSec": 3.84,
+      "bytes": 23277,
+      "lessons": [
+        "ms-en-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-dialogue-take-care",
+      "lang": "en-US",
+      "expectedSpokenText": "Thank you for your help! Have a nice day! Take care, see you again soon!",
+      "lockedText": "Thank you for your help! Have a nice day! Take care, see you again soon!",
+      "detectedTranscript": "Thank you for your help. Have a nice day. Take care. See you again soon.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-dialogue-take-care.mp3",
+      "durationSec": 4.56,
+      "bytes": 27597,
+      "lessons": [
+        "ms-en-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-green-shirt-affordable",
+      "lang": "en-US",
+      "expectedSpokenText": "I like this green shirt. It is very affordable, only twenty ringgit.",
+      "lockedText": "I like this green shirt. It is very affordable, only twenty ringgit.",
+      "detectedTranscript": "I like this green shirt. It is very affordable. Only 20 ringgit.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-green-shirt-affordable.mp3",
+      "durationSec": 4.99,
+      "bytes": 30189,
+      "lessons": [
+        "ms-en-u2-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-hello-nurul-jb",
+      "lang": "en-US",
+      "expectedSpokenText": "Good morning! My name is Nurul. I am from Johor Bahru.",
+      "lockedText": "Good morning! My name is Nurul. I am from Johor Bahru.",
+      "detectedTranscript": "Good morning. My name is Nurul. I am from Johor Bharu.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-hello-nurul-jb.mp3",
+      "durationSec": 4.32,
+      "bytes": 26157,
+      "lessons": [
+        "ms-en-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-mother-teacher-friend",
+      "lang": "en-US",
+      "expectedSpokenText": "My mother is a teacher in Ipoh. This is my friend, Adam. We work together.",
+      "lockedText": "My mother is a teacher in Ipoh. This is my friend, Adam. We work together.",
+      "detectedTranscript": "My mother is a teacher in Ipoh. This is my friend Adam. We work together.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-mother-teacher-friend.mp3",
+      "durationSec": 4.51,
+      "bytes": 27309,
+      "lessons": [
+        "ms-en-u3-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-table-for-four",
+      "lang": "en-US",
+      "expectedSpokenText": "Hello! We are from Malaysia. We would like a table for four, please.",
+      "lockedText": "Hello! We are from Malaysia. We would like a table for four, please.",
+      "detectedTranscript": "Hello, we are from Malaysia. We would like a table for four, please.",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-table-for-four.mp3",
+      "durationSec": 3.89,
+      "bytes": 23565,
+      "lessons": [
+        "ms-en-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "en-us-listen-where-is-my-key",
+      "lang": "en-US",
+      "expectedSpokenText": "Excuse me, where is my house key?",
+      "lockedText": "Excuse me, where is my house key?",
+      "detectedTranscript": "Excuse me, where is my house key?",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "src": "./audio/en-US/en-us-listen-where-is-my-key.mp3",
+      "durationSec": 2.11,
+      "bytes": 12909,
+      "lessons": [
+        "ms-en-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "en-us-my-family-lives-ipoh",
       "lang": "en-US",
       "expectedSpokenText": "My family lives in Ipoh.",
@@ -519,7 +767,8 @@
       "durationSec": 1.54,
       "bytes": 9453,
       "lessons": [
-        "ms-en-u3-l12"
+        "ms-en-u3-l12",
+        "ms-en-u3-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -742,7 +991,8 @@
       "durationSec": 3.7,
       "bytes": 22413,
       "lessons": [
-        "ms-en-u3-l14"
+        "ms-en-u3-l14",
+        "ms-en-u3-listen2"
       ],
       "status": "ok",
       "flags": [],
@@ -759,7 +1009,8 @@
       "durationSec": 3.53,
       "bytes": 21405,
       "lessons": [
-        "ms-en-u2-l7"
+        "ms-en-u2-l7",
+        "ms-en-u2-listen1"
       ],
       "status": "ok",
       "flags": [],
@@ -915,7 +1166,8 @@
       "durationSec": 1.44,
       "bytes": 8877,
       "lessons": [
-        "ms-en-u2-l6"
+        "ms-en-u2-l6",
+        "ms-en-u2-listen2"
       ],
       "status": "ok",
       "flags": [],
@@ -1300,6 +1552,23 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "ms-my-belum",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Belum",
+      "lockedText": "Belum",
+      "detectedTranscript": "belum",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-belum.mp3",
+      "durationSec": 0.82,
+      "bytes": 5133,
+      "lessons": [
+        "en-ms-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "ms-my-belum-lagi",
       "lang": "ms-MY",
       "expectedSpokenText": "Belum lagi.",
@@ -1516,7 +1785,8 @@
       "durationSec": 2.86,
       "bytes": 17373,
       "lessons": [
-        "en-ms-u3-l15"
+        "en-ms-u3-l15",
+        "en-ms-u3-listen2"
       ],
       "status": "ok",
       "flags": [],
@@ -1712,6 +1982,23 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "ms-my-kawan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kawan",
+      "lockedText": "Kawan",
+      "detectedTranscript": "kawan",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-kawan.mp3",
+      "durationSec": 0.72,
+      "bytes": 4557,
+      "lessons": [
+        "en-ms-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "ms-my-kawan-saya",
       "lang": "ms-MY",
       "expectedSpokenText": "Ini kawan saya.",
@@ -1721,6 +2008,23 @@
       "src": "./audio/ms-MY/ms-my-kawan-saya.mp3",
       "durationSec": 1.94,
       "bytes": 11901,
+      "lessons": [
+        "en-ms-u3-l12"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-keluarga",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Keluarga",
+      "lockedText": "Keluarga",
+      "detectedTranscript": "keluarga",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-keluarga.mp3",
+      "durationSec": 0.82,
+      "bytes": 5133,
       "lessons": [
         "en-ms-u3-l12"
       ],
@@ -1936,6 +2240,436 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "ms-my-listen-amir-kucing-rumah",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Nama saya Amir. Ini rumah saya. Saya ada dua kucing di rumah.",
+      "lockedText": "Nama saya Amir. Ini rumah saya. Saya ada dua kucing di rumah.",
+      "detectedTranscript": "Nama saya Amir. Ini rumah saya. Saya ada dua kucing di rumah.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-amir-kucing-rumah.mp3",
+      "durationSec": 4.9,
+      "bytes": 29613,
+      "lessons": [
+        "en-ms-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-apa-khabar-terima-kasih",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Apa khabar? Khabar baik, terima kasih.",
+      "lockedText": "Apa khabar? Khabar baik, terima kasih.",
+      "detectedTranscript": "Apa khabar? Khabar baik, terima kasih.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-apa-khabar-terima-kasih.mp3",
+      "durationSec": 2.83,
+      "bytes": 17229,
+      "lessons": [
+        "en-ms-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-ayam-goreng-sedap",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ayam goreng ini sangat sedap, tetapi tidak pedas.",
+      "lockedText": "Ayam goreng ini sangat sedap, tetapi tidak pedas.",
+      "detectedTranscript": "Ayam goreng ini sangat sedap, tetapi tidak pedas.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-ayam-goreng-sedap.mp3",
+      "durationSec": 4.25,
+      "bytes": 25725,
+      "lessons": [
+        "en-ms-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-bayar-guna-kad",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Boleh saya bayar guna kad?",
+      "lockedText": "Boleh saya bayar guna kad?",
+      "detectedTranscript": "Boleh saya bayar guna kad?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-bayar-guna-kad.mp3",
+      "durationSec": 1.42,
+      "bytes": 8733,
+      "lessons": [
+        "en-ms-u2-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-berapa-harga-baju",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Berapa harga baju ini?",
+      "lockedText": "Berapa harga baju ini?",
+      "detectedTranscript": "Berapa harga baju ini?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-berapa-harga-baju.mp3",
+      "durationSec": 1.49,
+      "bytes": 9165,
+      "lessons": [
+        "en-ms-u2-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-dah-makan-belum",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Awak dah makan? Belum lagi, jom kita makan sekarang.",
+      "lockedText": "Awak dah makan? Belum lagi, jom kita makan sekarang.",
+      "detectedTranscript": "Awak dah makan belum? Belum lagi? Jom kita makan sekarang.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-dah-makan-belum.mp3",
+      "durationSec": 4.08,
+      "bytes": 24717,
+      "lessons": [
+        "en-ms-u3-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-dialogue-arah-lrt",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Maaf, tumpang tanya, di mana stesen LRT? Jalan terus, kemudian belok kiri.",
+      "lockedText": "Maaf, tumpang tanya, di mana stesen LRT? Jalan terus, kemudian belok kiri.",
+      "detectedTranscript": "Maaf, tumpang tanya. Di mana stesen LRT? Jalan terus, kemudian belok kiri.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-dialogue-arah-lrt.mp3",
+      "durationSec": 6.53,
+      "bytes": 39405,
+      "lessons": [
+        "en-ms-u2-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-dialogue-hati-hati",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Terima kasih banyak untuk hari ini! Sama-sama! Hati-hati ya, jumpa lagi!",
+      "lockedText": "Terima kasih banyak untuk hari ini! Sama-sama! Hati-hati ya, jumpa lagi!",
+      "detectedTranscript": "Terima kasih banyak untuk hari ini. Sama-sama. Hati-hati ya? Jumpa lagi.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-dialogue-hati-hati.mp3",
+      "durationSec": 5.14,
+      "bytes": 31053,
+      "lessons": [
+        "en-ms-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-dialogue-jom-kita-makan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Selamat petang, Sara! Jom kita makan. Ya, boleh! Jom!",
+      "lockedText": "Selamat petang, Sara! Jom kita makan. Ya, boleh! Jom!",
+      "detectedTranscript": "Selamat petang Sarah. Jom kita makan? Ya, boleh. Jom.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-dialogue-jom-kita-makan.mp3",
+      "durationSec": 4.82,
+      "bytes": 29181,
+      "lessons": [
+        "en-ms-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-dialogue-kafe-kawan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Hai Adam, ini kawan saya, Mei. Selamat berkenalan, Mei! Jom kita minum kopi.",
+      "lockedText": "Hai Adam, ini kawan saya, Mei. Selamat berkenalan, Mei! Jom kita minum kopi.",
+      "detectedTranscript": "Hai Adam. Ini kawan saya, Mei. Selamat berkenalan Mei. Jom kita minum kopi.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-dialogue-kafe-kawan.mp3",
+      "durationSec": 6.53,
+      "bytes": 39405,
+      "lessons": [
+        "en-ms-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-dialogue-mamak-kira",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Maaf, boleh kira? Semua sepuluh ringgit.",
+      "lockedText": "Maaf, boleh kira? Semua sepuluh ringgit.",
+      "detectedTranscript": "Maaf, boleh kira? Semua 10 ringgit.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-dialogue-mamak-kira.mp3",
+      "durationSec": 3.29,
+      "bytes": 19965,
+      "lessons": [
+        "en-ms-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-ibu-ayah-melaka",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ibu dan ayah saya tinggal di Melaka. Saya selalu telefon mereka.",
+      "lockedText": "Ibu dan ayah saya tinggal di Melaka. Saya selalu telefon mereka.",
+      "detectedTranscript": "Ibu dan ayah saya tinggal di Melaka. Saya selalu telefon mereka.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-ibu-ayah-melaka.mp3",
+      "durationSec": 4.68,
+      "bytes": 28317,
+      "lessons": [
+        "en-ms-u3-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-jumpa-esok-pagi",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tak apa, saya boleh tunggu sekejap. Kita jumpa esok pagi di kafe.",
+      "lockedText": "Tak apa, saya boleh tunggu sekejap. Kita jumpa esok pagi di kafe.",
+      "detectedTranscript": "Tak apa, saya boleh tunggu sekejap. Kita jumpa esok pagi di kafe?",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-jumpa-esok-pagi.mp3",
+      "durationSec": 5.09,
+      "bytes": 30765,
+      "lessons": [
+        "en-ms-u3-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-kami-pulau-pinang",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Semalam kami pergi ke Pulau Pinang dengan keluarga. Makanan di sana sangat sedap.",
+      "lockedText": "Semalam kami pergi ke Pulau Pinang dengan keluarga. Makanan di sana sangat sedap.",
+      "detectedTranscript": "Semalam kami pergi ke Pulau Pinang dengan keluarga. Makanan di sana sangat sedap.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-kami-pulau-pinang.mp3",
+      "durationSec": 7.3,
+      "bytes": 44013,
+      "lessons": [
+        "en-ms-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-kopi-o-kurang-manis",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Kopi O ais satu, kurang manis ya.",
+      "lockedText": "Kopi O ais satu, kurang manis ya.",
+      "detectedTranscript": "Kopi O satu? Kurang manis ya.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-kopi-o-kurang-manis.mp3",
+      "durationSec": 3.5,
+      "bytes": 21261,
+      "lessons": [
+        "en-ms-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-maaf-boleh-bantu",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Maaf, boleh bantu saya? Saya nak beli satu tiket ke KL Sentral.",
+      "lockedText": "Maaf, boleh bantu saya? Saya nak beli satu tiket ke KL Sentral.",
+      "detectedTranscript": "Maaf, boleh bantu saya? Saya nak beli satu tiket ke KL Sentral.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-maaf-boleh-bantu.mp3",
+      "durationSec": 6.1,
+      "bytes": 36813,
+      "lessons": [
+        "en-ms-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-nasi-lemak-bungkus",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya nak nasi lemak satu, bungkus ya.",
+      "lockedText": "Saya nak nasi lemak satu, bungkus ya.",
+      "detectedTranscript": "Saya nak nasi lemak satu. Bungkus ya.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-nasi-lemak-bungkus.mp3",
+      "durationSec": 3.5,
+      "bytes": 21261,
+      "lessons": [
+        "en-ms-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-pasar-malam-harga",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Beg ini murah, dua puluh ringgit sahaja. Kasut itu lima puluh ringgit.",
+      "lockedText": "Beg ini murah, dua puluh ringgit sahaja. Kasut itu lima puluh ringgit.",
+      "detectedTranscript": "Beg ini murah, RM20 sahaja. Kasut itu RM50.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-pasar-malam-harga.mp3",
+      "durationSec": 6.34,
+      "bytes": 38253,
+      "lessons": [
+        "en-ms-u2-listen2"
+      ],
+      "status": "mismatch",
+      "flags": [
+        "EXTRA_WORDS",
+        "MISSING_WORDS"
+      ],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-roti-canai-teh-tarik",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya nak roti canai dan teh tarik.",
+      "lockedText": "Saya nak roti canai dan teh tarik.",
+      "detectedTranscript": "Saya nak roti canai dan teh tarik.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-roti-canai-teh-tarik.mp3",
+      "durationSec": 3.58,
+      "bytes": 21693,
+      "lessons": [
+        "en-ms-u2-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-rutin-lrt-lapan",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Setiap pagi saya naik LRT pada pukul lapan. Pada waktu petang, saya balik ke rumah.",
+      "lockedText": "Setiap pagi saya naik LRT pada pukul lapan. Pada waktu petang, saya balik ke rumah.",
+      "detectedTranscript": "Setiap pagi, saya naik LRT pada pukul 8:00. Pada waktu petang, saya balik ke rumah.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-rutin-lrt-lapan.mp3",
+      "durationSec": 7.7,
+      "bytes": 46461,
+      "lessons": [
+        "en-ms-u3-listen1"
+      ],
+      "status": "mismatch",
+      "flags": [
+        "EXTRA_WORDS"
+      ],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-saya-nak-minum-air",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya nak minum air.",
+      "lockedText": "Saya nak minum air.",
+      "detectedTranscript": "Saya nak minum air.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-saya-nak-minum-air.mp3",
+      "durationSec": 2.18,
+      "bytes": 13341,
+      "lessons": [
+        "en-ms-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-saya-turun-di-sini",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Saya turun di sini ya, terima kasih.",
+      "lockedText": "Saya turun di sini ya, terima kasih.",
+      "detectedTranscript": "Saya turun di sini ya. Terima kasih.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-saya-turun-di-sini.mp3",
+      "durationSec": 2.98,
+      "bytes": 18093,
+      "lessons": [
+        "en-ms-u3-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-selamat-pagi-sara",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Selamat pagi! Nama saya Sara. Saya tinggal di Kuala Lumpur.",
+      "lockedText": "Selamat pagi! Nama saya Sara. Saya tinggal di Kuala Lumpur.",
+      "detectedTranscript": "Selamat pagi! Nama saya Sara. Saya tinggal di Kuala Lumpur.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-selamat-pagi-sara.mp3",
+      "durationSec": 5.64,
+      "bytes": 34077,
+      "lessons": [
+        "en-ms-u1-listen1"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-stesen-dekat-sini",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Stesen bas sangat dekat dari sini, tidak jauh.",
+      "lockedText": "Stesen bas sangat dekat dari sini, tidak jauh.",
+      "detectedTranscript": "Stesen bas sangat dekat dari sini. Tidak jauh.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-stesen-dekat-sini.mp3",
+      "durationSec": 4.22,
+      "bytes": 25581,
+      "lessons": [
+        "en-ms-u2-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-listen-tahniah-jom-minum",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tahniah, anda hebat! Sekarang jom kita minum teh tarik bersama.",
+      "lockedText": "Tahniah, anda hebat! Sekarang jom kita minum teh tarik bersama.",
+      "detectedTranscript": "Tahniah! Anda hebat. Sekarang jom kita minum teh tarik bersama.",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-listen-tahniah-jom-minum.mp3",
+      "durationSec": 5.23,
+      "bytes": 31629,
+      "lessons": [
+        "en-ms-u3-listen2"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "ms-my-mahu",
       "lang": "ms-MY",
       "expectedSpokenText": "Mahu",
@@ -2066,6 +2800,23 @@
       "bytes": 11757,
       "lessons": [
         "en-ms-u3-l13"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-ringgit",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Ringgit",
+      "lockedText": "Ringgit",
+      "detectedTranscript": "ringgit",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-ringgit.mp3",
+      "durationSec": 0.94,
+      "bytes": 5853,
+      "lessons": [
+        "en-ms-u2-l6"
       ],
       "status": "ok",
       "flags": [],
@@ -2281,6 +3032,23 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "ms-my-sekejap",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Sekejap",
+      "lockedText": "Sekejap",
+      "detectedTranscript": "sekejap",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-sekejap.mp3",
+      "durationSec": 0.46,
+      "bytes": 2973,
+      "lessons": [
+        "en-ms-u3-l14"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "ms-my-selamat-pagi",
       "lang": "ms-MY",
       "expectedSpokenText": "Selamat pagi",
@@ -2360,6 +3128,23 @@
       "bytes": 14637,
       "lessons": [
         "en-ms-u3-l15"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
+      "audioId": "ms-my-tak-apa",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tak apa",
+      "lockedText": "Tak apa",
+      "detectedTranscript": "tak apa",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tak-apa.mp3",
+      "durationSec": 1.1,
+      "bytes": 6861,
+      "lessons": [
+        "en-ms-u3-l14"
       ],
       "status": "ok",
       "flags": [],
@@ -2469,6 +3254,23 @@
       "humanReviewStatus": "PENDING_HUMAN_REVIEW"
     },
     {
+      "audioId": "ms-my-tiket",
+      "lang": "ms-MY",
+      "expectedSpokenText": "Tiket",
+      "lockedText": "Tiket",
+      "detectedTranscript": "tiket",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "src": "./audio/ms-MY/ms-my-tiket.mp3",
+      "durationSec": 0.41,
+      "bytes": 2685,
+      "lessons": [
+        "en-ms-u3-l11"
+      ],
+      "status": "ok",
+      "flags": [],
+      "humanReviewStatus": "PENDING_HUMAN_REVIEW"
+    },
+    {
       "audioId": "ms-my-tumpang-tanya-lrt",
       "lang": "ms-MY",
       "expectedSpokenText": "Maaf, tumpang tanya, di mana stesen LRT?",
@@ -2506,12 +3308,12 @@
       "audioId": "ms-my-turun-di-sini",
       "lang": "ms-MY",
       "expectedSpokenText": "Saya turun di sini ya, terima kasih.",
-      "lockedText": "Saya turun di sini ya, terima kasih.",
+      "lockedText": null,
       "detectedTranscript": "Saya turun di sini ya, terima kasih.",
       "speaker": "Kore (Warm Female · Gemini TTS)",
-      "src": "./audio/ms-MY/ms-my-turun-di-sini.mp3",
-      "durationSec": 3.26,
-      "bytes": 19821,
+      "src": "./audio/ms-MY/ms-my-listen-saya-turun-di-sini.mp3",
+      "durationSec": 2.98,
+      "bytes": 18093,
       "lessons": [
         "en-ms-u3-l11"
       ],

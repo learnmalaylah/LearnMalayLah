@@ -531,6 +531,19 @@
   border-color: #0284C7;
 }
 
+.adventure-node-disc.is-listening-node:not(.state-locked):not(.state-mastered):not(.state-completed) {
+  background: #0284C7;
+  border-color: #7DD3FC;
+  color: #FFFFFF;
+  box-shadow:
+    0 5px 0 #075985,
+    0 0 0 4px rgba(2, 132, 199, 0.22);
+}
+
+.adventure-node-disc.is-listening-node.state-locked {
+  border-color: color-mix(in srgb, #0284C7 45%, var(--border-strong));
+}
+
 .node-crown-pip {
   position: absolute;
   top: -5px;

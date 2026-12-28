@@ -8,6 +8,7 @@ import {
   Compass,
   Crown,
   Flame,
+  Headphones,
   Lock,
   MapPin,
   Play,
@@ -453,6 +454,7 @@ export function DashboardPage() {
                     } = lessonStatus;
                     const pt = getStopPoint(idx, unitCount);
                     const isGrammarLesson = lesson.lessonKind === 'grammar';
+                    const isListeningLesson = lesson.lessonKind === 'listening';
                     const isMasteryChallenge =
                       lesson.lessonKind === 'mastery' ||
                       lesson.order === progression.totalPlayableCount;
@@ -481,9 +483,13 @@ export function DashboardPage() {
                                   ? isMsUi
                                     ? 'Tatabahasa'
                                     : 'Grammar'
-                                  : isMsUi
-                                    ? 'Terbuka'
-                                    : 'Ready'
+                                  : isListeningLesson
+                                    ? isMsUi
+                                      ? 'Dengar & Belajar'
+                                      : 'Listen & Learn'
+                                    : isMsUi
+                                      ? 'Terbuka'
+                                      : 'Ready'
                                 : isMsUi
                                   ? 'Terkunci'
                                   : 'Locked';
@@ -494,9 +500,9 @@ export function DashboardPage() {
                           isPrimaryCurrent ? 'is-primary-stop' : isUnitCurrent ? 'is-unit-stop' : ''
                         } ${isMasteryChallenge ? 'is-capstone' : ''} ${
                           isGrammarLesson ? 'is-grammar-node' : ''
-                        }`}
+                        } ${isListeningLesson ? 'is-listening-node' : ''}`}
                         style={
-                          nodeState === 'current' || nodeState === 'mastered'
+                          (nodeState === 'current' || nodeState === 'mastered') && !isListeningLesson
                             ? ({
                                 '--unit-accent': world.accentColor,
                                 '--unit-accent-light': world.passportStamp.palette.borderTint,
@@ -520,10 +526,14 @@ export function DashboardPage() {
                           <Award size={23} />
                         ) : isGrammarLesson ? (
                           <BookOpen size={22} />
+                        ) : isListeningLesson ? (
+                          <Headphones size={22} />
                         ) : (
                           <Play size={21} fill="currentColor" style={{ marginLeft: '2px' }} />
                         )}
-                        <span className="node-step-tag">{isGrammarLesson ? 'G' : lesson.order}</span>
+                        <span className="node-step-tag">
+                          {isGrammarLesson ? 'G' : isListeningLesson ? 'L' : lesson.order}
+                        </span>
                       </span>
                     );
 

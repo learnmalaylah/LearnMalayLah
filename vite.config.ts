@@ -52,7 +52,7 @@ export default defineConfig({
             urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'learnmalaylah-audio-v3',
+              cacheName: 'learnmalaylah-audio-v4',
               rangeRequests: true,
               cacheableResponse: {
                 statuses: [0, 200],

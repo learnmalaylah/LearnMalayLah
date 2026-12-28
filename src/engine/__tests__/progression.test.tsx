@@ -91,8 +91,8 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     const enProg = computeCourseProgression('en-to-ms', fresh.progress);
     const msProg = computeCourseProgression('ms-to-en', fresh.progress);
 
-    expect(enProg.totalPlayableCount).toBe(20);
-    expect(msProg.totalPlayableCount).toBe(18);
+    expect(enProg.totalPlayableCount).toBe(25);
+    expect(msProg.totalPlayableCount).toBe(23);
 
     for (const prog of [enProg, msProg]) {
       expect(prog.units.length).toBe(3);
@@ -183,12 +183,12 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
       </AppStateProvider>,
     );
 
-    // Complete all 5 lessons of Unit 2 directly (without touching Unit 1!)
+    // Complete all 7 lessons of Unit 2 directly (without touching Unit 1!)
     await user.click(screen.getByRole('button', { name: 'Complete All Unit 2' }));
 
     await waitFor(() => {
-      // 5 * 40 XP + 50 XP first-time Unit 2 bonus = 250 XP
-      expect(screen.getByTestId('xp').textContent).toBe(String(5 * 40 + UNIT_COMPLETION_BONUS_XP));
+      // 7 * 40 XP + 50 XP first-time Unit 2 bonus = 330 XP
+      expect(screen.getByTestId('xp').textContent).toBe(String(7 * 40 + UNIT_COMPLETION_BONUS_XP));
       expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-2');
       expect(screen.getByTestId('stamps').textContent).toBe('en-ms-unit-2');
     });
@@ -198,7 +198,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     await waitFor(() => {
       expect(screen.getByTestId('xp').textContent).toBe(
-        String(5 * 40 + UNIT_COMPLETION_BONUS_XP + 60),
+        String(7 * 40 + UNIT_COMPLETION_BONUS_XP + 60),
       );
       expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-2');
     });
@@ -301,28 +301,28 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     expect(await screen.findByText(/Stop Locked/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Complete Lesson 11 \(Numbers, Prices & Ringgit\) first/i),
+      screen.getByText(/Complete Lesson 12 \(Numbers, Prices & Ringgit\) first/i),
     ).toBeInTheDocument();
 
-    // CTA redirects straight to Unit 2 Lesson 1 (Lesson 11), which IS unlocked!
-    await user.click(screen.getByRole('link', { name: /Go to Lesson 11/i }));
+    // CTA redirects straight to Unit 2 Lesson 1 (Lesson 12), which IS unlocked!
+    await user.click(screen.getByRole('link', { name: /Go to Lesson 12/i }));
     await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
-    // Abandoning Lesson 11 does NOT unlock Lesson 12!
+    // Abandoning Lesson 12 does NOT unlock Lesson 13!
     await user.click(screen.getByRole('link', { name: /Exit lesson/i }));
 
     // Verify continuous SVG trails & inter-unit bridges render on Dashboard
     expect(
-      await screen.findByRole('link', { name: /Lesson 11: Numbers, Prices & Ringgit/i }),
+      await screen.findByRole('link', { name: /Lesson 12: Numbers, Prices & Ringgit/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Lesson 16: Transportation/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Lesson 19: Transportation/i })).toBeInTheDocument();
 
     const lockedL7 = screen.getByRole('button', {
-      name: /Lesson 12: Food & Drinks — Locked/i,
+      name: /Lesson 13: Food & Drinks — Locked/i,
     });
     expect(lockedL7).toHaveAttribute('aria-disabled', 'true');
     await user.click(lockedL7);
     expect(
-      screen.getByText(/Complete Lesson 11 \(Numbers, Prices & Ringgit\) in Unit 2 first/i),
+      screen.getByText(/Complete Lesson 12 \(Numbers, Prices & Ringgit\) in Unit 2 first/i),
     ).toBeInTheDocument();
 
     expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(3);

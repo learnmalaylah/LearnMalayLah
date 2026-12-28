@@ -5,14 +5,14 @@ import { ILLUSTRATION_CATALOG, ILLUSTRATION_LIST } from '../illustrations';
 import { COURSE_LIST, getAllLessons, getAllVocabulary, getPlayableLessons } from '../index';
 
 describe('curriculum data integrity (expanded microlearning & grammar suite)', () => {
-  it('provides focused microlearning & grammar lessons in sequential order for both courses (38 total)', () => {
+  it('provides focused microlearning, grammar & Listen & Learn lessons in sequential order for both courses (48 total)', () => {
     expect(COURSE_LIST.map((c) => c.id).sort()).toEqual(['en-to-ms', 'ms-to-en']);
 
     const enMsLessons = getPlayableLessons('en-to-ms');
     const msEnLessons = getPlayableLessons('ms-to-en');
 
-    expect(enMsLessons.length).toBe(20);
-    expect(msEnLessons.length).toBe(18);
+    expect(enMsLessons.length).toBe(25);
+    expect(msEnLessons.length).toBe(23);
     expect(enMsLessons.map((l) => l.order)).toEqual(
       Array.from({ length: enMsLessons.length }, (_, i) => i + 1),
     );
@@ -20,7 +20,7 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
       Array.from({ length: msEnLessons.length }, (_, i) => i + 1),
     );
 
-    // Both courses include dedicated interactive grammar lessons
+    // Both courses include dedicated interactive grammar lessons & 5 Listen & Learn lessons
     const enMsGrammar = enMsLessons.filter((l) => l.lessonKind === 'grammar');
     const msEnGrammar = msEnLessons.filter((l) => l.lessonKind === 'grammar');
     expect(enMsGrammar.length).toBeGreaterThanOrEqual(3);
@@ -28,6 +28,15 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
     for (const g of [...enMsGrammar, ...msEnGrammar]) {
       expect(g.grammarConcept?.memoryRule.length).toBeGreaterThan(10);
       expect(g.exercises.length).toBeGreaterThanOrEqual(10);
+    }
+
+    const enMsListening = enMsLessons.filter((l) => l.lessonKind === 'listening');
+    const msEnListening = msEnLessons.filter((l) => l.lessonKind === 'listening');
+    expect(enMsListening.length).toBe(5);
+    expect(msEnListening.length).toBe(5);
+    for (const l of [...enMsListening, ...msEnListening]) {
+      expect(l.exercises.length).toBe(5);
+      expect(l.order).toBeGreaterThan(1); // Never placed at the start of Unit 1
     }
   });
 
@@ -57,10 +66,11 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
       }
     }
 
-    // All 10 exercise types should be active across the expanded curriculum
+    // All 11 exercise types (including guided-listening) should be active across the curriculum
     for (const expectedType of [
       'multiple-choice',
       'listening',
+      'guided-listening',
       'word-match',
       'sentence-builder',
       'fill-blank',

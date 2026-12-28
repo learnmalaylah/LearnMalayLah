@@ -10,6 +10,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { AudioButton } from '../components/AudioButton';
+import { getAudioAlignment } from '../curriculum/audioAlignments';
 import audioAuditReport from '../curriculum/audioAuditReport.json';
 
 interface AuditedClip {
@@ -266,6 +267,7 @@ export default function AudioReviewPage() {
             filteredClips.map((clip) => {
               const decision = decisions[clip.audioId];
               const isIssue = clip.status !== 'ok' || decision === 'flagged';
+              const align = getAudioAlignment(clip.audioId);
               return (
                 <article
                   key={clip.audioId}
@@ -296,6 +298,25 @@ export default function AudioReviewPage() {
                         <span className="badge badge-neutral">{clip.speaker}</span>
                         {clip.durationSec !== null && (
                           <span className="badge badge-neutral">{clip.durationSec}s</span>
+                        )}
+                        {align && (
+                          <span
+                            className="badge"
+                            style={{
+                              background:
+                                align.mode === 'verified-phrase'
+                                  ? '#E0F2FE'
+                                  : 'var(--bg-subtle)',
+                              color:
+                                align.mode === 'verified-phrase'
+                                  ? '#0369A1'
+                                  : 'var(--text-secondary)',
+                            }}
+                          >
+                            {align.mode === 'verified-phrase'
+                              ? `Phrase Sync (${align.segments.length})`
+                              : 'Static Transcript'}
+                          </span>
                         )}
                         {clip.status !== 'ok' && (
                           <span

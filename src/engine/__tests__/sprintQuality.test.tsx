@@ -138,4 +138,48 @@ describe('Microlearning, Grammar Lessons, Answer-Leak Prevention & PWA Install',
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
+
+  it('renders Listen & Learn read-along, hides translation until submission, and supports missing-word masking', async () => {
+    const user = userEvent.setup();
+    const state = createDefaultGuestState();
+    state.progress.unlockedOverrides = { 'en-to-ms': ['en-ms-u1-listen1'] };
+    await saveGuestState(state);
+
+    render(
+      <AppStateProvider>
+        <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u1-listen1']}>
+          <Routes>
+            <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AppStateProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Listen & Learn: Greetings & Introductions/i }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Begin Lesson/i }));
+
+    // Exercise 1: Read-along ("Saya nak minum air.") — transcript visible, translation hidden before submission
+    expect(await screen.findByText(/What does the speaker want\?/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Listen$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Slow$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Translation:/i)).not.toBeInTheDocument();
+
+    // Select correct answer ("To drink water") and check -> reveals translation & vocab breakdown
+    await user.click(screen.getByRole('radio', { name: /To drink water/i }));
+    await user.click(screen.getByRole('button', { name: /Check Answer/i }));
+    expect(await screen.findByText(/Translation:/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/I want to drink water\./i).length).toBeGreaterThanOrEqual(1);
+
+    // Advance to Exercise 2 (meaning) -> then Exercise 3 (missing-word: "baik" masked as _____)
+    await user.click(screen.getByRole('button', { name: /Continue/i }));
+    await user.click(await screen.findByRole('radio', { name: /Kuala Lumpur/i }));
+    await user.click(screen.getByRole('button', { name: /Check Answer/i }));
+    await user.click(screen.getByRole('button', { name: /Continue/i }));
+
+    expect(await screen.findByLabelText(/missing word/i)).toBeInTheDocument();
+    expect(screen.getByText(/_____/)).toBeInTheDocument();
+  });
 });
+

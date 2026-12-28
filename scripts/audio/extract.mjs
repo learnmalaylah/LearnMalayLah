@@ -200,6 +200,18 @@ export function extractCurriculumAudioInventory(rootDir = ROOT_DIR) {
                 lessonId: lesson.id,
               });
             }
+            for (const tw of ex.tappableWords ?? []) {
+              if (tw.audioId && tw.audioText && tw.audioLang) {
+                rawItems.push({
+                  audioId: tw.audioId,
+                  text: tw.audioText.trim(),
+                  lang: tw.audioLang,
+                  kind: 'vocabulary',
+                  courseId: lesson.courseId,
+                  lessonId: lesson.id,
+                });
+              }
+            }
           }
         }
       }

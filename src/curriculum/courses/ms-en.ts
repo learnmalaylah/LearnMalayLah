@@ -1,4 +1,5 @@
 import type { Course } from '../types';
+import { msEnListeningLessons } from './ms-en-listening';
 import { msEnUnit1ExtraLessons } from './ms-en-unit1-extra';
 import { msEnUnit1GrammarLessons } from './ms-en-unit1-grammar';
 import { msEnUnit2 } from './ms-en-unit2';
@@ -467,10 +468,33 @@ export const msToEnCourse: Course = {
         msEnUnit1GrammarLessons[2],
         msEnUnit1ExtraLessons[1],
         msEnUnit1ExtraLessons[2],
+        msEnListeningLessons.u1End,
       ],
     },
-    msEnUnit2,
-    msEnUnit3,
+    {
+      ...msEnUnit2,
+      lessons: [
+        msEnUnit2.lessons[0],
+        msEnUnit2.lessons[1],
+        msEnUnit2.lessons[2],
+        msEnListeningLessons.u2Mid,
+        msEnUnit2.lessons[3],
+        msEnUnit2.lessons[4],
+        msEnListeningLessons.u2End,
+      ],
+    },
+    {
+      ...msEnUnit3,
+      lessons: [
+        msEnUnit3.lessons[0],
+        msEnUnit3.lessons[1],
+        msEnUnit3.lessons[2],
+        msEnListeningLessons.u3Mid,
+        msEnUnit3.lessons[3],
+        msEnListeningLessons.u3End,
+        msEnUnit3.lessons[4],
+      ],
+    },
   ],
 };
 

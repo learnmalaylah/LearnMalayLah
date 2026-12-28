@@ -61,7 +61,10 @@ for (const course of [enMs, msEn]) {
       }
 
       for (const ex of lesson.exercises) {
-        const isListening = ex.type === 'listening' || ex.type === 'audio-to-picture';
+        const isListening =
+          ex.type === 'listening' ||
+          ex.type === 'audio-to-picture' ||
+          ex.type === 'guided-listening';
         if (isListening) listeningTotal += 1;
 
         if (ex.type !== 'word-match') {

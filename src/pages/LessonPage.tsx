@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Eye,
   Flame,
+  Headphones,
   HelpCircle,
   Lock,
   RotateCcw,
@@ -17,6 +18,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import type { ParticlePreset } from '../components/CelebrationParticles';
 import { GrammarIntroPanel } from '../components/GrammarIntroPanel';
+import { GuidedListeningCard } from '../components/GuidedListeningCard';
 import {
   LessonCelebrationSummary,
   type LessonSummaryMetrics,
@@ -376,6 +378,7 @@ function LessonSession({
     switch (currentExercise.type) {
       case 'multiple-choice':
       case 'listening':
+      case 'guided-listening':
       case 'picture-choice':
       case 'audio-to-picture':
       case 'dialogue-choice':
@@ -640,6 +643,12 @@ function LessonSession({
         {phase === 'intro' && (
           <div className="card-elevated exercise-card animate-rise" style={{ gap: '11px', padding: '14px' }}>
             <div style={{ display: 'grid', gap: '4px' }}>
+              {lesson.lessonKind === 'listening' && (
+                <span className="lesson-listen-badge">
+                  <Headphones size={14} aria-hidden="true" />
+                  <span>{lesson.courseId === 'ms-to-en' ? 'Dengar & Belajar' : 'Listen & Learn'}</span>
+                </span>
+              )}
               <span
                 style={{
                   fontSize: '0.8rem',
@@ -936,6 +945,21 @@ function LessonSession({
                   })}
                 </div>
               </div>
+            )}
+
+            {/* Guided Listen & Learn */}
+            {currentExercise.type === 'guided-listening' && (
+              <GuidedListeningCard
+                exercise={currentExercise}
+                isMsUi={lesson.courseId === 'ms-to-en'}
+                selectedOption={selectedOption}
+                evaluated={Boolean(evaluation)}
+                onSelectOption={(optId) => {
+                  setSelectedOption(optId);
+                  playSfx('select');
+                  vibrate('select');
+                }}
+              />
             )}
 
             {/* Word Match */}

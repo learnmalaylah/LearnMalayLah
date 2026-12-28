@@ -67,6 +67,7 @@ export function evaluateExerciseResponse(
   switch (exercise.type) {
     case 'multiple-choice':
     case 'listening':
+    case 'guided-listening':
     case 'picture-choice':
     case 'audio-to-picture':
     case 'dialogue-choice': {

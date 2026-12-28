@@ -139,6 +139,50 @@ export interface VocabRecallExercise extends ExerciseBase {
   hintText?: string;
 }
 
+export type GuidedListeningMode =
+  | 'read-along'
+  | 'meaning'
+  | 'missing-word'
+  | 'passage'
+  | 'independent'
+  | 'dialogue';
+
+export interface GuidedListeningDialogueLine {
+  speaker: string;
+  text: string;
+}
+
+export interface GuidedListeningTappableWord {
+  word: string;
+  audioId: string;
+  audioText: string;
+  audioLang: 'ms-MY' | 'en-US';
+}
+
+export interface GuidedListeningExercise extends ExerciseBase {
+  type: 'guided-listening';
+  mode: GuidedListeningMode;
+  transcript: string;
+  transcriptTranslation: string;
+  /** Optional comprehension question displayed beneath the transcript */
+  questionPrompt: string;
+  /** For 'missing-word' mode: exact word masked as _____ in the transcript before submission */
+  hiddenWord?: string;
+  /** Default true for beginner modes; false for 'independent' mode (penalty-free toggle) */
+  transcriptDefaultVisible?: boolean;
+  /** Optional multi-speaker dialogue lines for 'dialogue' mode */
+  dialogueLines?: GuidedListeningDialogueLine[];
+  /** Optional tappable individual words backed by exact single-word MP3 recordings */
+  tappableWords?: GuidedListeningTappableWord[];
+  /** Post-submission vocabulary breakdown (never shown before checking answer) */
+  vocabBreakdown?: { word: string; meaning: string }[];
+  options: {
+    id: string;
+    label: string;
+  }[];
+  correctOptionId: string;
+}
+
 export type Exercise =
   | MultipleChoiceExercise
   | SentenceBuilderExercise
@@ -146,12 +190,13 @@ export type Exercise =
   | WordMatchExercise
   | FillBlankExercise
   | ListeningExercise
+  | GuidedListeningExercise
   | PictureChoiceExercise
   | AudioToPictureExercise
   | DialogueChoiceExercise
   | VocabRecallExercise;
 
-export type LessonKind = 'standard' | 'grammar' | 'mastery';
+export type LessonKind = 'standard' | 'grammar' | 'listening' | 'mastery';
 
 export interface GrammarScenarioCard {
   title: string;

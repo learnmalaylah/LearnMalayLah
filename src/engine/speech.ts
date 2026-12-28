@@ -25,6 +25,8 @@ export interface PlayAudioOptions {
   allowDeviceFallback?: boolean;
   onStart?: () => void;
   onEnd?: () => void;
+  /** Called with actual playback position (seconds) and total duration (seconds) while playing */
+  onProgress?: (currentTime: number, duration: number) => void;
 }
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
@@ -38,10 +40,61 @@ let activeHtmlAudio: HTMLAudioElement | null = null;
 // even if <audio> HTTP 206 Range requests are blocked by a proxy or service worker)
 let speechAudioCtx: AudioContext | null = null;
 let activeWebAudioSource: AudioBufferSourceNode | null = null;
+let activeWebAudioBuffer: AudioBuffer | null = null;
+let activeWebAudioRate = 1.0;
+let activeWebAudioStartCtxTime = 0;
+let activeWebAudioOffset = 0;
+let activeWebAudioPaused = false;
+let activeProgressRaf: number | null = null;
+let activeProgressCb: ((currentTime: number, duration: number) => void) | null = null;
 const decodedBufferCache = new Map<string, AudioBuffer>();
 
 let activeOnEnd: (() => void) | null = null;
 let playbackSeq = 0;
+
+function stopProgressLoop(): void {
+  if (activeProgressRaf !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(activeProgressRaf);
+  }
+  activeProgressRaf = null;
+}
+
+function startProgressLoop(seq: number): void {
+  stopProgressLoop();
+  if (!activeProgressCb) return;
+
+  const tick = () => {
+    if (seq !== playbackSeq || !activeProgressCb) {
+      stopProgressLoop();
+      return;
+    }
+
+    if (activeHtmlAudio) {
+      const dur = Number.isFinite(activeHtmlAudio.duration) ? activeHtmlAudio.duration : 0;
+      const cur = Number.isFinite(activeHtmlAudio.currentTime) ? activeHtmlAudio.currentTime : 0;
+      activeProgressCb(cur, dur);
+      if (!activeHtmlAudio.paused && !activeHtmlAudio.ended && typeof requestAnimationFrame === 'function') {
+        activeProgressRaf = requestAnimationFrame(tick);
+      }
+      return;
+    }
+
+    if (activeWebAudioSource && activeWebAudioBuffer && speechAudioCtx && !activeWebAudioPaused) {
+      const dur = activeWebAudioBuffer.duration;
+      const elapsed =
+        activeWebAudioOffset +
+        Math.max(0, speechAudioCtx.currentTime - activeWebAudioStartCtxTime) * activeWebAudioRate;
+      activeProgressCb(Math.min(dur, elapsed), dur);
+      if (elapsed < dur && typeof requestAnimationFrame === 'function') {
+        activeProgressRaf = requestAnimationFrame(tick);
+      }
+    }
+  };
+
+  if (typeof requestAnimationFrame === 'function') {
+    activeProgressRaf = requestAnimationFrame(tick);
+  }
+}
 
 function getSpeechAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -219,8 +272,87 @@ export function isLessonSpeechActive(): boolean {
   return false;
 }
 
+export function pauseSpeech(): boolean {
+  if (activeHtmlAudio && !activeHtmlAudio.paused && !activeHtmlAudio.ended) {
+    try {
+      activeHtmlAudio.pause();
+      stopProgressLoop();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (activeWebAudioSource && activeWebAudioBuffer && speechAudioCtx && !activeWebAudioPaused) {
+    try {
+      const elapsed =
+        activeWebAudioOffset +
+        Math.max(0, speechAudioCtx.currentTime - activeWebAudioStartCtxTime) * activeWebAudioRate;
+      activeWebAudioOffset = Math.min(activeWebAudioBuffer.duration, elapsed);
+      activeWebAudioPaused = true;
+      activeWebAudioSource.onended = null;
+      activeWebAudioSource.stop();
+      activeWebAudioSource.disconnect();
+      activeWebAudioSource = null;
+      stopProgressLoop();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function resumeSpeech(): boolean {
+  const seq = playbackSeq;
+  if (activeHtmlAudio && activeHtmlAudio.paused && !activeHtmlAudio.ended) {
+    try {
+      const p = activeHtmlAudio.play();
+      if (p && typeof p.catch === 'function') {
+        void p.catch(() => {});
+      }
+      startProgressLoop(seq);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (activeWebAudioPaused && activeWebAudioBuffer && speechAudioCtx) {
+    try {
+      const source = speechAudioCtx.createBufferSource();
+      source.buffer = activeWebAudioBuffer;
+      source.playbackRate.value = activeWebAudioRate;
+      source.connect(speechAudioCtx.destination);
+      const savedOnEnd = activeOnEnd;
+      source.onended = () => {
+        if (seq !== playbackSeq) return;
+        if (activeWebAudioSource === source) {
+          activeWebAudioSource = null;
+          activeWebAudioBuffer = null;
+          activeWebAudioPaused = false;
+          activeWebAudioOffset = 0;
+        }
+        stopProgressLoop();
+        if (activeOnEnd === savedOnEnd) activeOnEnd = null;
+        activeProgressCb = null;
+        savedOnEnd?.();
+      };
+      activeWebAudioSource = source;
+      activeWebAudioStartCtxTime = speechAudioCtx.currentTime;
+      activeWebAudioPaused = false;
+      source.start(0, Math.min(activeWebAudioOffset, Math.max(0, activeWebAudioBuffer.duration - 0.01)));
+      startProgressLoop(seq);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function stopSpeech(): void {
   playbackSeq += 1;
+  stopProgressLoop();
+  activeProgressCb = null;
   const previousOnEnd = activeOnEnd;
   activeOnEnd = null;
 
@@ -234,11 +366,15 @@ export function stopSpeech(): void {
     }
     activeWebAudioSource = null;
   }
+  activeWebAudioBuffer = null;
+  activeWebAudioPaused = false;
+  activeWebAudioOffset = 0;
 
   if (activeHtmlAudio) {
     try {
       activeHtmlAudio.onended = null;
       activeHtmlAudio.onerror = null;
+      activeHtmlAudio.ontimeupdate = null;
       activeHtmlAudio.pause();
       activeHtmlAudio.currentTime = 0;
     } catch {
@@ -329,8 +465,17 @@ async function playViaWebAudio({
     source.playbackRate.value = playbackRate;
     source.connect(ctx.destination);
     source.onended = () => {
+      if (seq !== playbackSeq) return;
       if (activeWebAudioSource === source) {
         activeWebAudioSource = null;
+        activeWebAudioBuffer = null;
+        activeWebAudioPaused = false;
+        activeWebAudioOffset = 0;
+      }
+      stopProgressLoop();
+      if (activeProgressCb) {
+        activeProgressCb(audioBuffer.duration, audioBuffer.duration);
+        activeProgressCb = null;
       }
       if (activeOnEnd === onEnd) {
         activeOnEnd = null;
@@ -339,8 +484,14 @@ async function playViaWebAudio({
     };
 
     activeWebAudioSource = source;
+    activeWebAudioBuffer = audioBuffer;
+    activeWebAudioRate = playbackRate;
+    activeWebAudioStartCtxTime = ctx.currentTime;
+    activeWebAudioOffset = 0;
+    activeWebAudioPaused = false;
     activeOnEnd = onEnd ?? null;
     source.start(0);
+    startProgressLoop(seq);
     return true;
   } catch {
     return false;
@@ -446,8 +597,20 @@ function playHtmlAudioSrc({
 
   audio.defaultPlaybackRate = playbackRate;
   audio.playbackRate = playbackRate;
+  audio.ontimeupdate = () => {
+    if (seq !== playbackSeq || !activeProgressCb) return;
+    const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    activeProgressCb(cur, dur);
+  };
   audio.onended = () => {
     if (seq !== playbackSeq) return;
+    stopProgressLoop();
+    if (activeProgressCb) {
+      const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
+      activeProgressCb(dur, dur);
+      activeProgressCb = null;
+    }
     activeHtmlAudio = null;
     if (activeOnEnd === onEnd) activeOnEnd = null;
     onEnd?.();
@@ -457,6 +620,7 @@ function playHtmlAudioSrc({
   activeHtmlAudio = audio;
   activeOnEnd = onEnd ?? null;
   onStart?.();
+  startProgressLoop(seq);
 
   try {
     const playPromise = audio.play();
@@ -476,13 +640,14 @@ function playHtmlAudioSrc({
  * 3. Never silently substitutes robotic browser TTS for pending curriculum recordings.
  */
 export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult {
-  const { audioId, slow = false, onStart, onEnd } = options;
+  const { audioId, slow = false, onStart, onEnd, onProgress } = options;
   stopSpeech();
   stopSoundEffects();
 
   // Synchronously unlock Web AudioContext inside user gesture so iOS Safari backup always works
   getSpeechAudioContext();
   const seq = playbackSeq;
+  activeProgressCb = onProgress ?? null;
 
   const staticAsset = getStaticAudioAsset(audioId);
   if (staticAsset && (typeof Audio !== 'undefined' || speechAudioCtx)) {
