@@ -266,6 +266,18 @@ export default {
         );
         reservedNeurons = 0;
 
+        if (actualDurationSec > config.maxAudioSeconds + 1.0) {
+          return jsonResponse(
+            {
+              code: "AUDIO_TOO_LONG",
+              message: `Recording was ${actualDurationSec.toFixed(1)} s; maximum allowed is ${config.maxAudioSeconds} s.`,
+              quota: settledQuota,
+            },
+            400,
+            headers,
+          );
+        }
+
         // Privacy: Never log transcript text, audio bytes, or user UID.
         return jsonResponse(
           {

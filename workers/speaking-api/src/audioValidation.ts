@@ -128,6 +128,27 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
     .join("");
 }
 
+/**
+ * Parses exact Ogg/Opus duration from the last OggS page's 64-bit granule position (48 kHz clock).
+ */
+export function parseOggOpusDurationSec(bytes: Uint8Array): number | null {
+  for (let i = bytes.byteLength - 14; i >= 0; i--) {
+    if (
+      bytes[i] === 0x4f &&
+      bytes[i + 1] === 0x67 &&
+      bytes[i + 2] === 0x67 &&
+      bytes[i + 3] === 0x53
+    ) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset + i + 6, 8);
+      const lo = view.getUint32(0, true);
+      const hi = view.getUint32(4, true);
+      const granule = hi * 4294967296 + lo;
+      if (granule > 0 && Number.isFinite(granule)) return granule / 48_000;
+    }
+  }
+  return null;
+}
+
 export async function validateUploadedAudio(
   bytes: Uint8Array,
   limits: { maxBytes: number; maxSeconds: number; minBytes?: number },
@@ -162,13 +183,16 @@ export async function validateUploadedAudio(
   let headerDurationSec: number | null = null;
   if (format === "audio/wav") {
     headerDurationSec = parseWavDurationSec(bytes);
-    if (headerDurationSec !== null && headerDurationSec > limits.maxSeconds + 0.5) {
-      throw new AudioValidationError(
-        "AUDIO_TOO_LONG",
-        `Recording is ${headerDurationSec.toFixed(1)} s; maximum allowed is ${limits.maxSeconds} s.`,
-        400,
-      );
-    }
+  } else if (format === "audio/ogg") {
+    headerDurationSec = parseOggOpusDurationSec(bytes);
+  }
+
+  if (headerDurationSec !== null && headerDurationSec > limits.maxSeconds + 0.5) {
+    throw new AudioValidationError(
+      "AUDIO_TOO_LONG",
+      `Recording is ${headerDurationSec.toFixed(1)} s; maximum allowed is ${limits.maxSeconds} s.`,
+      400,
+    );
   }
 
   // Conservative estimate for compressed formats: assume >= 24 kbps (3 KB/s) floor, capped at maxSeconds.

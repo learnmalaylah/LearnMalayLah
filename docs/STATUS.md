@@ -72,3 +72,9 @@ On-device Tiny-Malaysian-STT-CTC provider and Speaking Lab integration done and 
 - **PWA privacy**: Added `NetworkOnly` Workbox rule in `vite.config.ts` for `/transcribe`, `/quota`, and `/asr/`.
 - **Verification**: 12 Vitest suites / 63 tests passing, ESLint clean, TypeScript clean, production build clean, Playwright verified desktop (1280px) + mobile (320/375/390/430px) in light & dark mode (0 px overflow) + online edge cases + 0 WASM requests in online mode.
 - **Pending founder action**: Supply `CLOUDFLARE_ACCOUNT_ID` + Workers-scoped token to deploy `workers/speaking-api` and run live `ai/asr/benchmark_cloudflare.py` on the 40 FLEURS clips.
+
+## Live Cloudflare Deployment & Benchmark Verification (2026-12-28)
+
+- Deployed isolated experimental Worker `learnmalaylah-speaking-lab-api` to `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` (production Worker `learnmalaylah` untouched; `main` untouched).
+- Live 40-clip FLEURS Malaysian Malay benchmark (`ai/results/cloudflare-whisper-turbo.json`): **9.62% WER**, **3.11% CER**, **1,862.8 ms** median latency, **0% false accepts** on wrong answers and omitted words, empty output on 3 s silence, **14.29% WER** at 10 dB white noise.
+- Real Cloudflare GraphQL Neuron billing verified: **410.958 Neurons across 57 calls (~8.47 audio minutes)** — confirms proportional per-second billing (~4.05 Neurons per 5 s clip, supporting ~197–205 daily users at AED 0 with 20% reserve).

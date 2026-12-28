@@ -324,3 +324,25 @@ Free-tier daily user ceiling (with 20% reserve = 8,000 usable Neurons/day, 10 at
 - `ai/asr/benchmark_cloudflare.py` is ready to run against the exact 40 FLEURS clips + curriculum stress phrases.
 - The VM's current `CLOUDFLARE_API_TOKEN` is active (`expires_on: 2027-01-04`), but `/accounts` returns `[]` (no `Account:Read` scope and no `CLOUDFLARE_ACCOUNT_ID` env var).
 - **One-time founder setup needed** to run the live Cloudflare benchmark & deploy `workers/speaking-api`: provide `CLOUDFLARE_ACCOUNT_ID` and a token scoped with `Workers Scripts:Edit`, `Workers AI:Read/Edit`, and `Account Settings:Read`. No Cloudflare Whisper accuracy numbers have been fabricated prior to live execution.
+
+### 6. Live Cloudflare Workers AI Deployment & Benchmark Results (Verified 2026-12-28)
+
+- **Isolated Experimental Worker Deployed**: `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` (Version `71b13978-1078-48b1-9f04-2be272fa61ee`, 25.53 KiB upload, native `env.AI` binding + SQLite `QuotaGuardDO`, `AUTH_MODE="firebase"`, completely isolated from production Worker `learnmalaylah`).
+- **Live Endpoint Checks**:
+  - `GET /health` → HTTP/2 `200`, `Cache-Control: no-store, private`.
+  - `POST /transcribe` (unauthenticated) → HTTP/2 `401 AUTH_REQUIRED`, `Cache-Control: no-store, private`.
+  - Speaking Lab V3 browser CORS check → `Connected — model @cf/openai/whisper-large-v3-turbo on Cloudflare Workers AI`.
+- **40 Malaysian Malay FLEURS Clips** (`ai/results/cloudflare-whisper-turbo.json`, `language="ms"`, `vad_filter=true`, `condition_on_previous_text=false`, no `initial_prompt`):
+  - **WER**: **9.62%** (`0.0962`) — best accuracy of all benchmarked models, beating `mesolitica/malaysian-whisper-small-v3` (12.87%) and `Tiny-Malaysian-STT-CTC` (16.12%) while carrying clear **MIT** weights and zero data retention.
+  - **CER**: **3.11%** (`0.0311`).
+  - **Exact full-sentence match**: 17.5% (7/40 long read sentences).
+  - **End-to-end latency**: **1,862.8 ms** median (4,305.6 ms p95 over WAV upload).
+- **Adversarial & Short-Word Stress Results**:
+  - 3 s pure silence: `""` (0 hallucinations).
+  - 10 dB white noise (3 FLEURS clips): **14.29% WER / 7.32% CER**.
+  - Omitted words (3 truncated clips): **0/3 false accepts**.
+  - Deliberately wrong answers (40 mismatched pairs): **0/40 (0.0%) false accepts**.
+  - Short ~1 s synthetic TTS words (8 clips): 5/8 exact (`terima kasih` ×2, `selamat pagi` ×2, `makan` ×1); isolated 1 s `saya` transcribed as `Sayu` and `apa khabar` (Charon 1.13 s) as `Apu-tabar?` — confirming that short isolated words benefit from phrase context and human Malaysian voice validation.
+- **Actual Neuron Consumption (Cloudflare GraphQL `aiInferenceAdaptiveGroups`)**:
+  - **57 live calls** (~508 s = 8.47 audio minutes total) consumed **410.958 actual Neurons** (vs 394.9 theoretical at 46.63 Neurons/min — **within 4% of exact proportional per-second billing**, confirming **no 30-second minimum rounding penalty**).
+  - Real measured average: **~4.05 Neurons per 5-second clip** → **~197–205 daily speaking users** fit inside the 8,000 usable free Neurons/day (20% reserve) at **AED 0**.
