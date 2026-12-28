@@ -1,16 +1,20 @@
+import {
+  DEFAULT_FIREBASE_PUBLIC_CONFIG,
+  type FirebaseWebConfig,
+} from '../config/firebasePublicConfig';
 import type { AccountAuthMode } from '../storage/types';
 
 /**
- * LearnMalayLah Authentication Service (Stage 2)
+ * LearnMalayLah Authentication Service (Stage 2 — Live Firebase Spark Free Tier)
  *
  * - Production mode: Uses official modular `firebase/app` + `firebase/auth` (lazy-loaded
  *   so guest learners pay zero bundle cost) supporting:
- *     A) Continue with Google (popup with automatic redirect fallback for mobile/PWA)
+ *     A) Continue with Google (popup-first for Safari/iOS ITP compatibility, with automatic
+ *        redirect fallback when popups are blocked and optional same-origin /__/auth/* proxy)
  *     B) Email & Password (register, verification email, login, password reset)
  *     C) Continue as Guest (local IndexedDB, no registration required)
- * - Unconfigured / Dev Preview mode: When VITE_FIREBASE_* env vars are not set yet,
- *   provides a clearly labeled local preview adapter so every account, migration, profile,
- *   and leaderboard flow can be exercised safely without fake claims of live Firebase Auth.
+ * - Test / Unconfigured mode: Inside Vitest (`MODE === 'test'`) or when explicitly disabled,
+ *   uses a local preview adapter so unit tests run deterministically offline.
  */
 
 export interface AuthUserSession {
@@ -32,27 +36,53 @@ export interface AuthActionResult {
 
 const DEV_SESSION_KEY = 'learnmalaylah_dev_auth_session_v1';
 
-interface FirebasePublicConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  appId?: string;
-}
-
-export function getFirebasePublicConfig(): FirebasePublicConfig | null {
+export function getFirebasePublicConfig(): FirebaseWebConfig | null {
   const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
-  const apiKey = (env.VITE_FIREBASE_API_KEY ?? '').trim();
-  const authDomain = (env.VITE_FIREBASE_AUTH_DOMAIN ?? '').trim();
-  const projectId = (env.VITE_FIREBASE_PROJECT_ID ?? '').trim();
-  const appId = (env.VITE_FIREBASE_APP_ID ?? '').trim();
+  if (env.MODE === 'test' && !env.VITE_FIREBASE_API_KEY) {
+    return null;
+  }
+  if (env.VITE_FIREBASE_DISABLE_DEFAULT === 'true' && !env.VITE_FIREBASE_API_KEY) {
+    return null;
+  }
 
-  if (!apiKey || !authDomain || !projectId) return null;
+  const apiKey = (env.VITE_FIREBASE_API_KEY ?? DEFAULT_FIREBASE_PUBLIC_CONFIG.apiKey).trim();
+  const baseAuthDomain = (
+    env.VITE_FIREBASE_AUTH_DOMAIN ?? DEFAULT_FIREBASE_PUBLIC_CONFIG.authDomain
+  ).trim();
+  const projectId = (
+    env.VITE_FIREBASE_PROJECT_ID ?? DEFAULT_FIREBASE_PUBLIC_CONFIG.projectId
+  ).trim();
+  const storageBucket = (
+    env.VITE_FIREBASE_STORAGE_BUCKET ??
+    DEFAULT_FIREBASE_PUBLIC_CONFIG.storageBucket ??
+    ''
+  ).trim();
+  const messagingSenderId = (
+    env.VITE_FIREBASE_MESSAGING_SENDER_ID ??
+    DEFAULT_FIREBASE_PUBLIC_CONFIG.messagingSenderId ??
+    ''
+  ).trim();
+  const appId = (
+    env.VITE_FIREBASE_APP_ID ??
+    DEFAULT_FIREBASE_PUBLIC_CONFIG.appId ??
+    ''
+  ).trim();
+
+  if (!apiKey || !baseAuthDomain || !projectId) return null;
   if (apiKey.includes('REPLACE_WITH') || projectId.includes('REPLACE_WITH')) return null;
+
+  // Optional same-origin auth proxy for Safari ITP / installed iOS PWA redirect compatibility
+  const useSameOriginProxy =
+    env.VITE_USE_SAME_ORIGIN_AUTH_PROXY === 'true' &&
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:';
 
   return {
     apiKey,
-    authDomain,
+    authDomain: useSameOriginProxy ? window.location.host : baseAuthDomain,
     projectId,
+    ...(storageBucket ? { storageBucket } : {}),
+    ...(messagingSenderId ? { messagingSenderId } : {}),
     ...(appId ? { appId } : {}),
   };
 }
@@ -83,6 +113,15 @@ function mapFirebaseError(err: unknown): { message: string; cancelled?: boolean 
         message:
           'This email is already linked to another sign-in method. Sign in with your original method first.',
       };
+    case 'auth/unauthorized-domain':
+      return {
+        message:
+          'This preview domain is not in Firebase Authorized Domains yet. Use the production URL or Email/Password.',
+      };
+    case 'auth/requires-recent-login':
+      return {
+        message: 'For security, please sign out and sign in again before deleting your account.',
+      };
     case 'auth/too-many-requests':
       return { message: 'Too many attempts. Please wait a minute and try again.' };
     case 'auth/network-request-failed':
@@ -108,12 +147,23 @@ async function getFirebaseAuthInstance() {
   return getAuth(app);
 }
 
+/**
+ * Safari ITP (Intelligent Tracking Prevention) partitions third-party storage on
+ * cross-origin redirects to *.firebaseapp.com. Using signInWithPopup directly from
+ * a user click avoids ITP storage loss on modern iOS Safari and Android Chrome,
+ * falling back to signInWithRedirect only when popups are blocked or same-origin
+ * /__/auth/* proxying is explicitly enabled.
+ */
 function shouldPreferRedirect(): boolean {
+  const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
+  if (env.VITE_USE_SAME_ORIGIN_AUTH_PROXY !== 'true') {
+    return false;
+  }
   if (typeof window === 'undefined') return false;
-  const isStandalone =
+  return (
     window.matchMedia?.('(display-mode: standalone)').matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return isStandalone;
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
 
 export function loadDevPreviewSession(): AuthUserSession | null {
@@ -391,3 +441,37 @@ export async function signOutCurrentUser(): Promise<void> {
     await signOut(auth);
   }
 }
+
+export async function resendVerificationEmail(): Promise<AuthActionResult> {
+  if (!isFirebaseAuthConfigured()) {
+    return { ok: true, message: 'Preview mode: verification email is only sent with live Firebase Auth.' };
+  }
+  try {
+    const auth = await getFirebaseAuthInstance();
+    if (!auth?.currentUser) {
+      return { ok: false, error: 'You must be signed in to resend a verification email.' };
+    }
+    const { sendEmailVerification } = await import('firebase/auth');
+    await sendEmailVerification(auth.currentUser);
+    return { ok: true, message: 'Verification email sent! Please check your inbox.' };
+  } catch (err) {
+    return { ok: false, error: mapFirebaseError(err).message };
+  }
+}
+
+export async function deleteCurrentAuthUser(): Promise<{ ok: boolean; error?: string }> {
+  if (!isFirebaseAuthConfigured()) {
+    saveDevPreviewSession(null);
+    return { ok: true };
+  }
+  try {
+    const auth = await getFirebaseAuthInstance();
+    if (!auth?.currentUser) return { ok: true };
+    const { deleteUser } = await import('firebase/auth');
+    await deleteUser(auth.currentUser);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mapFirebaseError(err).message };
+  }
+}
+

@@ -1,8 +1,9 @@
 # LearnMalayLah — Cloudflare Workers + Static Assets + D1 Configuration
 # Free Tier (AED 0): Workers 100k req/day, D1 5M reads/day & 100k writes/day.
-# Never put secrets or API keys in this file.
+# Never put privileged API tokens, passwords, or private keys in this file.
 
 name = "learnmalaylah"
+account_id = "3ddb499a5adc63d83f23077e65f3fc05"
 main = "worker/index.ts"
 compatibility_date = "2026-01-01"
 
@@ -10,33 +11,35 @@ compatibility_date = "2026-01-01"
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/__/auth/*"]
 
 [vars]
 ENVIRONMENT = "production"
-# Replace with your Firebase project ID once Firebase Auth is created (public identifier, not a secret)
-FIREBASE_PROJECT_ID = ""
-ALLOWED_ORIGIN = "*"
+# Public Firebase project identifier used to verify RS256 ID tokens via Google JWKS
+FIREBASE_PROJECT_ID = "learnmalaylah-85c6b"
+ALLOWED_ORIGIN = "https://learnmalaylah.learnmalaylah.workers.dev"
 MAX_REQUESTS_PER_MINUTE = "60"
 
-# Attach your Cloudflare D1 database after running:
-#   npx wrangler d1 create learnmalaylah-db
+# Existing Cloudflare D1 database (Asia Pacific)
+# Apply migrations:
+#   npx wrangler d1 migrations apply learnmalaylah-db --local
 #   npx wrangler d1 migrations apply learnmalaylah-db --remote
 [[d1_databases]]
 binding = "DB"
 database_name = "learnmalaylah-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "34a639d8-dbb0-43fe-a2f5-89e16b30d8bb"
 migrations_dir = "migrations"
 
 [env.dev]
 name = "learnmalaylah-dev"
 [env.dev.vars]
 ENVIRONMENT = "development"
-FIREBASE_PROJECT_ID = ""
-ALLOWED_ORIGIN = "*"
+FIREBASE_PROJECT_ID = "learnmalaylah-85c6b"
+ALLOWED_ORIGIN = "http://localhost:5173"
 MAX_REQUESTS_PER_MINUTE = "120"
 
 [[env.dev.d1_databases]]
 binding = "DB"
-database_name = "learnmalaylah-db-dev"
-database_id = "REPLACE_WITH_YOUR_DEV_D1_DATABASE_ID"
+database_name = "learnmalaylah-db"
+database_id = "34a639d8-dbb0-43fe-a2f5-89e16b30d8bb"
 migrations_dir = "migrations"

@@ -1,49 +1,36 @@
 # LearnMalayLah — Cloudflare Workers & D1 Database Architecture
 
-## 1. Free-Tier Architecture Decision (AED 0)
+## 1. Provisioned Free-Tier Infrastructure (AED 0)
 
-- **Auth**: Firebase Authentication (Spark Free Plan) — zero custom password storage.
-- **API**: Cloudflare Workers (`worker/index.ts`, Free Tier: 100,000 requests/day).
-- **Database**: Cloudflare D1 SQLite (`migrations/0001_initial_schema.sql`, Free Tier: 5M reads/day, 100k writes/day, 5 GB storage).
-- **Offline Client**: Browser IndexedDB (`learnmalaylah-db`, `schemaVersion: 3`) with per-UID storage isolation (`src/storage/db.ts`).
+- **Existing Cloudflare Worker**: `learnmalaylah` (`https://learnmalaylah.learnmalaylah.workers.dev`)
+- **Cloudflare Account ID**: `3ddb499a5adc63d83f23077e65f3fc05`
+- **Existing Cloudflare D1 Database**: `learnmalaylah-db` (`database_id = "34a639d8-dbb0-43fe-a2f5-89e16b30d8bb"`, binding `DB`, Asia Pacific)
+- **Worker Routing**: `run_worker_first = ["/api/*", "/__/auth/*"]` in `wrangler.toml` ensures API and Safari auth proxy routes always execute the Worker before SPA asset fallback.
+- **Offline Client**: IndexedDB (`learnmalaylah-db`, `schemaVersion: 3`) with per-UID storage scope isolation (`src/storage/db.ts`).
 
-## 2. Schema Overview (`migrations/0001_initial_schema.sql`)
+## 2. Verified D1 Schema (`migrations/0001_initial_schema.sql`)
 
-| Table | Purpose | Key Indexes & Safeguards |
+Applied and verified via `npx wrangler d1 migrations apply learnmalaylah-db --local` (12 SQL statements executed cleanly):
+
+| Table | Purpose | Key Safeguards |
 | :--- | :--- | :--- |
-| `users` | Public display profile, avatar, active course, opt-in flags, future entitlements | `uid` PK, `idx_users_leaderboard_opt_in`; **zero plaintext email stored** |
+| `users` | Public display profile, avatar, active course, opt-in flags, future entitlements | `uid` PK; zero plaintext email stored |
 | `user_progress` | Authoritative total XP, streaks, hearts balance & refill anchor, full state JSON | `uid` PK, `ON DELETE CASCADE` |
-| `learning_events` | Idempotent event ledger (`lesson_completed`, `review_rated`, etc.) | `event_id` PK prevents duplicate XP; `is_competitive_eligible` splits personal vs weekly XP |
-| `heart_transactions` | Idempotent heart recovery/penalty ledger | `tx_id` PK prevents duplicate reward claims |
-| `weekly_leaderboard` | Weekly competitive XP per MYT week (`Monday 00:00 UTC+8`) | `(week_key, uid)` PK, `idx_weekly_leaderboard_rank (week_key, weekly_xp DESC, updated_at ASC)` |
-| `rate_limits` | Per-UID fixed-window rate limiter (`MAX_REQUESTS_PER_MINUTE`) | `rate_key` PK |
+| `learning_events` | Idempotent event ledger (`lesson_completed`, `review_rated`, etc.) | `event_id` PK prevents duplicate XP; splits personal vs competitive weekly XP |
+| `heart_transactions` | Idempotent heart penalty/recovery ledger | `tx_id` PK prevents duplicate reward claims |
+| `weekly_leaderboard` | Competitive weekly XP per MYT week (`Monday 00:00 UTC+8`) | `(week_key, uid)` PK, ranked index |
+| `rate_limits` | Per-UID fixed-window rate limiter (`60 req/min` prod) | `rate_key` PK |
 
-## 3. Authenticated API Endpoints (`worker/index.ts`)
+## 3. Applying Remote D1 Migrations (One-Time Owner Command)
 
-- `GET /api/health` — Public health check + Malaysia Time (`UTC+8`) weekly reset window.
-- `GET /api/profile` & `PUT /api/profile` — Fetch/update public username (rejects email addresses), avatar, 13+ confirmation, and explicit leaderboard opt-in.
-- `POST /api/sync/migrate` — Safe idempotent guest-to-account migration (retains `Math.max` total XP; imported backups never inflate competitive weekly rankings).
-- `POST /api/sync/events` — Idempotent event batch ingestion with server-authoritative XP bounds, duplicate rejection, and automatic MYT weekly leaderboard updates.
-- `POST /api/hearts/reward` — Server-verified idempotent `+2` practice / `+3` rewarded-ad heart recovery with cap at `5` and daily ad limit.
-- `GET /api/leaderboard/weekly` — Paginated rankings of consenting (`leaderboard_opt_in = 1`) users only; zero fake users; includes trusted server MYT countdown.
-- `DELETE /api/account` — Full cascading erasure of all user rows across all 5 user tables.
-
-## 4. One-Time Cloudflare D1 Provisioning Commands
+Local D1 migrations and end-to-end Worker API + live Firebase RS256 JWT tests have already passed. To apply `migrations/0001_initial_schema.sql` to the **remote** Cloudflare D1 database (requires a Cloudflare API token with D1 Edit permission):
 
 ```bash
-# 1. Create production D1 database
-npx wrangler d1 create learnmalaylah-db
-
-# 2. Paste the returned database_id into wrangler.toml
-
-# 3. Apply versioned SQL migrations
+# Authenticate once or set CLOUDFLARE_API_TOKEN
 npx wrangler d1 migrations apply learnmalaylah-db --remote
 
-# 4. Build static SPA and deploy Worker + Assets together
-npm run build
-npx wrangler deploy
+# Verify remote tables
+npx wrangler d1 execute learnmalaylah-db --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
 ```
 
-## 5. Free-Tier Usage Monitoring
-
-Monitor daily Worker invocations and D1 read/write rows in **Cloudflare Dashboard → Workers & Pages → Overview / D1**. Rate limiting (`MAX_REQUESTS_PER_MINUTE=60`) and bounded batch sizes (`<= 50` events/request) protect free-tier quotas.
+Once pushed to `main`, Cloudflare Workers Builds automatically deploys the updated `wrangler.toml` + `./dist` + `worker/index.ts` to `https://learnmalaylah.learnmalaylah.workers.dev`.

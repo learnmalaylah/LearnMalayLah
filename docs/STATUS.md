@@ -56,8 +56,9 @@
 | `npm run audio:validate -- --check-dist` | Pass — **`193/193` (`100.0%`)** unique refs, **`135/135` (`100%`)** vocab, **`264/264` (`100%`)** spoken exercises, **`86/86` (`100%`)** listening, **`192` valid MP3s** (`0` corrupt, `0` silent, `2,589.6 KB` total, all present in `dist/audio/`) |
 | `npm run lint` & `npm run typecheck` | Pass (0 ESLint errors, 0 TypeScript errors) |
 | `npm run test` | Pass (**12 test files, 63/63 Vitest tests passed** — including Hearts/Refill/Ads/FeatureFlags/MYT weekly window and Cloudflare Worker API security/auth/rate-limit/deletion suites) |
-| `npm run build` | Pass (clean Vite production build + PWA precache + Range-enabled `learnmalaylah-audio-v4`) |
-| Live Firebase Auth, Live Cloudflare D1 & Physical iPhone/Android Verification | **Requires one-time owner provisioning & physical hardware testing** — see `docs/AUTHENTICATION_SETUP.md`, `docs/DATABASE_ARCHITECTURE.md`, and `docs/ACCOUNT_MIGRATION.md` |
+| `npm run build` | Pass (`1.83s`, clean Vite production build + PWA precache + Range-enabled `learnmalaylah-audio-v4`) |
+| Live Firebase (`learnmalaylah-85c6b`) + Local Cloudflare Worker/D1 E2E | **Pass** — `0001_initial_schema.sql` applied via `wrangler d1 migrations apply --local` (all 6 tables verified); real Firebase email/password registration & login, real RS256 JWKS token verification on Worker, `/__/auth/handler` Safari proxy (`200`), guest migration & cross-device `GET /api/profile` recovery, authoritative XP & tampered/duplicate rejection, 2-account weekly leaderboard ranking (`#1 AliceKL`, `#2 BobPenang`), idempotent hearts reward, and full D1 + Firebase test-account deletion all verified |
+| Remote D1 Migration (`--remote`) & Physical iPhone/Android Verification | **Requires owner remote D1 migration (`npx wrangler d1 migrations apply learnmalaylah-db --remote`) & physical phone testing** at `https://learnmalaylah.learnmalaylah.workers.dev` |
 
 ---
 

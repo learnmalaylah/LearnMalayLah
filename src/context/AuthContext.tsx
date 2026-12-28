@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  deleteCurrentAuthUser,
   isFirebaseAuthConfigured,
   registerWithEmailPassword,
   sendPasswordReset,
@@ -209,9 +210,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     if (!user) return { ok: false, error: 'No signed-in account.' };
-    const deleted = await deleteCloudAccount();
-    if (!deleted) {
+    const deletedCloud = await deleteCloudAccount();
+    if (!deletedCloud) {
       return { ok: false, error: 'Could not delete cloud account data. Please try again online.' };
+    }
+    const deletedAuth = await deleteCurrentAuthUser();
+    if (!deletedAuth.ok) {
+      return {
+        ok: false,
+        error:
+          deletedAuth.error ??
+          'Cloud learning data was removed, but Firebase requires a recent login to delete your login credential. Please sign in again and retry.',
+      };
     }
     await deleteScopedState(user.uid);
     await signOutCurrentUser();

@@ -1,34 +1,35 @@
-# LearnMalayLah — Firebase Authentication Setup Guide (AED 0 Free Tier)
+# LearnMalayLah — Firebase Authentication Setup & Verification (Spark Free Plan)
 
-LearnMalayLah uses **Firebase Authentication** (Spark Free Plan: unlimited Email/Password and Google Sign-In for standard usage) combined with **Cloudflare Workers Web Crypto JWT verification** (`worker/auth.ts`).
+LearnMalayLah is now wired to the live **Firebase Authentication** project **`learnmalaylah-85c6b`** (Spark Free Plan, Google Analytics disabled) with **Cloudflare Workers Web Crypto RS256 JWT verification** (`worker/auth.ts`).
 
-> **Current Status**: Until you complete the one-time setup below and add `VITE_FIREBASE_*` to Cloudflare, the app runs safely in **Guest + Local Beta Preview Mode** and does not claim live Firebase authentication is active.
+## 1. Provisioned Configuration (Public Client Identifiers)
 
-## One-Time Owner Setup Steps
+- **Firebase Project**: `LearnMalayLah` (`learnmalaylah-85c6b`)
+- **Plan**: Spark (Free, AED 0)
+- **Enabled Providers**: Google Sign-In + Email/Password
+- **Authorized Production Domain**: `learnmalaylah.learnmalaylah.workers.dev`
+- **Client Config Module**: `src/config/firebasePublicConfig.ts` (overridable via `VITE_FIREBASE_*` build env vars; zero privileged keys or service accounts in repo)
+- **Server Verification**: `wrangler.toml` (`FIREBASE_PROJECT_ID = "learnmalaylah-85c6b"`) verified via Google's official JWKS endpoint using standard Web Crypto (`crypto.subtle`).
 
-1. **Create a Free Firebase Project**:
-   - Go to [Firebase Console](https://console.firebase.google.com/) and create a project (e.g., `learnmalaylah-prod`) on the **Spark (Free)** plan. Do **not** upgrade to Blaze/paid billing.
-2. **Enable Sign-In Providers**:
-   - Navigate to **Authentication → Sign-in method**.
-   - Enable **Google** (select your support email).
-   - Enable **Email/Password** (leave Passwordless link disabled unless desired).
-3. **Add Authorized Domains**:
-   - Under **Authentication → Settings → Authorized domains**, add:
-     - Your production Cloudflare domain (e.g., `learnmalaylah.pages.dev` or custom domain).
-     - `localhost` (already enabled by default for local dev).
-4. **Register a Web App & Copy Public Config**:
-   - Go to **Project Settings → General → Your apps → Add Web App**.
-   - Copy the four **public** client identifiers into Cloudflare Pages/Workers build environment variables (never commit real values to GitHub):
-     - `VITE_FIREBASE_API_KEY`
-     - `VITE_FIREBASE_AUTH_DOMAIN`
-     - `VITE_FIREBASE_PROJECT_ID`
-     - `VITE_FIREBASE_APP_ID`
-5. **Configure Cloudflare Worker JWT Verification**:
-   - Set `FIREBASE_PROJECT_ID` in `wrangler.toml` `[vars]` (or Cloudflare Worker Variables) to the exact same Project ID.
-   - `worker/auth.ts` automatically verifies RS256 Firebase ID tokens against Google's official public JWKS endpoint using standard Web Crypto (`crypto.subtle`) — **zero Firebase Admin service-account private keys are required**.
+## 2. Browser API Key Restriction Checklist (Owner Action in Google Cloud Console)
 
-## Mobile Browser & Installed PWA Behavior
+Because Google Cloud API key restrictions can only be modified by the project owner, verify the following in **Google Cloud Console → APIs & Services → Credentials → Browser key (`AIzaSy...`)**:
 
-- `src/engine/auth.ts` uses `signInWithPopup` on standard browsers and automatically falls back to `signInWithRedirect` on popup-blocked browsers or iOS/Android standalone installed PWAs.
-- Cancelled popups (`auth/popup-closed-by-user`) display a calm non-blocking notice and keep Guest Mode working immediately.
-- Guest progress is automatically backed up locally (`savePreMigrationBackup`) and deterministically merged (`mergeGuestStates`) on first sign-in without double-counting XP.
+1. **Application restrictions → Websites (HTTP referrers)**:
+   - `https://learnmalaylah.learnmalaylah.workers.dev/*`
+   - `http://localhost:5173/*`
+   - `http://localhost:8787/*`
+2. **API restrictions → Restrict key**:
+   - **Identity Toolkit API**
+   - **Token Service API**
+
+## 3. Safari & Installed iOS PWA Cross-Origin Compatibility
+
+- **Popup-first on direct tap (`src/engine/auth.ts`)**: Modern iOS Safari and Android Chrome allow `signInWithPopup` inside a direct user click handler, avoiding Safari ITP third-party storage loss on cross-origin redirects to `*.firebaseapp.com`.
+- **Same-origin `/__/auth/*` reverse proxy (`worker/index.ts`)**: Verified returning `HTTP 200` on `wrangler dev`. If you later wish to enable redirect-first mode for standalone iOS PWAs, add `https://learnmalaylah.learnmalaylah.workers.dev/__/auth/handler` to Google Cloud OAuth Authorized Redirect URIs and set `VITE_USE_SAME_ORIGIN_AUTH_PROXY=true`.
+
+## 4. Verified Results (2026-12-28)
+
+- **Live Firebase Email/Password Registration & Sign-In**: Verified end-to-end against `learnmalaylah-85c6b` with two temporary test accounts (subsequently deleted cleanly).
+- **Live RS256 Firebase ID Token Verification on Cloudflare Worker**: Verified against Google's live JWKS endpoint (`200 OK` on valid tokens, `401` on missing/forged tokens).
+- **Physical iPhone Safari / Android Chrome Google OAuth & Installed PWA Test**: Requires owner testing on real phones at `https://learnmalaylah.learnmalaylah.workers.dev` after remote D1 migrations are applied.

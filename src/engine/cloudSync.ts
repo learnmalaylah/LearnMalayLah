@@ -1,5 +1,5 @@
 import { mergeGuestStates } from '../storage/backup';
-import { loadScopedState, savePreMigrationBackup } from '../storage/db';
+import { loadScopedState, savePreMigrationBackup, validateGuestState } from '../storage/db';
 import type { AvatarId, GuestAppState } from '../storage/types';
 import { getCurrentAuthIdToken, isFirebaseAuthConfigured } from './auth';
 import { getMalaysiaWeeklyWindow } from './weeklyWindow';
@@ -42,11 +42,13 @@ export function isCloudApiAvailable(): boolean {
 }
 
 /**
- * Safely migrates local guest progress into a signed-in account scope:
+ * Safely migrates local guest progress into a signed-in account scope and recovers
+ * any existing cloud progress from another device:
  * 1. Saves an automatic local pre-migration backup of guest state.
- * 2. Merges guest state with any existing account state using duplicate-proof mergeGuestStates
- *    (never naively summing XP totals or duplicating passport stamps).
- * 3. Sends merged snapshot to Cloudflare Worker `/api/sync/migrate` when live backend is active.
+ * 2. Pulls remote cloud progress (`GET /api/profile`) if online.
+ * 3. Merges remote + existing local account + guest progress deterministically via
+ *    `mergeGuestStates` (never naively summing XP totals or duplicating passport stamps).
+ * 4. Persists the merged snapshot back via `POST /api/sync/migrate`.
  */
 export async function migrateGuestProgressToAccount(
   uid: string,
@@ -55,7 +57,7 @@ export async function migrateGuestProgressToAccount(
   savePreMigrationBackup(guestState);
 
   const existingAccountLocal = await loadScopedState(uid);
-  const mergedState = existingAccountLocal
+  let mergedState = existingAccountLocal
     ? mergeGuestStates(existingAccountLocal, guestState)
     : {
         ...guestState,
@@ -69,6 +71,60 @@ export async function migrateGuestProgressToAccount(
   try {
     const token = await getCurrentAuthIdToken();
     if (!token) return { mergedState, syncedToCloud: false };
+
+    // Cross-device recovery: pull remote state from D1 first if available
+    const profileRes = await fetch(`${getApiBaseUrl()}/api/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (profileRes.ok) {
+      const remoteData = (await profileRes.json()) as {
+        profile?: {
+          username?: string;
+          avatarId?: AvatarId;
+          leaderboardOptIn?: boolean;
+          ageConfirmed13Plus?: boolean;
+        };
+        progress?: {
+          stateJson?: string;
+          weeklyXp?: number;
+          weekKey?: string;
+        };
+      };
+      if (remoteData.progress?.stateJson && remoteData.progress.stateJson !== '{}') {
+        try {
+          const parsedRemote = validateGuestState(JSON.parse(remoteData.progress.stateJson));
+          if (parsedRemote) {
+            mergedState = mergeGuestStates(parsedRemote, mergedState);
+          }
+        } catch {
+          // ignore malformed remote JSON
+        }
+      }
+      if (remoteData.profile) {
+        mergedState = {
+          ...mergedState,
+          profile: {
+            ...mergedState.profile,
+            username: remoteData.profile.username || mergedState.profile.username,
+            avatarId: remoteData.profile.avatarId || mergedState.profile.avatarId,
+            leaderboardOptIn:
+              remoteData.profile.leaderboardOptIn ?? mergedState.profile.leaderboardOptIn,
+            ageConfirmed13Plus:
+              remoteData.profile.ageConfirmed13Plus ?? mergedState.profile.ageConfirmed13Plus,
+          },
+          progress: {
+            ...mergedState.progress,
+            weeklyXp: Math.max(
+              mergedState.progress.weeklyXp ?? 0,
+              remoteData.progress?.weeklyXp ?? 0,
+            ),
+            weeklyXpWeekKey:
+              remoteData.progress?.weekKey ?? mergedState.progress.weeklyXpWeekKey,
+          },
+        };
+      }
+    }
+
     const res = await fetch(`${getApiBaseUrl()}/api/sync/migrate`, {
       method: 'POST',
       headers: {

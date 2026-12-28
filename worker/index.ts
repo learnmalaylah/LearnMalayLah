@@ -155,6 +155,20 @@ export function createWorkerHandler(options?: {
       const url = new URL(request.url);
       const origin = env.ALLOWED_ORIGIN ?? '*';
 
+      // Same-origin reverse proxy for Firebase Auth handler (/__/auth/*)
+      // Solves Safari ITP third-party storage partitioning for installed iOS PWAs.
+      if (url.pathname.startsWith('/__/auth/') && env.FIREBASE_PROJECT_ID) {
+        const targetUrl = `https://${env.FIREBASE_PROJECT_ID.trim()}.firebaseapp.com${url.pathname}${url.search}`;
+        const proxyHeaders = new Headers(request.headers);
+        proxyHeaders.set('Host', `${env.FIREBASE_PROJECT_ID.trim()}.firebaseapp.com`);
+        return fetch(targetUrl, {
+          method: request.method,
+          headers: proxyHeaders,
+          body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body,
+          redirect: 'manual',
+        });
+      }
+
       if (!url.pathname.startsWith('/api/')) {
         if (env.ASSETS) {
           return env.ASSETS.fetch(request);
