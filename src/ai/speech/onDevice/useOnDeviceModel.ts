@@ -1,8 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { deleteAssets, detectOnDeviceSupport, downloadAssets, getAssetStatus, type DownloadProgress } from './assets';
-import { createOnDeviceProvider, type OnDeviceProvider } from './provider';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  deleteAssets,
+  detectOnDeviceSupport,
+  downloadAssets,
+  getAssetStatus,
+  type DownloadProgress,
+} from "./assets";
+import { createOnDeviceProvider, type OnDeviceProvider } from "./provider";
 
-export type OnDeviceState = 'checking' | 'unsupported' | 'not-downloaded' | 'downloading' | 'ready' | 'error';
+export type OnDeviceState =
+  | "checking"
+  | "unsupported"
+  | "not-downloaded"
+  | "downloading"
+  | "ready"
+  | "error";
 
 export interface OnDeviceModel {
   state: OnDeviceState;
@@ -20,7 +32,7 @@ export interface OnDeviceModel {
 
 export function useOnDeviceModel(): OnDeviceModel {
   const provider = useMemo(() => createOnDeviceProvider(), []);
-  const [state, setState] = useState<OnDeviceState>('checking');
+  const [state, setState] = useState<OnDeviceState>("checking");
   const [reasons, setReasons] = useState<string[]>([]);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [storedBytes, setStoredBytes] = useState(0);
@@ -34,16 +46,16 @@ export function useOnDeviceModel(): OnDeviceModel {
       if (!support.ok) {
         if (cancelled) return;
         setReasons(support.reasons);
-        setState('unsupported');
+        setState("unsupported");
         return;
       }
       try {
         const status = await getAssetStatus();
         if (cancelled) return;
         setStoredBytes(status.storedBytes);
-        setState(status.ready ? 'ready' : 'not-downloaded');
+        setState(status.ready ? "ready" : "not-downloaded");
       } catch {
-        if (!cancelled) setState('not-downloaded');
+        if (!cancelled) setState("not-downloaded");
       }
     })();
     return () => {
@@ -54,19 +66,21 @@ export function useOnDeviceModel(): OnDeviceModel {
 
   const enable = useCallback(async () => {
     setError(null);
-    setState('downloading');
+    setState("downloading");
     const controller = new AbortController();
     abortRef.current = controller;
     try {
       await downloadAssets(setProgress, controller.signal);
       const status = await getAssetStatus();
       setStoredBytes(status.storedBytes);
-      setState(status.ready ? 'ready' : 'error');
-      if (!status.ready) setError('Some files did not save. Please try again.');
+      setState(status.ready ? "ready" : "error");
+      if (!status.ready) setError("Some files did not save. Please try again.");
     } catch (err) {
-      const aborted = err instanceof DOMException && err.name === 'AbortError';
-      setError(aborted ? null : err instanceof Error ? err.message : 'Download failed');
-      setState(aborted ? 'not-downloaded' : 'error');
+      const aborted = err instanceof DOMException && err.name === "AbortError";
+      setError(
+        aborted ? null : err instanceof Error ? err.message : "Download failed",
+      );
+      setState(aborted ? "not-downloaded" : "error");
     } finally {
       abortRef.current = null;
     }
@@ -80,8 +94,18 @@ export function useOnDeviceModel(): OnDeviceModel {
     setStoredBytes(0);
     setProgress(null);
     setError(null);
-    setState('not-downloaded');
+    setState("not-downloaded");
   }, [provider]);
 
-  return { state, unsupportedReasons: reasons, progress, storedBytes, error, provider, enable, cancel, remove };
+  return {
+    state,
+    unsupportedReasons: reasons,
+    progress,
+    storedBytes,
+    error,
+    provider,
+    enable,
+    cancel,
+    remove,
+  };
 }

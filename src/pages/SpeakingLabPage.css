@@ -253,3 +253,117 @@
 .lab-device ul {
   margin: 0.25rem 0 0.25rem 1.25rem;
 }
+
+/* ---- lesson-style layout ---- */
+.lab-flow {
+  display: grid;
+  gap: 16px;
+}
+
+.lab-step {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.speaking-lab .lab-target {
+  font-size: clamp(1.9rem, 7vw, 2.6rem);
+  line-height: 1.15;
+  margin: 2px 0 0;
+}
+
+.lab-net {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.lab-net.offline {
+  color: var(--status-info-ink);
+}
+
+.lab-mic-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.lab-mic {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 112px;
+  height: 112px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: var(--text-on-brand);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.lab-mic:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.lab-mic:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.lab-mic.is-recording {
+  background: var(--status-error-ink, #9b1c1c);
+  color: #fff;
+  animation: lab-pulse 1.4s ease-out infinite;
+}
+
+.lab-mic.is-busy {
+  opacity: 1;
+  background: var(--brand-primary);
+}
+
+.lab-spin {
+  animation: lab-rotate 1s linear infinite;
+}
+
+@keyframes lab-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(155, 28, 28, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 26px rgba(155, 28, 28, 0);
+  }
+}
+
+@keyframes lab-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-mic.is-recording,
+  .lab-spin {
+    animation: none;
+  }
+}
+
+.lab-word > span:first-child {
+  display: inline-flex;
+  align-items: center;
+}

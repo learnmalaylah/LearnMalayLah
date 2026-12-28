@@ -24,12 +24,22 @@ export const FEATURE_DIM = NUM_BINS;
 
 const mel = (f: number) => 1127 * Math.log(1 + f / 700);
 
-let cached: { window: Float64Array; banks: { start: number; weights: Float64Array }[]; cos: Float64Array; sin: Float64Array; rev: Uint16Array } | null = null;
+let cached: {
+  window: Float64Array;
+  banks: { start: number; weights: Float64Array }[];
+  cos: Float64Array;
+  sin: Float64Array;
+  rev: Uint16Array;
+} | null = null;
 
 function tables() {
   if (cached) return cached;
   const window = new Float64Array(FRAME_LEN);
-  for (let i = 0; i < FRAME_LEN; i++) window[i] = Math.pow(0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FRAME_LEN - 1)), 0.85);
+  for (let i = 0; i < FRAME_LEN; i++)
+    window[i] = Math.pow(
+      0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FRAME_LEN - 1)),
+      0.85,
+    );
 
   const numFftBins = FFT_SIZE / 2;
   const binWidth = SAMPLE_RATE / FFT_SIZE;
@@ -46,7 +56,11 @@ function tables() {
     for (let i = 0; i < numFftBins; i++) {
       const m = mel(binWidth * i);
       let weight = 0;
-      if (m > left && m < right) weight = m <= center ? (m - left) / (center - left) : (right - m) / (right - center);
+      if (m > left && m < right)
+        weight =
+          m <= center
+            ? (m - left) / (center - left)
+            : (right - m) / (right - center);
       if (weight > 0 && first < 0) first = i;
       if (first >= 0) w.push(weight);
     }
@@ -70,7 +84,11 @@ function tables() {
   return cached;
 }
 
-function fft(re: Float64Array, im: Float64Array, t: NonNullable<typeof cached>) {
+function fft(
+  re: Float64Array,
+  im: Float64Array,
+  t: NonNullable<typeof cached>,
+) {
   const n = FFT_SIZE;
   for (let i = 0; i < n; i++) {
     const j = t.rev[i];
@@ -108,7 +126,10 @@ export function numFrames(numSamples: number): number {
 }
 
 /** Returns row-major [frames x 80] log-mel features computed from 16 kHz mono samples in [-1, 1]. */
-export function computeFbank(samples: Float32Array): { data: Float32Array; frames: number } {
+export function computeFbank(samples: Float32Array): {
+  data: Float32Array;
+  frames: number;
+} {
   const t = tables();
   const n = samples.length;
   const frames = numFrames(n);
@@ -138,12 +159,14 @@ export function computeFbank(samples: Float32Array): { data: Float32Array; frame
     im.fill(0);
     for (let i = 0; i < FRAME_LEN; i++) re[i] = frame[i] * t.window[i];
     fft(re, im, t);
-    for (let i = 0; i < FFT_SIZE / 2; i++) power[i] = re[i] * re[i] + im[i] * im[i];
+    for (let i = 0; i < FFT_SIZE / 2; i++)
+      power[i] = re[i] * re[i] + im[i] * im[i];
 
     for (let b = 0; b < NUM_BINS; b++) {
       const { start, weights } = t.banks[b];
       let e = 0;
-      for (let k = 0; k < weights.length; k++) e += weights[k] * power[start + k];
+      for (let k = 0; k < weights.length; k++)
+        e += weights[k] * power[start + k];
       data[f * NUM_BINS + b] = Math.log(Math.max(e, FLT_EPSILON));
     }
   }
@@ -153,9 +176,9 @@ export function computeFbank(samples: Float32Array): { data: Float32Array; frame
 /** `tokens.txt` lines look like "▁t 3" (piece, space, id). Returns pieces indexed by id. */
 export function parseTokens(text: string): string[] {
   const pieces: string[] = [];
-  for (const line of text.split('\n')) {
+  for (const line of text.split("\n")) {
     if (!line) continue;
-    const cut = line.lastIndexOf(' ');
+    const cut = line.lastIndexOf(" ");
     if (cut < 0) continue;
     pieces[Number(line.slice(cut + 1))] = line.slice(0, cut);
   }
@@ -166,9 +189,14 @@ export function parseTokens(text: string): string[] {
  * Greedy CTC decoding. `logProbs` is row-major [frames x vocab]; token 0 is the blank.
  * Cased, punctuated output is preserved (the comparison step normalises it).
  */
-export function ctcGreedyDecode(logProbs: Float32Array, frames: number, vocab: number, pieces: string[]): string {
+export function ctcGreedyDecode(
+  logProbs: Float32Array,
+  frames: number,
+  vocab: number,
+  pieces: string[],
+): string {
   let prev = -1;
-  let out = '';
+  let out = "";
   for (let t = 0; t < frames; t++) {
     let best = 0;
     let bestVal = -Infinity;
@@ -180,8 +208,8 @@ export function ctcGreedyDecode(logProbs: Float32Array, frames: number, vocab: n
         best = v;
       }
     }
-    if (best !== prev && best !== 0) out += pieces[best] ?? '';
+    if (best !== prev && best !== 0) out += pieces[best] ?? "";
     prev = best;
   }
-  return out.replace(/\u2581/g, ' ').trim();
+  return out.replace(/\u2581/g, " ").trim();
 }

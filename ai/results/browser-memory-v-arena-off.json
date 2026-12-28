@@ -1,0 +1,144 @@
+{
+  "tag": "v-arena-off",
+  "tuning": {
+    "enableCpuMemArena": false,
+    "enableMemPattern": false
+  },
+  "baseUrl": "http://localhost:5173",
+  "startedAt": "2026-12-28T07:49:53.258Z",
+  "note": "Headless Chrome on a Linux cloud VM; RSS from ps. Not a phone.",
+  "clips": [
+    {
+      "id": "1755",
+      "audio_s": 5.34
+    },
+    {
+      "id": "1998",
+      "audio_s": 9.42
+    },
+    {
+      "id": "1670",
+      "audio_s": 27.54
+    }
+  ],
+  "stages": [
+    {
+      "stage": "blank app (home page)",
+      "total": 636,
+      "browser": 127,
+      "renderer": 277,
+      "gpu": 43,
+      "utility": 89,
+      "other": 102,
+      "renderers": 4
+    },
+    {
+      "stage": "lab page open, nothing downloaded",
+      "total": 648,
+      "browser": 129,
+      "renderer": 285,
+      "gpu": 44,
+      "utility": 89,
+      "other": 102,
+      "renderers": 4
+    },
+    {
+      "stage": "model downloaded and cached (worker not started yet)",
+      "total": 775,
+      "browser": 130,
+      "renderer": 407,
+      "gpu": 45,
+      "utility": 90,
+      "other": 102,
+      "renderers": 4
+    },
+    {
+      "stage": "after first recognition (model loaded in worker)",
+      "total": 1060,
+      "browser": 145,
+      "renderer": 622,
+      "gpu": 44,
+      "utility": 146,
+      "other": 102,
+      "renderers": 4,
+      "loadMs": 3620,
+      "firstMs": 5309
+    },
+    {
+      "stage": "after 6 more recognitions",
+      "total": 1119,
+      "browser": 146,
+      "renderer": 680,
+      "gpu": 45,
+      "utility": 146,
+      "other": 102,
+      "renderers": 4
+    },
+    {
+      "stage": "after 12 more recognitions",
+      "total": 1107,
+      "browser": 145,
+      "renderer": 667,
+      "gpu": 46,
+      "utility": 146,
+      "other": 102,
+      "renderers": 4
+    },
+    {
+      "stage": "left the Lab (worker should be released)",
+      "total": 766,
+      "browser": 132,
+      "renderer": 340,
+      "gpu": 46,
+      "utility": 146,
+      "other": 102,
+      "renderers": 4
+    },
+    {
+      "stage": "model deleted",
+      "total": 738,
+      "browser": 132,
+      "renderer": 312,
+      "gpu": 46,
+      "utility": 146,
+      "other": 102,
+      "renderers": 4
+    }
+  ],
+  "leakCurve": [
+    {
+      "n": 6,
+      "total": 1119,
+      "renderer": 680
+    },
+    {
+      "n": 12,
+      "total": 1107,
+      "renderer": 667
+    }
+  ],
+  "repeatedInference": {
+    "n": 12,
+    "medianMs": 1096,
+    "perClipMs": {
+      "5.34s": [
+        669,
+        635,
+        602,
+        570
+      ],
+      "9.42s": [
+        1132,
+        1083,
+        1096,
+        1005
+      ],
+      "27.54s": [
+        4063,
+        3488,
+        3780,
+        3671
+      ]
+    }
+  }
+}
