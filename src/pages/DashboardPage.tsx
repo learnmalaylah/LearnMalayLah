@@ -26,6 +26,7 @@ import { PassportStamp } from '../components/PassportStamp';
 import { RimauMascot } from '../components/RimauMascot';
 import { RoadmapScenery, RoadmapTrailDecor } from '../components/RoadmapScenery';
 import { useAppState } from '../context/AppStateContext';
+import { useOptionalAuth } from '../context/AuthContext';
 import { getCourse, getPlayableLessons } from '../curriculum';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { computeCourseProgression, type LessonRoadmapStatus } from '../engine/progression';
@@ -58,6 +59,8 @@ function buildCurvePath(x1: number, y1: number, x2: number, y2: number): string 
 
 export function DashboardPage() {
   const { state, resolvedTheme, effectiveReducedMotion } = useAppState();
+  const auth = useOptionalAuth();
+  const isAuthenticated = Boolean(auth?.user);
   const activeCourse = getCourse(state.profile.activeCourse);
   const isMsUi = activeCourse.id === 'ms-to-en';
   const isDark = resolvedTheme === 'dark';
@@ -70,7 +73,9 @@ export function DashboardPage() {
   } | null>(null);
   const primaryStopRef = useRef<HTMLDivElement | null>(null);
 
-  const progression = computeCourseProgression(activeCourse.id, state.progress);
+  const progression = computeCourseProgression(activeCourse.id, state.progress, {
+    isAuthenticated,
+  });
   const currentLesson = progression.currentLesson;
   const currentLessonStatus = currentLesson ? progression.lessonsById[currentLesson.id] : null;
   const activeUnitStatus =
@@ -657,39 +662,54 @@ export function DashboardPage() {
                   </div>
                 )}
 
-                {/* Non-shifting Inline Prerequisite Notice When Learner Taps a Locked Stop */}
+                {/* Non-shifting Inline Prerequisite or Free-Account Notice When Learner Taps a Locked Stop */}
                 {activeLockedInUnit && (
                   <div className="locked-prereq-callout animate-rise" role="status">
                     <div className="locked-prereq-text">
                       <Lock size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
                       <span>
-                        {isMsUi
-                          ? `Lengkapkan Pelajaran ${
-                              activeLockedInUnit.prerequisiteLesson?.order ??
-                              activeLockedInUnit.lesson.order - 1
-                            } (${
-                              activeLockedInUnit.prerequisiteLesson?.title ?? ''
-                            }) dalam Unit ${unit.order} terlebih dahulu untuk membuka hentian ini.`
-                          : `Complete Lesson ${
-                              activeLockedInUnit.prerequisiteLesson?.order ??
-                              activeLockedInUnit.lesson.order - 1
-                            } (${
-                              activeLockedInUnit.prerequisiteLesson?.title ?? ''
-                            }) in Unit ${unit.order} first to unlock this stop.`}
+                        {activeLockedInUnit.requiresAccount
+                          ? isMsUi
+                            ? `Cipta akaun percuma untuk membuka Unit ${unit.order} dan seterusnya. Semua kemajuan Unit 1 anda akan disimpan.`
+                            : `Create a free account to unlock Unit ${unit.order} and beyond. All your Unit 1 XP and vocabulary stay saved.`
+                          : isMsUi
+                            ? `Lengkapkan Pelajaran ${
+                                activeLockedInUnit.prerequisiteLesson?.order ??
+                                activeLockedInUnit.lesson.order - 1
+                              } (${
+                                activeLockedInUnit.prerequisiteLesson?.title ?? ''
+                              }) dalam Unit ${unit.order} terlebih dahulu untuk membuka hentian ini.`
+                            : `Complete Lesson ${
+                                activeLockedInUnit.prerequisiteLesson?.order ??
+                                activeLockedInUnit.lesson.order - 1
+                              } (${
+                                activeLockedInUnit.prerequisiteLesson?.title ?? ''
+                              }) in Unit ${unit.order} first to unlock this stop.`}
                       </span>
                     </div>
-                    {unitStatus.nextLesson && (
+                    {activeLockedInUnit.requiresAccount ? (
                       <Link
-                        to={`/lesson/${activeCourse.id}/${unitStatus.nextLesson.id}`}
+                        to={`/auth?mode=register&returnTo=${encodeURIComponent(
+                          `/lesson/${activeCourse.id}/${activeLockedInUnit.lesson.id}`,
+                        )}`}
                         className="btn btn-primary btn-sm"
                       >
-                        <Play size={14} aria-hidden="true" />
-                        <span>
-                          {isMsUi
-                            ? `Pergi ke Pelajaran ${unitStatus.nextLesson.order}`
-                            : `Go to Lesson ${unitStatus.nextLesson.order}`}
-                        </span>
+                        <span>{isMsUi ? 'Cipta akaun percuma' : 'Create free account'}</span>
                       </Link>
+                    ) : (
+                      unitStatus.nextLesson && (
+                        <Link
+                          to={`/lesson/${activeCourse.id}/${unitStatus.nextLesson.id}`}
+                          className="btn btn-primary btn-sm"
+                        >
+                          <Play size={14} aria-hidden="true" />
+                          <span>
+                            {isMsUi
+                              ? `Pergi ke Pelajaran ${unitStatus.nextLesson.order}`
+                              : `Go to Lesson ${unitStatus.nextLesson.order}`}
+                          </span>
+                        </Link>
+                      )
                     )}
                   </div>
                 )}
@@ -726,6 +746,60 @@ export function DashboardPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Friendly Rimau Invitation for Guests After Unit 1 */}
+              {!isAuthenticated && unit.order === 1 && nextUnitObj?.requiresAccount && (
+                <section
+                  id="guest-unit2-invite"
+                  className="card-elevated card-padded animate-rise"
+                  aria-label="Create a free account to continue"
+                  style={{
+                    display: 'grid',
+                    gap: '14px',
+                    borderColor: 'var(--brand-primary)',
+                    background: 'linear-gradient(155deg, var(--brand-primary-soft) 0%, var(--bg-surface) 100%)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <RimauMascot size="sm" mood="thumbs-up" />
+                    <div>
+                      <span
+                        className="badge badge-formal"
+                        style={{ marginBottom: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                      >
+                        <Lock size={12} aria-hidden="true" />
+                        <span>{isMsUi ? 'Akaun Percuma' : 'Free Account'}</span>
+                      </span>
+                      <h3 style={{ fontSize: '1.1rem', margin: 0 }}>
+                        {isMsUi
+                          ? 'Teruskan ke Unit 2 dan seterusnya secara percuma!'
+                          : 'Unlock Unit 2 & beyond with a free account!'}
+                      </h3>
+                    </div>
+                  </div>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                    {isMsUi
+                      ? 'Unit 1 percuma sepenuhnya untuk tetamu. Cipta akaun percuma untuk membuka semua unit seterusnya — semua XP, kosa kata dan kemajuan anda kekal tersimpan.'
+                      : 'Guests can finish all of Unit 1. Create a free account to unlock Unit 2 and every upcoming unit — all your XP, vocabulary, and progress stay saved.'}
+                  </p>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <Link
+                      to="/auth?mode=register&returnTo=%2Flearn"
+                      className="btn btn-primary"
+                      id="guest-invite-register-btn"
+                    >
+                      {isMsUi ? 'Cipta akaun percuma' : 'Create free account'}
+                    </Link>
+                    <Link
+                      to="/auth?mode=signin&returnTo=%2Flearn"
+                      className="btn btn-secondary"
+                      id="guest-invite-signin-btn"
+                    >
+                      {isMsUi ? 'Log masuk' : 'Sign in'}
+                    </Link>
+                  </div>
+                </section>
+              )}
 
               {/* Continuous Visual Destination Transition Bridge Between Units */}
               {nextUnitObj && nextWorld && nextWorldCopy && (

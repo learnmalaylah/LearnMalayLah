@@ -183,7 +183,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolvedTheme);
-  }, [resolvedTheme]);
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem('lml_theme_v1', resolvedTheme);
+    } catch {
+      // ignore storage restrictions
+    }
+  }, [resolvedTheme, isHydrated]);
 
   useEffect(() => {
     document.documentElement.setAttribute(

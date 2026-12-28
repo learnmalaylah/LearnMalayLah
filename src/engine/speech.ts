@@ -1,4 +1,5 @@
 import { getStaticAudioAsset } from '../curriculum/audioManifest';
+import { ensurePlaybackAudioSession } from './audioSession';
 import { stopSoundEffects } from './soundEffects';
 
 export interface SpeechAvailability {
@@ -36,8 +37,8 @@ let voicesListenerAttached = false;
 let sharedHtmlAudio: HTMLAudioElement | null = null;
 let activeHtmlAudio: HTMLAudioElement | null = null;
 
-// Unlocked Web Audio API MP3 decoder fallback (works reliably on iOS Safari & installed PWAs
-// even if <audio> HTTP 206 Range requests are blocked by a proxy or service worker)
+// Unlocked Web Audio API MP3 decoder + fast RAM playback cache (works reliably on iOS Safari &
+// installed PWAs even if <audio> HTTP 206 Range requests are slow or blocked by a proxy)
 let speechAudioCtx: AudioContext | null = null;
 let activeWebAudioSource: AudioBufferSourceNode | null = null;
 let activeWebAudioBuffer: AudioBuffer | null = null;
@@ -47,7 +48,21 @@ let activeWebAudioOffset = 0;
 let activeWebAudioPaused = false;
 let activeProgressRaf: number | null = null;
 let activeProgressCb: ((currentTime: number, duration: number) => void) | null = null;
+
+const MAX_RAM_AUDIO_ENTRIES = 40;
 const decodedBufferCache = new Map<string, AudioBuffer>();
+const prefetchedArrayBufferCache = new Map<string, ArrayBuffer>();
+const inflightPrefetchMap = new Map<string, Promise<ArrayBuffer | null>>();
+
+function setBoundedCache<T>(cache: Map<string, T>, key: string, value: T): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_RAM_AUDIO_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, value);
+}
 
 let activeOnEnd: (() => void) | null = null;
 let playbackSeq = 0;
@@ -303,6 +318,7 @@ export function pauseSpeech(): boolean {
 }
 
 export function resumeSpeech(): boolean {
+  ensurePlaybackAudioSession();
   const seq = playbackSeq;
   if (activeHtmlAudio && activeHtmlAudio.paused && !activeHtmlAudio.ended) {
     try {
@@ -420,12 +436,79 @@ function dataUriToArrayBuffer(dataUri: string): ArrayBuffer | null {
   }
 }
 
+function prefetchAudioUrl(resolvedUrl: string): Promise<ArrayBuffer | null> {
+  const existing = prefetchedArrayBufferCache.get(resolvedUrl);
+  if (existing) return Promise.resolve(existing);
+
+  const inflight = inflightPrefetchMap.get(resolvedUrl);
+  if (inflight) return inflight;
+
+  if (typeof fetch !== 'function' || /^(?:data:|blob:)/i.test(resolvedUrl)) {
+    return Promise.resolve(null);
+  }
+
+  const task = fetch(resolvedUrl)
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength === 0) return null;
+      setBoundedCache(prefetchedArrayBufferCache, resolvedUrl, buf);
+
+      // If Web AudioContext is already unlocked and running, pre-decode in background for <5 ms taps
+      if (
+        speechAudioCtx &&
+        speechAudioCtx.state === 'running' &&
+        typeof speechAudioCtx.decodeAudioData === 'function' &&
+        !decodedBufferCache.has(resolvedUrl)
+      ) {
+        void speechAudioCtx
+          .decodeAudioData(buf.slice(0))
+          .then((decoded) => {
+            setBoundedCache(decodedBufferCache, resolvedUrl, decoded);
+          })
+          .catch(() => {
+            // ignore background decode failures; HTMLAudioElement remains available
+          });
+      }
+      return buf;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inflightPrefetchMap.delete(resolvedUrl);
+    });
+
+  inflightPrefetchMap.set(resolvedUrl, task);
+  return task;
+}
+
+/**
+ * Lightweight, non-blocking preloader for the current and upcoming exercise's MP3 assets.
+ * Fetches through the existing CacheFirst Service Worker (learnmalaylah-audio-v4) and keeps
+ * a bounded in-memory copy so tapping Listen or Slow starts near-instantly.
+ */
+export function preloadLessonAudio(audioIds: Array<string | undefined>): void {
+  if (typeof window === 'undefined' || window.location?.protocol === 'blob:') return;
+  const seen = new Set<string>();
+  for (const id of audioIds) {
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const asset = getStaticAudioAsset(id);
+    if (!asset) continue;
+    const primaryUrl = resolveStaticAudioUrl(asset.src);
+    void prefetchAudioUrl(primaryUrl);
+    if (asset.slowSrc) {
+      void prefetchAudioUrl(resolveStaticAudioUrl(asset.slowSrc));
+    }
+  }
+}
+
 async function playViaWebAudio({
   cacheKey,
   url,
   dataUri,
   playbackRate,
   seq,
+  onStart,
   onEnd,
 }: {
   cacheKey: string;
@@ -433,6 +516,7 @@ async function playViaWebAudio({
   dataUri?: string;
   playbackRate: number;
   seq: number;
+  onStart?: () => void;
   onEnd?: () => void;
 }): Promise<boolean> {
   const ctx = getSpeechAudioContext();
@@ -448,14 +532,12 @@ async function playViaWebAudio({
       let arrayBuf: ArrayBuffer | null = null;
       if (dataUri) {
         arrayBuf = dataUriToArrayBuffer(dataUri);
-      } else if (url && typeof fetch === 'function') {
-        const res = await fetch(url);
-        if (!res.ok) return false;
-        arrayBuf = await res.arrayBuffer();
+      } else if (url) {
+        arrayBuf = prefetchedArrayBufferCache.get(url) ?? (await prefetchAudioUrl(url));
       }
       if (!arrayBuf || seq !== playbackSeq) return false;
       audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
-      decodedBufferCache.set(cacheKey, audioBuffer);
+      setBoundedCache(decodedBufferCache, cacheKey, audioBuffer);
     }
 
     if (seq !== playbackSeq) return false;
@@ -490,6 +572,7 @@ async function playViaWebAudio({
     activeWebAudioOffset = 0;
     activeWebAudioPaused = false;
     activeOnEnd = onEnd ?? null;
+    onStart?.();
     source.start(0);
     startProgressLoop(seq);
     return true;
@@ -580,13 +663,10 @@ function playHtmlAudioSrc({
     // ignore
   }
 
+  // Avoid redundant audio.load() which tears down the pipeline and adds latency before play().
+  // Assigning audio.src initiates loading automatically; reusing the same src seeks to 0 instantly.
   if (audio.src !== src) {
     audio.src = src;
-    try {
-      audio.load();
-    } catch {
-      // ignore in jsdom
-    }
   } else {
     try {
       audio.currentTime = 0;
@@ -634,23 +714,28 @@ function playHtmlAudioSrc({
 
 /**
  * Static-first, mobile-safe (iOS Safari + Android Chrome + PWA) audio playback:
- * 1. Synchronously unlocks Web AudioContext and plays the static MP3 via a shared HTMLAudioElement.
- * 2. If HTMLAudioElement fails (e.g. iOS Safari Service Worker range quirk or blob: preview),
- *    seamlessly decodes and plays the exact same Kore/Aoede MP3 via Web Audio API (or inline bundle).
- * 3. Never silently substitutes robotic browser TTS for pending curriculum recordings.
+ * 1. Sets `navigator.audioSession.type = 'playback'` where supported (iOS 17+ silent-mode playback).
+ * 2. If the clip is already preloaded/decoded in RAM, starts immediately via Web Audio (<5 ms).
+ * 3. Otherwise plays immediately via the shared HTMLAudioElement (without redundant .load() resets)
+ *    while warming the RAM cache in the background for instant replays.
+ * 4. If HTMLAudioElement fails (e.g. Safari Range quirk or blob: preview), seamlessly falls back
+ *    to Web Audio decode or the lazy inline MP3 bundle — never robotic browser TTS for pending clips.
  */
 export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult {
   const { audioId, slow = false, onStart, onEnd, onProgress } = options;
   stopSpeech();
   stopSoundEffects();
 
-  // Synchronously unlock Web AudioContext inside user gesture so iOS Safari backup always works
-  getSpeechAudioContext();
+  // Request media playback audio session (feature-detected; helps iOS play in silent mode & after mic use)
+  ensurePlaybackAudioSession();
+
+  // Synchronously unlock Web AudioContext inside user gesture so fast RAM & iOS fallback work reliably
+  const ctx = getSpeechAudioContext();
   const seq = playbackSeq;
   activeProgressCb = onProgress ?? null;
 
   const staticAsset = getStaticAudioAsset(audioId);
-  if (staticAsset && (typeof Audio !== 'undefined' || speechAudioCtx)) {
+  if (staticAsset && (typeof Audio !== 'undefined' || ctx)) {
     const rawSrc = slow && staticAsset.slowSrc ? staticAsset.slowSrc : staticAsset.src;
     const resolvedUrl = resolveStaticAudioUrl(rawSrc);
     const playbackRate = slow && !staticAsset.slowSrc ? 0.72 : 1.0;
@@ -659,7 +744,6 @@ export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult 
     const playWebAudioOrInlineFallback = () => {
       if (seq !== playbackSeq) return;
       void (async () => {
-        // First try decoding the static MP3 directly over fetch -> Web Audio API (bypasses Safari 206 quirks!)
         if (!isBlobPreview) {
           const decodedOk = await playViaWebAudio({
             cacheKey: resolvedUrl,
@@ -671,7 +755,6 @@ export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult 
           if (decodedOk || seq !== playbackSeq) return;
         }
 
-        // Next try lazy-loaded inline MP3 bundle (for blob: previews or offline edge cases)
         const bundle = await loadInlineAudioBundle();
         if (seq !== playbackSeq) return;
         const inlineUri = bundle[staticAsset.audioId];
@@ -716,6 +799,36 @@ export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult 
         return { ok: true, source: 'static', voiceName: staticAsset.speaker };
       }
 
+      // Fast path: if already decoded or prefetched in RAM and Web Audio is available, play with near-zero latency
+      if (
+        ctx &&
+        typeof ctx.decodeAudioData === 'function' &&
+        (decodedBufferCache.has(resolvedUrl) || prefetchedArrayBufferCache.has(resolvedUrl))
+      ) {
+        void playViaWebAudio({
+          cacheKey: resolvedUrl,
+          url: resolvedUrl,
+          playbackRate,
+          seq,
+          onStart,
+          onEnd,
+        }).then((ok) => {
+          if (!ok && seq === playbackSeq) {
+            playHtmlAudioSrc({
+              src: resolvedUrl,
+              playbackRate,
+              seq,
+              onStart,
+              onEnd,
+              onFailure: playWebAudioOrInlineFallback,
+            });
+          }
+        });
+        return { ok: true, source: 'static', voiceName: staticAsset.speaker };
+      }
+
+      // Cold path: start shared HTMLAudioElement immediately and warm RAM cache in parallel for instant replays
+      void prefetchAudioUrl(resolvedUrl);
       playHtmlAudioSrc({
         src: resolvedUrl,
         playbackRate,

@@ -637,7 +637,7 @@ const sequencedUnits = assignSequentialLessonOrder([
 
 export const enToMsCourse: Course = {
   id: 'en-to-ms',
-  title: 'English → Malaysian Malay',
+  title: 'English → Malay',
   nativeTitle: 'Bahasa Melayu Malaysia',
   subtitle: 'Everyday Malay for life in Malaysia',
   sourceLocale: 'en',

@@ -36,6 +36,7 @@ import { RimauMascot } from '../components/RimauMascot';
 import type { RimauAnimationState } from '../components/rimauStates';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { useAppState } from '../context/AppStateContext';
+import { useOptionalAuth } from '../context/AuthContext';
 import { getLessonById, getPlayableLessons } from '../curriculum';
 import type { CourseDirection, Exercise, WordMatchExercise } from '../curriculum/types';
 import {
@@ -52,7 +53,7 @@ import { LessonSpeakingExercise } from '../components/LessonSpeakingExercise';
 import { getLessonSpeakingExercises } from '../curriculum/speakingExercises';
 import { getHeartsSnapshot } from '../engine/hearts';
 import { getLessonAccessStatus } from '../engine/progression';
-import { stopSpeech } from '../engine/speech';
+import { preloadLessonAudio, stopSpeech } from '../engine/speech';
 import { useFeedback } from '../hooks/useFeedback';
 import './LessonPage.css';
 
@@ -132,6 +133,8 @@ function LessonSession({
 }) {
   const { state, isHydrated, featureFlags, recordLessonCompletion, recordHeartPenalty } =
     useAppState();
+  const auth = useOptionalAuth();
+  const isAuthenticated = Boolean(auth?.user);
   const speakingAccess = useSpeakingBetaAccess();
   const { playSfx, vibrate } = useFeedback();
   const [searchParams] = useSearchParams();
@@ -140,7 +143,7 @@ function LessonSession({
   const lesson = lessonId ? getLessonById(validCourseId, lessonId) : undefined;
   const devBypass = import.meta.env.DEV && searchParams.get('devUnlock') === '1';
   const accessStatus = lesson
-    ? getLessonAccessStatus(validCourseId, lesson.id, state.progress)
+    ? getLessonAccessStatus(validCourseId, lesson.id, state.progress, { isAuthenticated })
     : null;
 
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
@@ -185,6 +188,24 @@ function LessonSession({
       stopSpeech();
     };
   }, []);
+
+  // Lightly preload the current and next exercise's Kore/Aoede MP3 clips so tapping Listen/Slow feels instant
+  useEffect(() => {
+    if (phase !== 'playing' || queue.length === 0) return;
+    const ids: Array<string | undefined> = [];
+    for (const ex of [queue[currentIdx], queue[currentIdx + 1]]) {
+      if (!ex) continue;
+      if (ex.audioId) ids.push(ex.audioId);
+      if ('options' in ex && Array.isArray(ex.options)) {
+        for (const opt of ex.options) {
+          if ('audioId' in opt && typeof opt.audioId === 'string') {
+            ids.push(opt.audioId);
+          }
+        }
+      }
+    }
+    preloadLessonAudio(ids);
+  }, [phase, currentIdx, queue]);
 
   const resetExerciseState = () => {
     stopSpeech();
@@ -538,68 +559,107 @@ function LessonSession({
         >
           <span
             className="badge badge-neutral"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Lock size={14} aria-hidden="true" />
-            <span>{isMsUi ? 'Destinasi Terkunci' : 'Stop Locked'}</span>
-          </span>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Lock size={14} aria-hidden="true" />
+              <span>
+                {accessStatus.requiresAccount
+                  ? isMsUi
+                    ? 'Akaun Percuma Diperlukan'
+                    : 'Free Account Required'
+                  : isMsUi
+                    ? 'Destinasi Terkunci'
+                    : 'Stop Locked'}
+              </span>
+            </span>
 
-          <RimauMascot
-            size="sm"
-            mood="thinking"
-            priority
-            speech={
-              isMsUi
-                ? `Hampir sampai! Lengkapkan Pelajaran ${prereq?.order ?? lesson.order - 1} dahulu sebelum membuka hentian ini.`
-                : `Almost there! Finish Lesson ${prereq?.order ?? lesson.order - 1} first to unlock this Malaysian stop.`
-            }
-          />
+            <RimauMascot
+              size="sm"
+              mood={accessStatus.requiresAccount ? 'thumbs-up' : 'thinking'}
+              priority
+              speech={
+                accessStatus.requiresAccount
+                  ? isMsUi
+                    ? 'Syabas mencuba Unit 1! Cipta akaun percuma untuk membuka Unit 2 dan semua unit seterusnya — kemajuan anda kekal tersimpan.'
+                    : 'Love your progress! Create a free account to unlock Unit 2 and beyond — all your XP and vocabulary stay saved.'
+                  : isMsUi
+                    ? `Hampir sampai! Lengkapkan Pelajaran ${prereq?.order ?? lesson.order - 1} dahulu sebelum membuka hentian ini.`
+                    : `Almost there! Finish Lesson ${prereq?.order ?? lesson.order - 1} first to unlock this Malaysian stop.`
+              }
+            />
 
-          <div>
-            <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.6rem)', marginBottom: '6px' }}>
-              {isMsUi ? `Pelajaran ${lesson.order}: ${lesson.title}` : `Lesson ${lesson.order}: ${lesson.title}`}
-            </h1>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', maxWidth: '46ch' }}>
-              {prereq
-                ? isMsUi
-                  ? `Lengkapkan Pelajaran ${prereq.order} (${prereq.title}) terlebih dahulu untuk membuka pelajaran ini.`
-                  : `Complete Lesson ${prereq.order} (${prereq.title}) first to unlock this lesson.`
-                : isMsUi
-                  ? 'Lengkapkan pelajaran sebelumnya terlebih dahulu untuk meneruskan kembara anda.'
-                  : 'Complete your earlier stops first to continue your Malaysian adventure.'}
-            </p>
-          </div>
+            <div>
+              <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.6rem)', marginBottom: '6px' }}>
+                {isMsUi ? `Pelajaran ${lesson.order}: ${lesson.title}` : `Lesson ${lesson.order}: ${lesson.title}`}
+              </h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', maxWidth: '46ch' }}>
+                {accessStatus.requiresAccount
+                  ? isMsUi
+                    ? 'Tetamu boleh melengkapkan seluruh Unit 1 secara percuma. Cipta akaun percuma untuk meneruskan ke Unit 2 dan seterusnya.'
+                    : 'Guest learners can complete all of Unit 1. Create a free account to unlock Unit 2 and every unit beyond — completely free.'
+                  : prereq
+                    ? isMsUi
+                      ? `Lengkapkan Pelajaran ${prereq.order} (${prereq.title}) terlebih dahulu untuk membuka pelajaran ini.`
+                      : `Complete Lesson ${prereq.order} (${prereq.title}) first to unlock this lesson.`
+                    : isMsUi
+                      ? 'Lengkapkan pelajaran sebelumnya terlebih dahulu untuk meneruskan kembara anda.'
+                      : 'Complete your earlier stops first to continue your Malaysian adventure.'}
+              </p>
+            </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              width: '100%',
-              maxWidth: '320px',
-              marginTop: '4px',
-            }}
-          >
-            {currentStop && (
-              <Link
-                to={`/lesson/${validCourseId}/${currentStop.id}`}
-                className="btn btn-primary btn-lg btn-block"
-              >
-                <span>
-                  {isMsUi
-                    ? `Pergi ke Pelajaran ${currentStop.order}: ${currentStop.title}`
-                    : `Go to Lesson ${currentStop.order}: ${currentStop.title}`}
-                </span>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                width: '100%',
+                maxWidth: '320px',
+                marginTop: '4px',
+              }}
+            >
+              {accessStatus.requiresAccount ? (
+                <>
+                  <Link
+                    to={`/auth?mode=register&returnTo=${encodeURIComponent(
+                      `/lesson/${validCourseId}/${lesson.id}`,
+                    )}`}
+                    className="btn btn-primary btn-lg btn-block"
+                    id="lesson-guest-gate-register"
+                  >
+                    <span>{isMsUi ? 'Cipta akaun percuma' : 'Create free account'}</span>
+                  </Link>
+                  <Link
+                    to={`/auth?mode=signin&returnTo=${encodeURIComponent(
+                      `/lesson/${validCourseId}/${lesson.id}`,
+                    )}`}
+                    className="btn btn-secondary btn-block"
+                    id="lesson-guest-gate-signin"
+                  >
+                    <span>{isMsUi ? 'Log masuk' : 'Sign in'}</span>
+                  </Link>
+                </>
+              ) : (
+                currentStop && (
+                  <Link
+                    to={`/lesson/${validCourseId}/${currentStop.id}`}
+                    className="btn btn-primary btn-lg btn-block"
+                  >
+                    <span>
+                      {isMsUi
+                        ? `Pergi ke Pelajaran ${currentStop.order}: ${currentStop.title}`
+                        : `Go to Lesson ${currentStop.order}: ${currentStop.title}`}
+                    </span>
+                  </Link>
+                )
+              )}
+              <Link to="/learn" className="btn btn-ghost btn-block">
+                {isMsUi ? 'Kembali ke Peta Kembara' : 'Back to Adventure Roadmap'}
               </Link>
-            )}
-            <Link to="/learn" className="btn btn-secondary btn-block">
-              {isMsUi ? 'Kembali ke Peta Kembara' : 'Back to Adventure Roadmap'}
-            </Link>
+            </div>
           </div>
         </div>
-      </div>
-    );
-  }
+      );
+    }
 
   const progressPct =
     phase === 'intro'
@@ -1597,6 +1657,12 @@ function LessonSession({
                     )}
                   </div>
                 </div>
+
+                {evaluation.acceptedWithTypo && evaluation.typoCorrection && (
+                  <p className="dock-feedback-answer" style={{ color: 'var(--brand-primary-ink)' }}>
+                    {evaluation.typoCorrection}
+                  </p>
+                )}
 
                 {!evaluation.isCorrect && (
                   <p className="dock-feedback-answer">

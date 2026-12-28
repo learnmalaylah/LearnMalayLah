@@ -4,6 +4,11 @@ import type { LessonProgressRecord, ProgressState } from '../storage/types';
 
 export type LessonUnlockState = 'mastered' | 'completed' | 'current' | 'unlocked' | 'locked';
 
+export interface ProgressionAccessOptions {
+  /** When explicitly false (guest mode), only Unit 1 is unlocked; Units 2+ require a free account. */
+  isAuthenticated?: boolean;
+}
+
 export interface LessonRoadmapStatus {
   lesson: Lesson;
   unit: Unit;
@@ -11,6 +16,8 @@ export interface LessonRoadmapStatus {
   unitStepIndex: number;
   state: LessonUnlockState;
   isUnlocked: boolean;
+  /** True when locked specifically because guest access is limited to Unit 1 */
+  requiresAccount?: boolean;
   isCompleted: boolean;
   isMastered: boolean;
   /** True for the learner's primary next lesson on the whole course */
@@ -27,6 +34,8 @@ export interface LessonRoadmapStatus {
 export interface UnitRoadmapStatus {
   unit: Unit;
   isUnlocked: boolean;
+  /** True when locked specifically because guest access is limited to Unit 1 */
+  requiresAccount?: boolean;
   isCompleted: boolean;
   completedCount: number;
   totalPlayableCount: number;
@@ -88,7 +97,9 @@ export const LEGACY_LESSON_SPLIT_MAP: Record<string, string[]> = {
 export function computeCourseProgression(
   courseId: CourseDirection,
   progress: Pick<ProgressState, 'lessons' | 'unlockedOverrides' | 'lastStudiedUnitByCourse'>,
+  options?: ProgressionAccessOptions,
 ): CourseProgressionSummary {
+  const isGuestRestricted = options?.isAuthenticated === false;
   const course = getCourse(courseId);
   const playableOrdered = getPlayableLessons(courseId);
   const overrideSet = new Set(progress.unlockedOverrides?.[courseId] ?? []);
@@ -111,12 +122,14 @@ export function computeCourseProgression(
     nextLesson: Lesson | null;
     completedCount: number;
     isCompleted: boolean;
+    requiresAccount: boolean;
   }> = [];
 
   for (const unit of course.units) {
     const unitPlayable = unit.lessons.filter((l) => l.status === 'playable');
     const unlockedIds = new Set<string>();
     const prereqs = new Map<string, Lesson | null>();
+    const unitRequiresAccount = isGuestRestricted && unit.order > 1;
 
     // Track highest completed index in this unit so existing learners who already progressed
     // past a newly inserted grammar lesson can revisit it freely without being locked out.
@@ -129,6 +142,11 @@ export function computeCourseProgression(
 
     for (let i = 0; i < unitPlayable.length; i += 1) {
       const lesson = unitPlayable[i];
+      if (unitRequiresAccount) {
+        prereqs.set(lesson.id, null);
+        continue;
+      }
+
       const rec = progress.lessons[lesson.id];
       const prevLessonInUnit = i > 0 ? unitPlayable[i - 1] : null;
       const prevCompleted = prevLessonInUnit
@@ -157,10 +175,11 @@ export function computeCourseProgression(
       isLessonCompletedRecord(progress.lessons[l.id]),
     ).length;
     const isCompleted = unitPlayable.length > 0 && completedCount === unitPlayable.length;
-    const nextLesson =
-      unitPlayable.find(
-        (l) => unlockedIds.has(l.id) && !isLessonCompletedRecord(progress.lessons[l.id]),
-      ) ?? null;
+    const nextLesson = unitRequiresAccount
+      ? null
+      : (unitPlayable.find(
+          (l) => unlockedIds.has(l.id) && !isLessonCompletedRecord(progress.lessons[l.id]),
+        ) ?? null);
 
     preliminaryUnits.push({
       unit,
@@ -170,17 +189,19 @@ export function computeCourseProgression(
       nextLesson,
       completedCount,
       isCompleted,
+      requiresAccount: unitRequiresAccount,
     });
   }
 
   // Choose primary continuation unit:
-  // 1) Most recently studied unit (from lastStudiedUnitByCourse or latest lesson completedAt) if it still has a nextLesson
-  // 2) First unit with an incomplete nextLesson
-  // 3) First unmastered lesson across the course, or the final lesson
+  // 1) Most recently studied unlocked unit (from lastStudiedUnitByCourse or latest lesson completedAt) if it still has a nextLesson
+  // 2) First unlocked unit with an incomplete nextLesson
+  // 3) First unmastered unlocked lesson across the course, or the final unlocked lesson
   let recentUnitId: string | null = progress.lastStudiedUnitByCourse?.[courseId] ?? null;
   if (!recentUnitId) {
     let latestTs = -1;
     for (const entry of preliminaryUnits) {
+      if (entry.requiresAccount) continue;
       for (const l of entry.unitPlayable) {
         const ts = progress.lessons[l.id]?.completedAt ?? -1;
         if (ts > latestTs) {
@@ -191,31 +212,41 @@ export function computeCourseProgression(
     }
   }
 
+  const accessibleUnits = preliminaryUnits.filter((u) => !u.requiresAccount);
   const recentUnitEntry = recentUnitId
-    ? preliminaryUnits.find((u) => u.unit.id === recentUnitId && u.nextLesson !== null)
+    ? accessibleUnits.find((u) => u.unit.id === recentUnitId && u.nextLesson !== null)
     : undefined;
-  const firstIncompleteUnit = preliminaryUnits.find((u) => u.nextLesson !== null);
-  const primaryUnitEntry = recentUnitEntry ?? firstIncompleteUnit ?? preliminaryUnits[0];
+  const firstIncompleteUnit = accessibleUnits.find((u) => u.nextLesson !== null);
+  const primaryUnitEntry = recentUnitEntry ?? firstIncompleteUnit ?? accessibleUnits[0] ?? preliminaryUnits[0];
 
-  const firstUnmastered = playableOrdered.find(
+  const accessiblePlayable = accessibleUnits.flatMap((u) => u.unitPlayable);
+  const firstUnmastered = accessiblePlayable.find(
     (l) => progress.lessons[l.id]?.status !== 'mastered',
   );
   const currentLesson =
     primaryUnitEntry?.nextLesson ??
     firstUnmastered ??
-    playableOrdered[playableOrdered.length - 1] ??
+    accessiblePlayable[accessiblePlayable.length - 1] ??
     null;
   const activeUnitId = primaryUnitEntry?.unit.id ?? null;
 
   const unitStatuses: UnitRoadmapStatus[] = preliminaryUnits.map((entry) => {
-    const { unit, unitPlayable, unlockedIds, prereqs, nextLesson, completedCount, isCompleted } =
-      entry;
+    const {
+      unit,
+      unitPlayable,
+      unlockedIds,
+      prereqs,
+      nextLesson,
+      completedCount,
+      isCompleted,
+      requiresAccount,
+    } = entry;
 
     const unitLessonStatuses: LessonRoadmapStatus[] = unitPlayable.map((lesson, idx) => {
       const rec = progress.lessons[lesson.id];
       const isCompletedRec = isLessonCompletedRecord(rec);
       const isMastered = rec?.status === 'mastered';
-      const isUnlocked = unlockedIds.has(lesson.id);
+      const isUnlocked = !requiresAccount && unlockedIds.has(lesson.id);
       const isUnitCurrent = nextLesson?.id === lesson.id && isUnlocked;
       const isPrimaryCurrent = currentLesson?.id === lesson.id && isUnlocked;
 
@@ -238,6 +269,7 @@ export function computeCourseProgression(
         unitStepIndex: idx + 1,
         state,
         isUnlocked,
+        requiresAccount,
         isCompleted: isCompletedRec,
         isMastered,
         isPrimaryCurrent,
@@ -252,7 +284,8 @@ export function computeCourseProgression(
 
     return {
       unit,
-      isUnlocked: unitPlayable.length > 0,
+      isUnlocked: !requiresAccount && unitPlayable.length > 0,
+      requiresAccount,
       isCompleted,
       completedCount,
       totalPlayableCount: unitPlayable.length,
@@ -282,19 +315,22 @@ export function getLessonAccessStatus(
   courseId: CourseDirection,
   lessonId: string,
   progress: Pick<ProgressState, 'lessons' | 'unlockedOverrides' | 'lastStudiedUnitByCourse'>,
+  options?: ProgressionAccessOptions,
 ): {
   allowed: boolean;
+  requiresAccount: boolean;
   status: LessonRoadmapStatus | null;
   currentLesson: Lesson | null;
   unitCurrentLesson: Lesson | null;
 } {
-  const progression = computeCourseProgression(courseId, progress);
+  const progression = computeCourseProgression(courseId, progress, options);
   const status = progression.lessonsById[lessonId] ?? null;
   const owningUnitStatus = status
     ? progression.units.find((u) => u.unit.id === status.unit.id)
     : undefined;
   return {
     allowed: Boolean(status?.isUnlocked),
+    requiresAccount: Boolean(status?.requiresAccount),
     status,
     currentLesson: progression.currentLesson,
     unitCurrentLesson: owningUnitStatus?.nextLesson ?? progression.currentLesson,
@@ -305,11 +341,12 @@ export function getNextUnlockedLessonAfter(
   courseId: CourseDirection,
   lessonId: string,
   progress: Pick<ProgressState, 'lessons' | 'unlockedOverrides' | 'lastStudiedUnitByCourse'>,
+  options?: ProgressionAccessOptions,
 ): Lesson | null {
   const playable = getPlayableLessons(courseId);
   const idx = playable.findIndex((l) => l.id === lessonId);
   if (idx < 0 || idx + 1 >= playable.length) return null;
   const candidate = playable[idx + 1];
-  const access = getLessonAccessStatus(courseId, candidate.id, progress);
+  const access = getLessonAccessStatus(courseId, candidate.id, progress, options);
   return access.allowed ? candidate : null;
 }

@@ -1,3 +1,5 @@
+import { ensurePlaybackAudioSession } from './audioSession';
+
 export type SoundEffectId =
   | 'correct'
   | 'incorrect'
@@ -127,6 +129,7 @@ function getAudioContextConstructor(): (new () => AudioContext) | null {
  * to respect mobile Safari / Chrome autoplay policies.
  */
 export function unlockSoundEngine(): AudioContext | null {
+  ensurePlaybackAudioSession();
   const Ctor = getAudioContextConstructor();
   if (!Ctor) return null;
 

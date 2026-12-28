@@ -72,7 +72,7 @@ describe("LessonSpeakingExercise safeguards", () => {
 
     // Switch to typed fallback and pass
     await user.click(screen.getByRole("button", { name: /type instead/i }));
-    const input = screen.getByLabelText(/type the malaysian malay phrase/i);
+    const input = screen.getByLabelText(/type the malay phrase/i);
     await user.type(input, "Tidak, terima kasih.");
     await user.click(screen.getByRole("button", { name: /^check$/i }));
     expect(onPass).toHaveBeenCalledTimes(1);

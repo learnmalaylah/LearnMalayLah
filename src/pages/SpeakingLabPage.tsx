@@ -639,7 +639,7 @@ export default function SpeakingLabPage() {
           {isTyped ? (
             <form className="lab-typed-form" onSubmit={handleTypedSubmit}>
               <label htmlFor="lab-typed-input" className="lab-label">
-                Malaysian Malay phrase
+                Malay phrase
               </label>
               <div className="lab-row">
                 <input

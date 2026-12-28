@@ -133,7 +133,7 @@ describe("SpeakingExerciseCard (reusable lesson component)", () => {
     expect(screen.getByText(/optional practice/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /type instead/i }));
-    await user.type(screen.getByLabelText(/type the malaysian malay phrase/i), "Terima kasih");
+    await user.type(screen.getByLabelText(/type the malay phrase/i), "Terima kasih");
     await user.click(screen.getByRole("button", { name: /^check$/i }));
 
     expect(onComplete).toHaveBeenCalledWith(
@@ -167,7 +167,7 @@ describe("SpeakingLabPage V3 multi-mode flow", () => {
     expect(screen.getByTestId("azure-research-panel")).toBeInTheDocument();
 
     await user.selectOptions(engineSelect, "typed");
-    const input = screen.getByLabelText(/malaysian malay phrase/i);
+    const input = screen.getByLabelText(/malay phrase/i);
     await user.type(input, "Selamat pagi");
     await user.click(screen.getByRole("button", { name: /check typed answer/i }));
     expect(screen.getByText(/typed answer check/i)).toBeInTheDocument();

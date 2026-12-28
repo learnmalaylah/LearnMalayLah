@@ -26,7 +26,7 @@ describe('LearnMalayLah user flows', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Learn real Malaysian Malay, one friendly step at a time\./i,
+        name: /Learn real Malay, one friendly step at a time\./i,
       }),
     ).toBeInTheDocument();
 

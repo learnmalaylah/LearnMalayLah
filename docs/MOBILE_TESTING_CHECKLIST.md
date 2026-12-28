@@ -56,6 +56,25 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put B
 
 ---
 
+## Pre-Beta UX, Auth, Guest Gating & Silent-Mode Audio Checks (Physical Phone)
+
+| Check | iPhone Safari | Installed iOS PWA | Android Chrome |
+| :--- | :---: | :---: | :---: |
+| Fresh visitor opens in **Light mode** (no dark flash even on dark-OS phone) | [ ] | [ ] | [ ] |
+| Onboarding Step 3 shows Google, Create account, Sign in, Continue as guest | [ ] | [ ] | [ ] |
+| Email/password fields stay visible when mobile keyboard opens; eye toggle works | [ ] | [ ] | [ ] |
+| Inline **Forgot password?** sends reset link without leaving Sign in card | [ ] | [ ] | [ ] |
+| Guest can play all Unit 1 lessons; Units 2+ show free-account invite & block direct URL | [ ] | [ ] | [ ] |
+| Creating/signing into free account preserves all Unit 1 XP & unlocks Units 2+ | [ ] | [ ] | [ ] |
+| Tapping **Listen** / **Slow** in a lesson starts near-instantly (especially on replay & next card) | [ ] | [ ] | [ ] |
+| With iPhone **Ring/Silent hardware switch ON**, lesson audio & SFX play via speaker (iOS 17+ `navigator.audioSession = "playback"`) | [ ] | [ ] | N/A |
+| After finishing a **Speaking** recording, lesson **Listen** audio still plays through full speaker (not earpiece) | [ ] | [ ] | [ ] |
+| Minor spelling typo (e.g. `terma kasih`) is accepted with `"Almost perfect! The correct spelling is Terima kasih."`; `kami` vs `kita` is rejected | [ ] | [ ] | [ ] |
+
+*(Note: iOS hardware silent-switch behavior and post-microphone speaker routing can only be verified on physical iOS hardware; headless Chrome only verifies API calls and network/RAM timing.)*
+
+---
+
 ## Emergency Kill Switch (Instant Pause)
 
 To pause all online speaking inference immediately without redeploying:

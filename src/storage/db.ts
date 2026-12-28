@@ -59,7 +59,7 @@ export function createDefaultGuestState(nowMs: number = Date.now()): GuestAppSta
       learningGoal: 'living-in-malaysia',
       experienceLevel: 'brand-new',
       dailyGoalMinutes: 10,
-      theme: 'system',
+      theme: 'light',
       audioEnabled: true,
       speechRate: 0.92,
       streakEnabled: true,

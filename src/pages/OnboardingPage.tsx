@@ -1,44 +1,111 @@
-import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react';
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, CheckCircle2, Globe2, LogIn, Mail, User, UserPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
-import { InstallAppModal } from '../components/InstallAppModal';
 import { RimauMascot } from '../components/RimauMascot';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { useAppState } from '../context/AppStateContext';
+import { useOptionalAuth } from '../context/AuthContext';
 import type { CourseDirection } from '../curriculum/types';
-import { isRunningAsInstalledPwa } from '../engine/pwaInstall';
 
-const DAILY_GOALS: { minutes: 5 | 10 | 15; enLabel: string; msLabel: string }[] = [
-  { minutes: 5, enLabel: '5 min / day', msLabel: '5 min / hari' },
-  { minutes: 10, enLabel: '10 min / day', msLabel: '10 min / hari' },
-  { minutes: 15, enLabel: '15 min / day', msLabel: '15 min / hari' },
-];
+type OnboardingStep = 1 | 2 | 3;
 
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * First-time mobile-friendly 3-step onboarding:
+ *  1. Welcome to LearnMalayLah
+ *  2. Choose which language to learn (Malay or English)
+ *  3. Choose how to continue:
+ *     - Continue with Google
+ *     - Create an account with email
+ *     - Sign in to an existing account
+ *     - Continue as guest (Unit 1 free)
+ *
+ * Returning authenticated users or learners with completed onboarding go straight to /learn.
+ */
 export function OnboardingPage() {
   const { state, isHydrated, updateProfile } = useAppState();
+  const auth = useOptionalAuth();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<OnboardingStep>(1);
   const [course, setCourse] = useState<CourseDirection>(state.profile.activeCourse);
-  const [dailyMinutes, setDailyMinutes] = useState<5 | 10 | 15>(state.profile.dailyGoalMinutes);
-  const [installOpen, setInstallOpen] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const isReturning =
-    state.profile.onboardingCompleted || Object.keys(state.progress.lessons).length > 0;
-  const isInstalledPwa = isRunningAsInstalledPwa();
+  const isReturningLearner =
+    Boolean(auth?.user) ||
+    state.profile.onboardingCompleted ||
+    Object.keys(state.progress.lessons).length > 0;
 
-  if (isHydrated && isReturning) {
-    return <Navigate to="/learn" replace />;
-  }
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (auth?.user) {
+      if (!state.profile.onboardingCompleted) {
+        updateProfile({ onboardingCompleted: true });
+      }
+      navigate('/learn', { replace: true });
+      return;
+    }
+    if (isReturningLearner) {
+      navigate('/learn', { replace: true });
+    }
+  }, [auth?.user, isHydrated, isReturningLearner, navigate, state.profile.onboardingCompleted, updateProfile]);
 
   const isMsSelected = course === 'ms-to-en';
 
-  const handleStartLearning = () => {
+  const handleGoogleContinue = async () => {
+    setAuthError(null);
+    updateProfile({ activeCourse: course });
+    if (!auth) {
+      setAuthError('Sign-in service is still loading. Please try again in a moment.');
+      return;
+    }
+    setGoogleBusy(true);
+    const result = await auth.signInWithGoogle();
+    setGoogleBusy(false);
+    if (result.ok) {
+      if (result.user) {
+        updateProfile({ activeCourse: course, onboardingCompleted: true });
+        navigate('/learn', { replace: true });
+      }
+      // If mobile redirect was initiated, Firebase redirects and returns signed-in.
+      return;
+    }
+    setAuthError(result.error ?? 'Google sign-in could not be completed. Please try again or use email.');
+  };
+
+  const handleEmailAuth = (mode: 'register' | 'signin') => {
+    updateProfile({ activeCourse: course });
+    navigate(`/auth?mode=${mode}&from=onboarding&returnTo=%2Flearn`);
+  };
+
+  const handleContinueAsGuest = () => {
     updateProfile({
-      onboardingCompleted: true,
       activeCourse: course,
-      learningGoal: course === 'ms-to-en' ? 'improve-english' : 'living-in-malaysia',
-      dailyGoalMinutes: dailyMinutes,
+      onboardingCompleted: true,
     });
     navigate('/learn', { replace: true });
   };
@@ -49,220 +116,318 @@ export function OnboardingPage() {
         minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
-        padding:
-          'calc(20px + env(safe-area-inset-top, 0px)) 0 calc(32px + env(safe-area-inset-bottom, 0px))',
+        background: 'var(--bg-canvas)',
+        paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
       }}
     >
-      <div className="container-narrow">
+      <header
+        style={{
+          padding: '14px 16px',
+          borderBottom: '1px solid var(--border-subtle)',
+          background: 'var(--bg-surface)',
+        }}
+      >
         <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '16px',
-            gap: '12px',
-          }}
+          className="container-narrow"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}
         >
           <div className="brand-lockup">
             <BrandLogo size={32} />
             <span>LearnMalayLah</span>
           </div>
-          <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-            {step} / 3
-          </span>
-        </div>
 
-        <div className="progress-track" style={{ marginBottom: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ThemeToggleButton id="onboarding-theme-toggle" />
+            <span
+              className="badge badge-neutral"
+              aria-label={`Step ${step} of 3`}
+              style={{ fontWeight: 700, fontSize: '0.78rem', whiteSpace: 'nowrap' }}
+            >
+              {step} / 3
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <main
+        className="container-narrow"
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          paddingTop: '20px',
+          paddingBottom: '20px',
+        }}
+      >
+        <div
+          className="progress-track"
+          style={{ marginBottom: '18px' }}
+          role="progressbar"
+          aria-valuenow={step}
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-label="Onboarding progress"
+        >
           <div className="progress-fill" style={{ width: `${(step / 3) * 100}%` }} />
         </div>
 
-        <div className="card-elevated card-padded animate-rise">
-          {step === 1 && (
-            <div style={{ textAlign: 'center', display: 'grid', gap: '16px', padding: '10px 4px' }}>
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <RimauMascot size="md" mood="waving" priority />
-              </div>
-
-              <div style={{ display: 'grid', gap: '8px' }}>
-                <h1 style={{ fontSize: 'clamp(1.6rem, 6vw, 2.1rem)' }}>
-                  Selamat datang to LearnMalayLah!
-                </h1>
-                <p
-                  style={{
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.96rem',
-                    maxWidth: '42ch',
-                    margin: '0 auto',
-                  }}
-                >
-                  Short, friendly lessons for real everyday conversations in Malaysia.
-                </p>
-              </div>
-
-              <div style={{ display: 'grid', gap: '10px' }}>
-                <button
-                  type="button"
-                  id="onboarding-get-started"
-                  className="btn btn-primary btn-lg btn-block"
-                  onClick={() => setStep(2)}
-                >
-                  <span>Get Started</span>
-                  <ArrowRight size={19} aria-hidden="true" />
-                </button>
-
-                {!isInstalledPwa && (
-                  <button
-                    type="button"
-                    id="onboarding-download-app-btn"
-                    className="btn btn-secondary btn-lg btn-block"
-                    onClick={() => setInstallOpen(true)}
-                  >
-                    <Download size={18} aria-hidden="true" />
-                    <span>Download App</span>
-                  </button>
-                )}
-
-                <p style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  Free • Learn offline • No account required
-                </p>
-              </div>
+        {/* STEP 1: Welcome */}
+        {step === 1 && (
+          <section
+            className="card-elevated card-padded animate-rise"
+            style={{ textAlign: 'center', display: 'grid', gap: '18px' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <RimauMascot size="lg" mood="waving" priority />
             </div>
-          )}
-          <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
 
-          {step === 2 && (
-            <div style={{ display: 'grid', gap: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <RimauMascot size="xs" mood="thinking" priority />
-                <div>
-                  <h1 style={{ fontSize: 'clamp(1.35rem, 5vw, 1.7rem)', marginBottom: '4px' }}>
-                    What language would you like to learn?
-                  </h1>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                    You can switch anytime later in Settings.
-                  </p>
-                </div>
-              </div>
+            <div style={{ display: 'grid', gap: '8px' }}>
+              <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)' }}>
+                Welcome to LearnMalayLah!
+              </h1>
+              <p style={{ color: 'var(--text-secondary)', maxWidth: '42ch', margin: '0 auto' }}>
+                Meet <strong>Rimau</strong>, your friendly guide to real everyday Malay — short
+                lessons, clear pronunciation, and progress you can take offline.
+              </p>
+            </div>
 
-              <div style={{ display: 'grid', gap: '12px' }}>
-                <button
-                  type="button"
-                  id="onboarding-lang-ms"
-                  className={`onboarding-choice-card ${course === 'en-to-ms' ? 'is-selected' : ''}`}
-                  aria-pressed={course === 'en-to-ms'}
-                  onClick={() => {
-                    setCourse('en-to-ms');
-                    setStep(3);
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.12rem', marginBottom: '4px' }}>
-                      Malaysian Malay
-                    </div>
-                    <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                      Learn Malay from English.
-                    </div>
-                  </div>
-                  <ArrowRight
-                    size={20}
-                    aria-hidden="true"
-                    style={{ color: 'var(--brand-primary-ink)', flexShrink: 0 }}
-                  />
-                </button>
+            <button
+              type="button"
+              id="onboarding-step1-next"
+              className="btn btn-primary btn-lg btn-block"
+              onClick={() => setStep(2)}
+            >
+              <span>Continue</span>
+              <ArrowRight size={19} aria-hidden="true" />
+            </button>
+          </section>
+        )}
 
-                <button
-                  type="button"
-                  id="onboarding-lang-en"
-                  className={`onboarding-choice-card ${course === 'ms-to-en' ? 'is-selected' : ''}`}
-                  aria-pressed={course === 'ms-to-en'}
-                  onClick={() => {
-                    setCourse('ms-to-en');
-                    setStep(3);
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.12rem', marginBottom: '4px' }}>
-                      English
-                    </div>
-                    <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                      Belajar bahasa Inggeris daripada Bahasa Melayu.
-                    </div>
-                  </div>
-                  <ArrowRight
-                    size={20}
-                    aria-hidden="true"
-                    style={{ color: 'var(--brand-primary-ink)', flexShrink: 0 }}
-                  />
-                </button>
-              </div>
-
+        {/* STEP 2: Language Choice */}
+        {step === 2 && (
+          <section
+            className="card-elevated card-padded animate-rise"
+            style={{ display: 'grid', gap: '18px' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <RimauMascot size="sm" mood="thinking" />
               <div>
-                <button type="button" className="btn btn-secondary" onClick={() => setStep(1)}>
-                  <ArrowLeft size={17} aria-hidden="true" />
-                  <span>Back</span>
-                </button>
+                <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.65rem)' }}>
+                  Which language do you want to learn?
+                </h1>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                  You can switch anytime in Settings.
+                </p>
               </div>
             </div>
-          )}
 
-          {step === 3 && (
-            <div style={{ display: 'grid', gap: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <RimauMascot size="xs" mood="thumbs-up" priority />
-                <div>
-                  <h1 style={{ fontSize: 'clamp(1.35rem, 5vw, 1.7rem)', marginBottom: '4px' }}>
-                    {isMsSelected ? 'Sedia untuk belajar English!' : 'Ready to learn Malaysian Malay!'}
-                  </h1>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                    {isMsSelected
-                      ? 'Kursus dipilih: English (daripada Bahasa Melayu). Pilih sasaran harian anda (pilihan):'
-                      : 'Selected course: Malaysian Malay (from English). Choose a daily goal (optional):'}
-                  </p>
-                </div>
-              </div>
+            <div style={{ display: 'grid', gap: '12px' }} role="radiogroup" aria-label="Choose course">
+              <button
+                type="button"
+                id="onboarding-course-en-ms"
+                role="radio"
+                aria-checked={course === 'en-to-ms'}
+                className={`option-tile ${course === 'en-to-ms' ? 'is-selected' : ''}`}
+                onClick={() => setCourse('en-to-ms')}
+                style={{ padding: '16px' }}
+              >
+                <span className="option-tile-key" aria-hidden="true">
+                  <Globe2 size={16} />
+                </span>
+                <span style={{ flex: 1, textAlign: 'left' }}>
+                  <strong style={{ display: 'block', fontSize: '1.05rem', color: 'var(--text-primary)' }}>
+                    Malay
+                  </strong>
+                  <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                    English → Malay (Standard &amp; everyday)
+                  </span>
+                </span>
+                {course === 'en-to-ms' && (
+                  <CheckCircle2 size={20} style={{ color: 'var(--brand-primary)' }} aria-hidden="true" />
+                )}
+              </button>
 
-              <div className="btn-group-equal" role="group" aria-label="Daily learning goal">
-                {DAILY_GOALS.map((opt) => {
-                  const selected = dailyMinutes === opt.minutes;
-                  return (
-                    <button
-                      key={opt.minutes}
-                      type="button"
-                      className={`btn ${selected ? 'btn-primary' : 'btn-secondary'}`}
-                      aria-pressed={selected}
-                      onClick={() => setDailyMinutes(opt.minutes)}
-                    >
-                      {selected && <Check size={16} aria-hidden="true" />}
-                      <span>{isMsSelected ? opt.msLabel : opt.enLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div style={{ display: 'grid', gap: '10px', marginTop: '4px' }}>
-                <button
-                  type="button"
-                  id="onboarding-start-learning"
-                  className="btn btn-primary btn-lg btn-block"
-                  onClick={handleStartLearning}
-                >
-                  <span>{isMsSelected ? 'Mula Belajar' : 'Start Learning'}</span>
-                  <ArrowRight size={19} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-block"
-                  onClick={() => setStep(2)}
-                >
-                  <ArrowLeft size={17} aria-hidden="true" />
-                  <span>{isMsSelected ? 'Tukar Bahasa' : 'Change Language'}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                id="onboarding-course-ms-en"
+                role="radio"
+                aria-checked={course === 'ms-to-en'}
+                className={`option-tile ${course === 'ms-to-en' ? 'is-selected' : ''}`}
+                onClick={() => setCourse('ms-to-en')}
+                style={{ padding: '16px' }}
+              >
+                <span className="option-tile-key" aria-hidden="true">
+                  <Globe2 size={16} />
+                </span>
+                <span style={{ flex: 1, textAlign: 'left' }}>
+                  <strong style={{ display: 'block', fontSize: '1.05rem', color: 'var(--text-primary)' }}>
+                    English (untuk penutur BM)
+                  </strong>
+                  <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                    Bahasa Melayu → Bahasa Inggeris harian
+                  </span>
+                </span>
+                {course === 'ms-to-en' && (
+                  <CheckCircle2 size={20} style={{ color: 'var(--brand-primary)' }} aria-hidden="true" />
+                )}
+              </button>
             </div>
-          )}
-        </div>
-      </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setStep(1)}
+              >
+                <ArrowLeft size={17} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                id="onboarding-step2-next"
+                className="btn btn-primary btn-lg"
+                style={{ flex: 1 }}
+                onClick={() => setStep(3)}
+              >
+                <span>Continue</span>
+                <ArrowRight size={19} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* STEP 3: Choose how to continue (Account or Guest) */}
+        {step === 3 && (
+          <section
+            className="card-elevated card-padded animate-rise"
+            style={{ display: 'grid', gap: '16px' }}
+          >
+            <div style={{ textAlign: 'center', display: 'grid', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <RimauMascot size="md" mood="cheering" />
+              </div>
+              <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.65rem)' }}>
+                {isMsSelected ? 'Pilih cara untuk teruskan' : 'Choose how to continue'}
+              </h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '40ch', margin: '0 auto' }}>
+                {isMsSelected
+                  ? 'Cipta akaun percuma untuk simpan kemajuan dan buka semua unit, atau cuba Unit 1 sebagai tetamu.'
+                  : 'Create a free account to save your progress and unlock every unit, or try Unit 1 as a guest.'}
+              </p>
+            </div>
+
+            {authError && (
+              <div
+                role="alert"
+                style={{
+                  padding: '11px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--error-soft)',
+                  border: '1px solid var(--error)',
+                  color: 'var(--error)',
+                  fontSize: '0.86rem',
+                  fontWeight: 600,
+                }}
+              >
+                {authError}
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <button
+                type="button"
+                id="onboarding-google-btn"
+                className="btn btn-lg btn-block"
+                onClick={() => void handleGoogleContinue()}
+                disabled={googleBusy}
+                style={{
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  border: '1.5px solid var(--border-strong)',
+                  boxShadow: 'var(--shadow-sm)',
+                  justifyContent: 'center',
+                  gap: '10px',
+                }}
+              >
+                <GoogleMark />
+                <span>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}</span>
+              </button>
+
+              <button
+                type="button"
+                id="onboarding-email-register-btn"
+                className="btn btn-primary btn-lg btn-block"
+                onClick={() => handleEmailAuth('register')}
+              >
+                <UserPlus size={18} aria-hidden="true" />
+                <span>Create an account with email</span>
+              </button>
+
+              <button
+                type="button"
+                id="onboarding-email-signin-btn"
+                className="btn btn-secondary btn-lg btn-block"
+                onClick={() => handleEmailAuth('signin')}
+              >
+                <LogIn size={18} aria-hidden="true" />
+                <span>Sign in to an existing account</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                color: 'var(--text-muted)',
+                fontSize: '0.8rem',
+              }}
+            >
+              <span style={{ flex: 1, height: '1px', background: 'var(--border-subtle)' }} />
+              <span>or</span>
+              <span style={{ flex: 1, height: '1px', background: 'var(--border-subtle)' }} />
+            </div>
+
+            <div style={{ display: 'grid', gap: '6px' }}>
+              <button
+                type="button"
+                id="onboarding-guest-btn"
+                className="btn btn-ghost btn-block"
+                onClick={handleContinueAsGuest}
+                style={{ minHeight: '46px' }}
+              >
+                <User size={17} aria-hidden="true" />
+                <span>Continue as guest</span>
+              </button>
+              <p
+                style={{
+                  textAlign: 'center',
+                  fontSize: '0.78rem',
+                  color: 'var(--text-muted)',
+                  margin: 0,
+                }}
+              >
+                Guests can complete all of Unit 1 free. Create a free account anytime to unlock Units 2+.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-start', paddingTop: '2px' }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setStep(2)}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+            </div>
+          </section>
+        )}
+      </main>
     </div>
   );
 }
+
+// Keep Mail imported only if used; avoid unused-import lint warning.
+void Mail;

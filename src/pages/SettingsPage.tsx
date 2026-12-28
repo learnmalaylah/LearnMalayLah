@@ -109,7 +109,7 @@ export function SettingsPage() {
     setNotice(
       nextCourse === 'ms-to-en'
         ? 'Bahasa pembelajaran ditukar kepada English. Kemajuan Bahasa Melayu anda disimpan dengan selamat.'
-        : 'Learning language switched to Malaysian Malay. Your English course progress is safely preserved.',
+        : 'Learning language switched to Malay. Your English course progress is safely preserved.',
     );
   };
 
@@ -266,7 +266,7 @@ export function SettingsPage() {
               aria-pressed={state.profile.activeCourse === 'en-to-ms'}
               onClick={() => handleLanguageChange('en-to-ms')}
             >
-              Malaysian Malay
+              Malay
             </button>
             <button
               type="button"
@@ -340,7 +340,7 @@ export function SettingsPage() {
             <div className="settings-row-desc">
               {isMsUi
                 ? 'Mainkan audio sebutan Bahasa Melayu dan Bahasa Inggeris dalam pelajaran.'
-                : 'Play spoken Malaysian Malay and English audio in lessons and vocabulary.'}
+                : 'Play spoken Malay and English audio in lessons and vocabulary.'}
             </div>
           </div>
           <ToggleSwitch
@@ -866,8 +866,8 @@ export function SettingsPage() {
         <div style={{ display: 'grid', gap: '8px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
           <p>
             <strong style={{ color: 'var(--text-primary)' }}>LearnMalayLah</strong> teaches
-            authentic Malaysian Malay (guided by Dewan Bahasa dan Pustaka usage alongside everyday
-            Malaysian speech) and practical English.
+            authentic Malay (guided by Dewan Bahasa dan Pustaka usage alongside everyday Malaysian
+            speech) and practical English.
           </p>
           <p>
             <strong style={{ color: 'var(--text-primary)' }}>Privacy:</strong> Guest mode stores

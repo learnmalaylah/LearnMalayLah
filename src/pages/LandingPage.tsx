@@ -124,7 +124,7 @@ export function LandingPage() {
                 ? isMsUi
                   ? 'Selamat kembali ke LearnMalayLah!'
                   : 'Welcome back to LearnMalayLah!'
-                : 'Learn real Malaysian Malay, one friendly step at a time.'}
+                : 'Learn real Malay, one friendly step at a time.'}
             </h1>
             <p
               style={{
@@ -202,7 +202,7 @@ export function LandingPage() {
             </summary>
             <div className="learn-more-body">
               <p>
-                LearnMalayLah teaches authentic Malaysian Malay (from English) and everyday English
+                LearnMalayLah teaches authentic Malay (from English) and everyday English
                 (from Bahasa Melayu) with clear audio, gentle spaced review, and no punitive hearts.
               </p>
 

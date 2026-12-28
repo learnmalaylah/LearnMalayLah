@@ -287,8 +287,8 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
   it('enforces direct URL route restrictions for locked Lessons 2–5, allows Unit 2/3 Lesson 1, renders continuous SVG trails, and shows colorful locked passport stamps', async () => {
     const user = userEvent.setup();
 
-    // Direct navigation to Unit 2 Lesson 2 (en-ms-u2-l7) before completing Unit 2 Lesson 1 (en-ms-u2-l6) -> blocked!
-    const { unmount } = render(
+    // Direct navigation to Unit 2 Lesson 2 (en-ms-u2-l7) as a guest -> blocked with Free Account Required!
+    const { unmount: unmountGuest } = render(
       <AppStateProvider>
         <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u2-l7']}>
           <Routes>
@@ -299,39 +299,41 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
       </AppStateProvider>,
     );
 
-    expect(await screen.findByText(/Stop Locked/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Complete Lesson 12 \(Numbers, Prices & Ringgit\) first/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Free Account Required/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Create free account/i })).toBeInTheDocument();
+    unmountGuest();
 
-    // CTA redirects straight to Unit 2 Lesson 1 (Lesson 12), which IS unlocked!
-    await user.click(screen.getByRole('link', { name: /Go to Lesson 12/i }));
+    // Direct navigation to Unit 1 Lesson 2 (en-ms-u1-l1b) before completing Lesson 1 -> Stop Locked!
+    const { unmount } = render(
+      <AppStateProvider>
+        <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u1-l1b']}>
+          <Routes>
+            <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
+            <Route path="/learn" element={<DashboardPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AppStateProvider>,
+    );
+
+    expect(await screen.findByText(/Stop Locked/i)).toBeInTheDocument();
+    // CTA redirects straight to Unit 1 Lesson 1, which IS unlocked!
+    await user.click(screen.getByRole('link', { name: /Go to Lesson 1/i }));
     await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
-    // Abandoning Lesson 12 does NOT unlock Lesson 13!
+    // Abandoning Lesson 1 does NOT unlock Lesson 2!
     await user.click(screen.getByRole('link', { name: /Exit lesson/i }));
 
-    // Verify continuous SVG trails & inter-unit bridges render on Dashboard
-    expect(
-      await screen.findByRole('link', { name: /Lesson 12: Numbers, Prices & Ringgit/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Lesson 19: Transportation/i })).toBeInTheDocument();
-
-    const lockedL7 = screen.getByRole('button', {
-      name: /Lesson 13: Food & Drinks — Locked/i,
-    });
-    expect(lockedL7).toHaveAttribute('aria-disabled', 'true');
-    await user.click(lockedL7);
-    expect(
-      screen.getByText(/Complete Lesson 12 \(Numbers, Prices & Ringgit\) in Unit 2 first/i),
-    ).toBeInTheDocument();
-
+    // Verify continuous SVG trails, inter-unit bridges, and friendly guest invite render on Dashboard
+    expect(await screen.findByText(/Unlock Unit 2 & beyond with a free account!/i)).toBeInTheDocument();
     expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(3);
     expect(document.querySelectorAll('[data-unit-bridge]').length).toBe(2);
     expect(document.querySelectorAll('[data-stamp-id]').length).toBeGreaterThanOrEqual(3);
 
     const stored = await loadGuestState();
     expect(stored.progress.xp).toBe(0);
-    expect(getLessonAccessStatus('en-to-ms', 'en-ms-u2-l7', stored.progress).allowed).toBe(false);
+    expect(
+      getLessonAccessStatus('en-to-ms', 'en-ms-u2-l7', stored.progress, { isAuthenticated: false })
+        .allowed,
+    ).toBe(false);
     unmount();
   });
 

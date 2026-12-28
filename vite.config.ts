@@ -14,10 +14,10 @@ export default defineConfig({
         'icons/icon-512.png',
       ],
       manifest: {
-        name: 'LearnMalayLah — Real-Life Malaysian Malay',
+        name: 'LearnMalayLah — Real-Life Malay',
         short_name: 'LearnMalayLah',
         description:
-          'Formal Malay when you need it. Natural Malaysian Malay when you live it. Interactive lessons in English ↔ Malaysian Malay with offline guest progress.',
+          'Formal Malay when you need it. Natural everyday Malay when you live it. Interactive lessons in English ↔ Malay with offline progress.',
         theme_color: '#0F6B4F',
         background_color: '#FFF9EC',
         display: 'standalone',

@@ -138,7 +138,7 @@ export function ProfilePage() {
                   {accountTypeLabel}
                 </span>
                 <span className="badge badge-formal" style={{ fontSize: '0.74rem' }}>
-                  {isMsUi ? 'Bahasa Inggeris' : 'Malaysian Malay'}
+                  {isMsUi ? 'Bahasa Inggeris' : 'Malay'}
                 </span>
               </div>
             </div>

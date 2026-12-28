@@ -33,29 +33,29 @@ describe('Simplified Onboarding, Vocabulary Unlocking, Backup & Offline Learning
     window.localStorage.clear();
   });
 
-  it('guides a first-time learner through 3-step onboarding and saves their language & goal', async () => {
+  it('guides a first-time learner through 3-step onboarding and saves their language choice', async () => {
     const user = userEvent.setup();
     renderAt('/onboarding');
 
     expect(
-      await screen.findByRole('heading', { name: /Selamat datang to LearnMalayLah!/i }),
+      await screen.findByRole('heading', { name: /Welcome to LearnMalayLah!/i }),
     ).toBeInTheDocument();
 
     // Screen 1 -> Screen 2
-    await user.click(screen.getByRole('button', { name: /Get Started/i }));
+    await user.click(screen.getByRole('button', { name: /Continue/i }));
     expect(
-      screen.getByRole('heading', { name: /What language would you like to learn\?/i }),
+      screen.getByRole('heading', { name: /Which language do you want to learn\?/i }),
     ).toBeInTheDocument();
 
     // Screen 2 -> Screen 3 (select English from Bahasa Melayu)
-    await user.click(screen.getByRole('button', { name: /English.*Belajar bahasa Inggeris/i }));
+    await user.click(screen.getByRole('radio', { name: /English.*untuk penutur BM/i }));
+    await user.click(screen.getByRole('button', { name: /Continue/i }));
     expect(
-      screen.getByRole('heading', { name: /Sedia untuk belajar English!/i }),
+      screen.getByRole('heading', { name: /Pilih cara untuk teruskan/i }),
     ).toBeInTheDocument();
 
-    // Pick 15 min/day and start learning -> lands on Malaysian Adventure roadmap in ms-to-en
-    await user.click(screen.getByRole('button', { name: /15 min \/ hari/i }));
-    await user.click(screen.getByRole('button', { name: /Mula Belajar/i }));
+    // Choose Continue as guest -> lands on dashboard in ms-to-en
+    await user.click(screen.getByRole('button', { name: /Continue as guest/i }));
 
     expect(
       await screen.findByRole('heading', { name: /Kembara Bahasa Inggeris/i }),
@@ -64,7 +64,6 @@ describe('Simplified Onboarding, Vocabulary Unlocking, Backup & Offline Learning
     const saved = JSON.parse(window.localStorage.getItem('learnmalaylah_guest_state_v1') || '{}');
     expect(saved.profile.onboardingCompleted).toBe(true);
     expect(saved.profile.activeCourse).toBe('ms-to-en');
-    expect(saved.profile.dailyGoalMinutes).toBe(15);
   });
 
   it('bypasses onboarding automatically for existing learners with saved progress', async () => {

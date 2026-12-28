@@ -21,7 +21,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'register-detective',
     title: 'Register Detective',
     malaySubtitle: 'Pakar Laras Bahasa',
-    description: 'Complete 2 lessons exploring Standard ↔ Conversational Malaysian Malay.',
+    description: 'Complete 2 lessons exploring Standard ↔ Conversational Malay.',
     check: (p) =>
       Object.values(p.lessons).filter((l) => l.status === 'completed' || l.status === 'mastered')
         .length >= 2,

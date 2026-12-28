@@ -6,9 +6,20 @@
     <meta name="theme-color" content="#0F6B4F" />
     <meta
       name="description"
-      content="LearnMalayLah — Formal Malay when you need it, natural Malaysian Malay when you live it. Interactive English ↔ Malaysian Malay lessons with register notes, cultural context, and offline guest progress."
+      content="LearnMalayLah — Formal Malay when you need it, natural everyday Malay when you live it. Interactive English ↔ Malay lessons with register notes, cultural context, and offline progress."
     />
-    <title>LearnMalayLah — Real-Life Malaysian Malay</title>
+    <title>LearnMalayLah — Real-Life Malay</title>
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('lml_theme_v1');
+          var theme = saved === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   </head>

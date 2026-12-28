@@ -9,6 +9,8 @@
  *  - Every MediaStream track is stopped as soon as recording ends or is cancelled.
  */
 
+import { ensurePlaybackAudioSession } from "../../engine/audioSession";
+
 export const TARGET_SAMPLE_RATE = 16_000;
 export const MAX_RECORDING_SECONDS = 12;
 export const MAX_ONLINE_RECORDING_SECONDS = 10;
@@ -166,7 +168,10 @@ export async function startRecording(
   const recorder = new MediaRecorder(stream);
   let settled = false;
 
-  const releaseMic = () => stream.getTracks().forEach((t) => t.stop());
+  const releaseMic = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    ensurePlaybackAudioSession();
+  };
   const timer = window.setTimeout(() => {
     if (recorder.state === "recording") {
       recorder.stop();
@@ -247,7 +252,10 @@ export async function startCompressedRecording(
   const startedAt = Date.now();
   let settled = false;
 
-  const releaseMic = () => stream.getTracks().forEach((t) => t.stop());
+  const releaseMic = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    ensurePlaybackAudioSession();
+  };
   const timer = window.setTimeout(() => {
     if (recorder.state === "recording") {
       recorder.stop();

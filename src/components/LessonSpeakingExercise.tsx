@@ -214,7 +214,7 @@ export function LessonSpeakingExercise({
             : comparison.verdict === "close"
               ? "Hampir tepat! Very close — great effort!"
               : "Good try! Replay the audio, try once more, or type it — no hearts lost."
-          : "Tap Hear it first, then try saying this Malaysian Malay phrase aloud.";
+          : "Tap Hear it first, then try saying this Malay phrase aloud.";
 
   const canRecord = consent && micSupported && isOnline && phase !== "processing";
 
@@ -321,7 +321,7 @@ export function LessonSpeakingExercise({
       ) : (
         <form className="spk-card__typed" onSubmit={handleTypedSubmit}>
           <label htmlFor={`spk-typed-${exercise.id}`} className="spk-card__typed-label">
-            Type the Malaysian Malay phrase instead
+            Type the Malay phrase instead
           </label>
           <div className="spk-card__typed-row">
             <input

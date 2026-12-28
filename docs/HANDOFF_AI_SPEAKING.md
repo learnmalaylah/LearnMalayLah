@@ -86,3 +86,22 @@ npm run build
 - **Production Data Isolation on Preview**: Built with `VITE_FLAG_CLOUD_SYNC=false`, `VITE_FLAG_LEADERBOARD=false`, `VITE_ENABLE_SPEAKING_LESSONS=true`, `VITE_ENABLE_AI_LAB=true`, and `VITE_SPEAKING_API_URL=https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev`. `isCloudApiAvailable()` honors `VITE_FLAG_CLOUD_SYNC=false`, guaranteeing zero writes to production D1 `learnmalaylah-db`.
 - **Zero-Penalty & Anti-Duplicate XP**: Speaking exercises never deduct hearts or block progression on mismatches, errors, quota exhaustion, or skips. Passing awards `+5 XP` once per unique speaking exercise ID (`awardedSpeakingIdsRef`), and skipping awards `0 XP`.
 - **Lean Preview Bundle**: Zero offline `.onnx` model weights, zero `public/ai/ort/` WASM files, and zero notebooks are bundled in the preview deployment.
+
+---
+
+## 7. Pre-Beta Mobile UX, Auth, Guest Gating & Audio Refinements (`feature/ai-speaking-integration`)
+
+- **Onboarding & Auth Flow**:
+  - 3-step mobile-friendly onboarding (`OnboardingPage.tsx`): Welcome → Choose Language (`Malay` / `English`) → Choose how to continue (`Continue with Google`, `Create an account with email`, `Sign in to an existing account`, `Continue as guest`). Never silently redirects to guest mode. Returning authenticated users go directly to `/learn`.
+  - Redesigned `AuthPage.tsx` + `AuthPage.css`: responsive desktop 2-column & mobile single-card Rimau identity, prominent Google button, 2-mode switch (`Sign in` / `Create account`), password visibility toggle (`Eye`/`EyeOff`), discreet inline `Forgot password?` flow, and discreet `<ThemeToggleButton />`.
+- **Guest Access Restricted to Unit 1**:
+  - `computeCourseProgression` / `getLessonAccessStatus` accept `{ isAuthenticated?: boolean }`. Guests (`isAuthenticated: false`) unlock all of Unit 1 sequentially; Units 2+ require a free account (`requiresAccount: true`) across `DashboardPage`, direct URLs in `LessonPage`, and `ReviewPage`. Previously completed later-unit progress is **never deleted** and restores automatically upon signing in.
+- **Default Light Mode & Simplified Naming**:
+  - New visitors default to `light` mode (`db.ts`) with a pre-paint anti-flash script in `index.html` (`lml_theme_v1` in `localStorage`) that still honors returning users' saved dark-mode preference.
+  - All user-facing UI references to `"Malaysian Malay"` simplified to `"Malay"` while preserving internal `ms-MY` locales, Kore/Aoede Malaysian voices, and authentic Malaysian Malay curriculum.
+- **Typo-Tolerant Answer Grading (`src/engine/evaluator.ts`)**:
+  - Length-aware Damerau-Levenshtein matching (0 edits for ≤3-char words, 1 edit for 4–7 chars, 2 edits for ≥8 chars, max 2 edits per phrase) with 60+ protected meaning-changing pairs (`kita`/`kami`, `air`/`ais`, `nak`/`tak`, `manis`/`masin`, etc.) and strict word order for `sentence-builder`. Accepted typos preserve combo/hearts and show a discreet correction (`"Almost perfect! The correct spelling is ..."`).
+- **Fast Lesson Audio & Silent-Mode Session (`src/engine/speech.ts`, `src/engine/audioSession.ts`)**:
+  - Feature-detected `navigator.audioSession.type = 'playback'` before lesson audio/SFX and immediately restored after microphone `MediaStream` tracks stop (`src/ai/speech/audio.ts`).
+  - Lightweight background preloading (`preloadLessonAudio`) of current + next exercise MP3s into a bounded 40-clip RAM cache (`prefetchedArrayBufferCache` + `decodedBufferCache`), plus removal of redundant `audio.load()` pipeline resets.
+

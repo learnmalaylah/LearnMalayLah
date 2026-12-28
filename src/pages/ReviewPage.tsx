@@ -1,18 +1,40 @@
-import { CheckCircle2, Eye, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { CheckCircle2, Eye, Lock, RefreshCw } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
 import { RegisterBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
-import { getVocabularyById } from '../curriculum';
+import { useOptionalAuth } from '../context/AuthContext';
+import { getCourse, getVocabularyById } from '../curriculum';
 import { getDueReviewItems, type ReviewRating } from '../engine/srs';
 
 export function ReviewPage() {
   const { state, recordReviewRating } = useAppState();
+  const auth = useOptionalAuth();
+  const isAuthenticated = Boolean(auth?.user);
   const [revealed, setRevealed] = useState(false);
 
-  const dueItems = getDueReviewItems(state.progress.reviewItems, state.profile.activeCourse);
+  const unit1VocabIds = useMemo(() => {
+    const course = getCourse(state.profile.activeCourse);
+    const unit1 = course.units.find((u) => u.order === 1);
+    const ids = new Set<string>();
+    if (unit1) {
+      for (const lesson of unit1.lessons) {
+        for (const vocab of lesson.vocabulary) {
+          ids.add(vocab.id);
+        }
+      }
+    }
+    return ids;
+  }, [state.profile.activeCourse]);
+
+  const allDueItems = getDueReviewItems(state.progress.reviewItems, state.profile.activeCourse);
+  const dueItems = isAuthenticated
+    ? allDueItems
+    : allDueItems.filter((item) => unit1VocabIds.has(item.itemId));
+  const lockedLaterUnitDueCount = allDueItems.length - dueItems.length;
+
   const totalEnrolled = Object.values(state.progress.reviewItems).filter(
     (item) => item.courseId === state.profile.activeCourse,
   ).length;
@@ -34,6 +56,33 @@ export function ReviewPage() {
           Quick active recall to lock phrases into long-term memory.
         </p>
       </div>
+
+      {!isAuthenticated && lockedLaterUnitDueCount > 0 && (
+        <div
+          className="card card-padded"
+          style={{
+            marginBottom: '14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+            background: 'var(--brand-primary-soft)',
+            borderColor: 'var(--brand-primary)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem' }}>
+            <Lock size={16} style={{ color: 'var(--brand-primary-ink)', flexShrink: 0 }} aria-hidden="true" />
+            <span>
+              <strong>{lockedLaterUnitDueCount}</strong> saved Unit 2+ phrase
+              {lockedLaterUnitDueCount === 1 ? '' : 's'} waiting — create a free account to review all units.
+            </span>
+          </div>
+          <Link to="/auth?mode=register&returnTo=%2Freview" className="btn btn-primary btn-sm">
+            Create free account
+          </Link>
+        </div>
+      )}
 
       {!currentVocab ? (
         <div

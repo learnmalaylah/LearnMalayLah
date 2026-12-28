@@ -20,7 +20,7 @@ export const RIMAU_ANIMATION_STATES: {
   label: string;
   sampleCaption: string;
 }[] = [
-  { id: 'idle', label: 'Idle Breathing', sampleCaption: 'Ready to learn Malaysian Malay!' },
+  { id: 'idle', label: 'Idle Breathing', sampleCaption: 'Ready to learn Malay!' },
   { id: 'blinking', label: 'Blinking', sampleCaption: 'Listening closely with you.' },
   { id: 'waving', label: 'Waving Hello', sampleCaption: 'Selamat datang! Hello there!' },
   { id: 'thinking', label: 'Thinking', sampleCaption: 'Hmm... take your time!' },

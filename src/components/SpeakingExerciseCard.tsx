@@ -76,7 +76,7 @@ const VARIANT_HEADING: Record<SpeakingExerciseVariant, string> = {
 
 const VARIANT_HINT: Record<SpeakingExerciseVariant, string> = {
   "listen-repeat": "Play the reference audio first, then speak at a steady pace.",
-  "read-aloud": "Read the Malaysian Malay sentence clearly in one breath.",
+  "read-aloud": "Read the Malay sentence clearly in one breath.",
   "speak-word": "Say the vocabulary word clearly, or tap Hear it first.",
   "complete-phrase": "Say the full phrase with the missing word filled in.",
 };
@@ -199,7 +199,7 @@ export function SpeakingExerciseCard({
       ) : (
         <form className="spk-card__typed" onSubmit={handleTypedSubmit}>
           <label htmlFor={`typed-${prompt.id}`} className="spk-card__typed-label">
-            Type the Malaysian Malay phrase instead
+            Type the Malay phrase instead
           </label>
           <div className="spk-card__typed-row">
             <input
