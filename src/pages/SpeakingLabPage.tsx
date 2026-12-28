@@ -166,6 +166,13 @@ export default function SpeakingLabPage() {
   );
   const [customEndpoint, setCustomEndpoint] = useState("");
   const [authToken, setAuthToken] = useState("");
+  const [fbApiKey, setFbApiKey] = useState(
+    (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined)?.trim() ?? "",
+  );
+  const [fbEmail, setFbEmail] = useState("");
+  const [fbPassword, setFbPassword] = useState("");
+  const [fbStatus, setFbStatus] = useState<string | null>(null);
+  const [fbBusy, setFbBusy] = useState(false);
   const [quota, setQuota] = useState<OnlineQuotaSnapshot | null>(null);
   const [typedInput, setTypedInput] = useState("");
   const [suggestTyped, setSuggestTyped] = useState(false);
@@ -995,17 +1002,126 @@ export default function SpeakingLabPage() {
                 autoCapitalize="off"
                 spellCheck={false}
               />
-              <details className="lab-advanced">
-                <summary>Beta authentication (Firebase ID token)</summary>
+              <details className="lab-advanced" open={isCloudflare && !authToken}>
+                <summary>
+                  Beta tester sign-in (Firebase project{" "}
+                  <code>learnmalaylah-85c6b</code>)
+                </summary>
+                <p className="lab-hint">
+                  Sign in with an authorized beta tester account (kept in memory
+                  only, never saved to disk).
+                </p>
+                <label htmlFor="cf-fb-key" className="lab-label">
+                  Firebase Web API key (from Firebase Console → Project Settings)
+                </label>
+                <input
+                  id="cf-fb-key"
+                  type="password"
+                  className="lab-input"
+                  value={fbApiKey}
+                  placeholder="AIza..."
+                  onChange={(e) => setFbApiKey(e.target.value)}
+                  autoComplete="off"
+                />
+                <label htmlFor="cf-fb-email" className="lab-label">
+                  Beta tester email
+                </label>
+                <input
+                  id="cf-fb-email"
+                  type="email"
+                  className="lab-input"
+                  value={fbEmail}
+                  placeholder="tester@example.com"
+                  onChange={(e) => setFbEmail(e.target.value)}
+                  autoComplete="username"
+                />
+                <label htmlFor="cf-fb-pass" className="lab-label">
+                  Password
+                </label>
+                <input
+                  id="cf-fb-pass"
+                  type="password"
+                  className="lab-input"
+                  value={fbPassword}
+                  placeholder="Firebase password"
+                  onChange={(e) => setFbPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+                <div className="lab-row">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={
+                      fbBusy ||
+                      !fbApiKey.trim() ||
+                      !fbEmail.trim() ||
+                      !fbPassword
+                    }
+                    onClick={async () => {
+                      setFbBusy(true);
+                      setFbStatus(null);
+                      try {
+                        const res = await fetch(
+                          `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(fbApiKey.trim())}`,
+                          {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              email: fbEmail.trim(),
+                              password: fbPassword,
+                              returnSecureToken: true,
+                            }),
+                          },
+                        );
+                        const body = (await res.json()) as {
+                          idToken?: string;
+                          error?: { message?: string };
+                        };
+                        if (!res.ok || !body.idToken) {
+                          setFbStatus(
+                            `Sign-in failed (${body.error?.message ?? `HTTP ${res.status}`}).`,
+                          );
+                        } else {
+                          setAuthToken(body.idToken);
+                          setFbPassword("");
+                          setFbStatus("Signed in as beta tester (in memory only).");
+                        }
+                      } catch {
+                        setFbStatus("Could not reach Firebase Auth.");
+                      } finally {
+                        setFbBusy(false);
+                      }
+                    }}
+                  >
+                    {fbBusy ? "Signing in…" : "Sign in"}
+                  </button>
+                  {authToken ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => {
+                        setAuthToken("");
+                        setFbStatus("Signed out.");
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  ) : null}
+                </div>
+                {fbStatus ? (
+                  <p className="lab-hint" role="status">
+                    {fbStatus}
+                  </p>
+                ) : null}
                 <label htmlFor="cf-token" className="lab-label">
-                  Firebase Bearer token (stored in memory only, never saved)
+                  Or paste a Firebase ID token directly (memory only)
                 </label>
                 <input
                   id="cf-token"
                   type="password"
                   className="lab-input"
                   value={authToken}
-                  placeholder="Paste Firebase ID token for protected beta Worker"
+                  placeholder="Paste Firebase ID token"
                   onChange={(e) => setAuthToken(e.target.value)}
                   autoComplete="off"
                 />

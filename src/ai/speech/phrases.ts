@@ -7,34 +7,47 @@ export interface SpeakingPhrase {
   meaning: string;
   acceptedVariants: string[];
   lessonId: string;
+  wordCount: number;
 }
 
 /**
  * Speaking targets come from the existing typed curriculum — never hardcoded in UI components.
- * Only short Malaysian Malay phrases already carrying `ms-MY` audio text are offered.
+ *
+ * Prioritizes complete multi-word beginner phrases (2–6 words) ahead of isolated single words,
+ * because real Whisper Large V3 Turbo benchmarks showed complete phrases have markedly higher
+ * recognition accuracy than ~1-second isolated single words.
  */
 export function getSpeakingPhrases(limit = 40): SpeakingPhrase[] {
   const seen = new Set<string>();
-  const out: SpeakingPhrase[] = [];
+  const multiWord: SpeakingPhrase[] = [];
+  const singleWord: SpeakingPhrase[] = [];
+
   for (const entry of getAllVocabulary("en-to-ms")) {
     if (entry.audioLang !== "ms-MY") continue;
     const key = entry.audioText.trim().toLowerCase();
-    if (!key || seen.has(key) || key.split(/\s+/).length > 6) continue;
+    const words = key ? key.split(/\s+/) : [];
+    if (!key || seen.has(key) || words.length > 6) continue;
     seen.add(key);
-    out.push({
+
+    const item: SpeakingPhrase = {
       id: entry.id,
       audioId: entry.audioId,
       expected: entry.audioText,
       meaning: entry.meaning,
-      // Only the standard form is accepted for now. Natural spoken variants will come from a reviewed
-      // `spokenVariants` curriculum field (see docs/AI_ROADMAP.md) rather than free-form vocabulary data.
       acceptedVariants:
         entry.standardForm.trim().toLowerCase() === key
           ? []
           : [entry.standardForm],
       lessonId: entry.lessonId,
-    });
-    if (out.length >= limit) break;
+      wordCount: words.length,
+    };
+
+    if (words.length >= 2) {
+      multiWord.push(item);
+    } else {
+      singleWord.push(item);
+    }
   }
-  return out;
+
+  return [...multiWord, ...singleWord].slice(0, limit);
 }

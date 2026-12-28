@@ -48,6 +48,7 @@ export interface WorkerEnv {
   MAX_USER_ATTEMPTS_PER_DAY?: string;
   MAX_AUDIO_SECONDS?: string;
   MAX_AUDIO_BYTES?: string;
+  MAX_COMPRESSED_AUDIO_BYTES?: string;
   DAILY_NEURON_LIMIT?: string;
   NEURON_RESERVE_RATIO?: string;
   NEURONS_PER_AUDIO_MINUTE?: string;
@@ -58,6 +59,9 @@ export interface WorkerEnv {
   AUTH_MODE?: string;
   ALLOW_DEV_BYPASS?: string;
   FIREBASE_PROJECT_ID?: string;
+  REQUIRE_BETA_ALLOWLIST?: string;
+  BETA_TESTER_EMAILS?: string;
+  BETA_TESTER_UIDS?: string;
   ALLOWED_ORIGINS?: string;
 }
 
@@ -158,10 +162,12 @@ export default {
           ok: !config.emergencyDisable,
           model: WHISPER_MODEL,
           disabled: config.emergencyDisable,
+          betaRestricted: env.REQUIRE_BETA_ALLOWLIST === "true",
           limits: {
             maxUserAttemptsPerDay: config.maxUserAttemptsPerDay,
             maxAudioSeconds: config.maxAudioSeconds,
             maxAudioBytes: Number(env.MAX_AUDIO_BYTES ?? 262_144),
+            maxCompressedAudioBytes: Number(env.MAX_COMPRESSED_AUDIO_BYTES ?? 131_072),
           },
         },
         200,
@@ -208,6 +214,7 @@ export default {
         const rawBytes = new Uint8Array(await request.arrayBuffer());
         const validated = await validateUploadedAudio(rawBytes, {
           maxBytes: Number(env.MAX_AUDIO_BYTES ?? 262_144),
+          maxCompressedBytes: Number(env.MAX_COMPRESSED_AUDIO_BYTES ?? 131_072),
           maxSeconds: config.maxAudioSeconds,
         });
 

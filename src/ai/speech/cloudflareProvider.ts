@@ -36,6 +36,7 @@ export type OnlineSpeechErrorCode =
   | "AUTH_REQUIRED"
   | "AUTH_EXPIRED"
   | "AUTH_INVALID"
+  | "BETA_ACCESS_REQUIRED"
   | "USER_QUOTA_EXHAUSTED"
   | "GLOBAL_QUOTA_EXHAUSTED"
   | "SERVICE_DISABLED"
@@ -211,15 +212,18 @@ export function createCloudflareSpeechClient(
           json.code ??
           (res.status === 401
             ? "AUTH_REQUIRED"
-            : res.status === 429
-              ? "USER_QUOTA_EXHAUSTED"
-              : res.status === 503
-                ? "SERVICE_DISABLED"
-                : "UPSTREAM_ERROR");
+            : res.status === 403
+              ? "BETA_ACCESS_REQUIRED"
+              : res.status === 429
+                ? "USER_QUOTA_EXHAUSTED"
+                : res.status === 503
+                  ? "SERVICE_DISABLED"
+                  : "UPSTREAM_ERROR");
         const fallback =
           code === "AUTH_REQUIRED" ||
           code === "AUTH_EXPIRED" ||
-          code === "AUTH_INVALID"
+          code === "AUTH_INVALID" ||
+          code === "BETA_ACCESS_REQUIRED"
             ? "sign_in"
             : (json.fallback ?? "typed");
         throw new OnlineSpeechError({

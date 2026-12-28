@@ -1,0 +1,13 @@
+name = "learnmalaylah-speaking-preview"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Isolated HTTPS preview for physical iPhone & Android testing of Speaking Lab V3.
+# Completely separate from production LearnMalayLah Pages and production Worker `learnmalaylah`.
+# Built with VITE_ENABLE_AI_LAB=true & VITE_SPEAKING_API_URL pointing to learnmalaylah-speaking-lab-api.
+# Adds X-Robots-Tag: noindex, nofollow so search engines never index the private beta preview.
+
+[assets]
+directory = "../../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"

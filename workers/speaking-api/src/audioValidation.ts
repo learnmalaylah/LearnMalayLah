@@ -1,10 +1,16 @@
 /**
  * Server-side audio validation for Speaking Lab V3.
  *
- * Never trusts client-reported recording duration. Validates:
- *  - non-empty payload and byte ceiling (default 256 KB)
+ * Never trusts client-reported recording duration. Validates PRE-INFERENCE (before any
+ * Workers AI Neurons are consumed):
+ *  - non-empty payload and format-appropriate byte ceiling (128 KB compressed, 256 KB WAV)
  *  - recognized audio container magic bytes (WebM/Opus, Ogg/Opus, MP4/M4A, WAV)
- *  - exact duration for WAV RIFF PCM headers; conservative bounds for compressed formats
+ *  - pre-inference container duration parsing for ALL 4 formats:
+ *      * WAV: RIFF `fmt ` + `data` chunks
+ *      * Ogg/Opus: last `OggS` page 64-bit granule position (48 kHz)
+ *      * MP4/M4A: ISO BMFF `moov -> mvhd` (v0 & v1) with `trak -> mdia -> mdhd` fallback
+ *      * WebM: EBML `Info -> TimestampScale + Duration` (f32/f64) with `Cluster -> Timecode`
+ *        delta fallback for live MediaRecorder streams that omit `Info.Duration`
  *  - SHA-256 fingerprint for short-window duplicate-submission protection (never logged)
  */
 
@@ -17,7 +23,7 @@ export type DetectedAudioFormat =
 export interface ValidatedAudio {
   format: DetectedAudioFormat;
   bytes: number;
-  /** Exact duration when determinable from container headers (WAV), otherwise null. */
+  /** Exact duration parsed pre-inference from container headers/clusters, or null if unavailable. */
   headerDurationSec: number | null;
   /** Conservative upper-bound duration estimate in seconds for pre-inference neuron reservation. */
   estimatedDurationSec: number;
@@ -87,9 +93,7 @@ export function detectAudioFormat(bytes: Uint8Array): DetectedAudioFormat | null
   return null;
 }
 
-/**
- * Parses exact WAV duration from RIFF fmt + data chunks. Returns null if malformed.
- */
+/** Parses exact WAV duration from RIFF fmt + data chunks. Returns null if malformed. */
 export function parseWavDurationSec(bytes: Uint8Array): number | null {
   if (bytes.byteLength < 44) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -117,20 +121,7 @@ export function parseWavDurationSec(bytes: Uint8Array): number | null {
   return dataSize / byteRate;
 }
 
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const buf = bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength,
-  ) as ArrayBuffer;
-  const digest = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/**
- * Parses exact Ogg/Opus duration from the last OggS page's 64-bit granule position (48 kHz clock).
- */
+/** Parses exact Ogg/Opus duration from the last OggS page's 64-bit granule position (48 kHz). */
 export function parseOggOpusDurationSec(bytes: Uint8Array): number | null {
   for (let i = bytes.byteLength - 14; i >= 0; i--) {
     if (
@@ -149,9 +140,227 @@ export function parseOggOpusDurationSec(bytes: Uint8Array): number | null {
   return null;
 }
 
+function readFourCC(bytes: Uint8Array, offset: number): string {
+  return (
+    String.fromCharCode(bytes[offset]) +
+    String.fromCharCode(bytes[offset + 1]) +
+    String.fromCharCode(bytes[offset + 2]) +
+    String.fromCharCode(bytes[offset + 3])
+  );
+}
+
+function parseMp4HeaderBox(
+  bytes: Uint8Array,
+  payloadStart: number,
+  payloadEnd: number,
+): number | null {
+  if (payloadStart + 4 > payloadEnd) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const version = bytes[payloadStart];
+  if (version === 0) {
+    // version(1) + flags(3) + creation(4) + mod(4) + timescale(4) + duration(4)
+    if (payloadStart + 20 > payloadEnd) return null;
+    const timescale = view.getUint32(payloadStart + 12, false);
+    const duration = view.getUint32(payloadStart + 16, false);
+    if (timescale > 0 && duration > 0) return duration / timescale;
+  } else if (version === 1) {
+    // version(1) + flags(3) + creation(8) + mod(8) + timescale(4) + duration(8)
+    if (payloadStart + 32 > payloadEnd) return null;
+    const timescale = view.getUint32(payloadStart + 20, false);
+    const hi = view.getUint32(payloadStart + 24, false);
+    const lo = view.getUint32(payloadStart + 28, false);
+    const duration = hi * 4294967296 + lo;
+    if (timescale > 0 && duration > 0 && Number.isFinite(duration)) {
+      return duration / timescale;
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses MP4/M4A duration pre-inference from ISO BMFF `moov -> mvhd` (v0/v1),
+ * falling back to `trak -> mdia -> mdhd` if `mvhd` duration is 0.
+ */
+export function parseMp4DurationSec(bytes: Uint8Array): number | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let bestMdhd: number | null = null;
+
+  function walkBoxes(start: number, end: number, depth: number): number | null {
+    if (depth > 6) return null;
+    let offset = start;
+    while (offset + 8 <= end) {
+      let size = view.getUint32(offset, false);
+      const type = readFourCC(bytes, offset + 4);
+      let headerSize = 8;
+
+      if (size === 1) {
+        if (offset + 16 > end) break;
+        const hi = view.getUint32(offset + 8, false);
+        const lo = view.getUint32(offset + 12, false);
+        size = hi * 4294967296 + lo;
+        headerSize = 16;
+      } else if (size === 0) {
+        size = end - offset;
+      }
+
+      if (size < headerSize || offset + size > end) break;
+      const payloadStart = offset + headerSize;
+      const boxEnd = offset + size;
+
+      if (type === "mvhd") {
+        const dur = parseMp4HeaderBox(bytes, payloadStart, boxEnd);
+        if (dur !== null) return dur;
+      } else if (type === "mdhd") {
+        const dur = parseMp4HeaderBox(bytes, payloadStart, boxEnd);
+        if (dur !== null && (bestMdhd === null || dur > bestMdhd)) {
+          bestMdhd = dur;
+        }
+      } else if (type === "moov" || type === "trak" || type === "mdia") {
+        const nested = walkBoxes(payloadStart, boxEnd, depth + 1);
+        if (nested !== null) return nested;
+      }
+
+      offset = boxEnd;
+    }
+    return null;
+  }
+
+  return walkBoxes(0, bytes.byteLength, 0) ?? bestMdhd;
+}
+
+function readEbmlVint(
+  bytes: Uint8Array,
+  offset: number,
+  keepMarker: boolean,
+): { value: number; length: number; unknown: boolean } | null {
+  if (offset >= bytes.byteLength) return null;
+  const first = bytes[offset];
+  if (first === 0) return null;
+  let length = 1;
+  let mask = 0x80;
+  while (length <= 8 && (first & mask) === 0) {
+    mask >>= 1;
+    length += 1;
+  }
+  if (length > 8 || offset + length > bytes.byteLength) return null;
+
+  let value = keepMarker ? first : first & ~mask;
+  let allOnes = (first & ~mask) === mask - 1;
+  for (let i = 1; i < length; i++) {
+    const b = bytes[offset + i];
+    value = value * 256 + b;
+    if (b !== 0xff) allOnes = false;
+  }
+  return { value, length, unknown: !keepMarker && allOnes };
+}
+
+function readUintBE(bytes: Uint8Array, offset: number, length: number): number {
+  let out = 0;
+  for (let i = 0; i < length; i++) out = out * 256 + bytes[offset + i];
+  return out;
+}
+
+/**
+ * Parses WebM/Matroska duration pre-inference from EBML:
+ *  1. `Segment -> Info -> TimestampScale (0x2AD7B1)` + `Duration (0x4489)` (f32 or f64)
+ *  2. Fallback for live Chrome MediaRecorder WebM streams (which omit `Info.Duration`):
+ *     scans `Cluster (0x1F43B675) -> Timecode (0xE7)` timestamps and computes
+ *     `(lastTimecode - firstTimecode) * timestampScale / 1e9`.
+ */
+export function parseWebmDurationSec(bytes: Uint8Array): number | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let timestampScaleNs = 1_000_000; // Matroska default: 1 ms per tick
+  let infoDurationTicks: number | null = null;
+  let firstClusterTc: number | null = null;
+  let lastClusterTc: number | null = null;
+
+  const CONTAINER_IDS = new Set([
+    0x18538067, // Segment
+    0x1549a966, // Info
+    0x1f43b675, // Cluster
+  ]);
+
+  function walkEbml(start: number, end: number, depth: number, inCluster: boolean): void {
+    if (depth > 5) return;
+    let offset = start;
+    while (offset < end) {
+      const idTok = readEbmlVint(bytes, offset, true);
+      if (!idTok) break;
+      const sizeTok = readEbmlVint(bytes, offset + idTok.length, false);
+      if (!sizeTok) break;
+
+      const dataStart = offset + idTok.length + sizeTok.length;
+      const dataEnd = sizeTok.unknown
+        ? end
+        : Math.min(end, dataStart + sizeTok.value);
+
+      if (dataStart > end) break;
+
+      const id = idTok.value;
+      if (id === 0x2ad7b1 && !sizeTok.unknown && sizeTok.value >= 1 && sizeTok.value <= 8) {
+        // TimestampScale
+        const scale = readUintBE(bytes, dataStart, sizeTok.value);
+        if (scale > 0) timestampScaleNs = scale;
+      } else if (id === 0x4489 && !sizeTok.unknown) {
+        // Duration (IEEE 754 float32 or float64)
+        if (sizeTok.value === 4 && dataStart + 4 <= end) {
+          const v = view.getFloat32(dataStart, false);
+          if (Number.isFinite(v) && v > 0) infoDurationTicks = v;
+        } else if (sizeTok.value === 8 && dataStart + 8 <= end) {
+          const v = view.getFloat64(dataStart, false);
+          if (Number.isFinite(v) && v > 0) infoDurationTicks = v;
+        }
+      } else if (id === 0xe7 && inCluster && !sizeTok.unknown && sizeTok.value >= 1 && sizeTok.value <= 8) {
+        // Cluster Timecode
+        const tc = readUintBE(bytes, dataStart, sizeTok.value);
+        if (firstClusterTc === null || tc < firstClusterTc) firstClusterTc = tc;
+        if (lastClusterTc === null || tc > lastClusterTc) lastClusterTc = tc;
+      } else if (CONTAINER_IDS.has(id)) {
+        walkEbml(dataStart, dataEnd, depth + 1, id === 0x1f43b675);
+      }
+
+      if (sizeTok.unknown) {
+        // For unknown-size Segment/Cluster, we already walked its children to `end`.
+        break;
+      }
+      offset = dataEnd;
+    }
+  }
+
+  walkEbml(0, bytes.byteLength, 0, false);
+
+  if (infoDurationTicks !== null) {
+    return (infoDurationTicks * timestampScaleNs) / 1e9;
+  }
+  if (
+    firstClusterTc !== null &&
+    lastClusterTc !== null &&
+    lastClusterTc > firstClusterTc
+  ) {
+    return ((lastClusterTc - firstClusterTc) * timestampScaleNs) / 1e9;
+  }
+  return null;
+}
+
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const buf = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export async function validateUploadedAudio(
   bytes: Uint8Array,
-  limits: { maxBytes: number; maxSeconds: number; minBytes?: number },
+  limits: {
+    maxBytes: number;
+    maxCompressedBytes?: number;
+    maxSeconds: number;
+    minBytes?: number;
+  },
 ): Promise<ValidatedAudio> {
   const minBytes = limits.minBytes ?? 512;
 
@@ -180,11 +389,28 @@ export async function validateUploadedAudio(
     );
   }
 
+  const isCompressed = format !== "audio/wav";
+  const effectiveMaxBytes = isCompressed
+    ? Math.min(limits.maxBytes, limits.maxCompressedBytes ?? 131_072)
+    : limits.maxBytes;
+
+  if (bytes.byteLength > effectiveMaxBytes) {
+    throw new AudioValidationError(
+      "AUDIO_TOO_LARGE",
+      `Recording exceeds the ${Math.round(effectiveMaxBytes / 1024)} KB size limit.`,
+      413,
+    );
+  }
+
   let headerDurationSec: number | null = null;
   if (format === "audio/wav") {
     headerDurationSec = parseWavDurationSec(bytes);
   } else if (format === "audio/ogg") {
     headerDurationSec = parseOggOpusDurationSec(bytes);
+  } else if (format === "audio/mp4") {
+    headerDurationSec = parseMp4DurationSec(bytes);
+  } else if (format === "audio/webm") {
+    headerDurationSec = parseWebmDurationSec(bytes);
   }
 
   if (headerDurationSec !== null && headerDurationSec > limits.maxSeconds + 0.5) {
@@ -195,7 +421,8 @@ export async function validateUploadedAudio(
     );
   }
 
-  // Conservative estimate for compressed formats: assume >= 24 kbps (3 KB/s) floor, capped at maxSeconds.
+  // Conservative estimate when header duration is absent (e.g., single-cluster WebM):
+  // assume >= 24 kbps (3 KB/s) floor, capped at maxSeconds.
   const estimatedDurationSec =
     headerDurationSec !== null
       ? Math.min(limits.maxSeconds, Math.max(1, headerDurationSec))

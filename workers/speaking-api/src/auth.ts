@@ -1,32 +1,45 @@
 /**
- * Firebase ID Token verification using Web Crypto (RS256) with zero external dependencies.
+ * Firebase ID Token verification + Beta Tester Allowlist using Web Crypto (RS256).
  *
  * Verifies:
  *  - JWT structure (header.payload.signature) and `alg === "RS256"` + `kid`
  *  - Signature against Google's official Firebase JWK endpoint
- *    (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`)
  *  - `iss === https://securetoken.google.com/<projectId>`
- *  - `aud === <projectId>`
+ *  - `aud === <projectId>` (learnmalaylah-85c6b)
  *  - `exp` (not expired) and `iat` (not in the future)
  *  - `sub` (non-empty Firebase UID)
+ *  - Optional beta-tester allowlist (`REQUIRE_BETA_ALLOWLIST="true"`) matching
+ *    verified email (`BETA_TESTER_EMAILS`) or UID (`BETA_TESTER_UIDS`)
  */
 
 export interface VerifiedUser {
   uid: string;
+  email?: string;
+  emailVerified?: boolean;
   authMode: "firebase" | "dev-bypass";
 }
 
 export class AuthError extends Error {
-  readonly code: "AUTH_REQUIRED" | "AUTH_EXPIRED" | "AUTH_INVALID";
-  readonly status = 401;
+  readonly code:
+    | "AUTH_REQUIRED"
+    | "AUTH_EXPIRED"
+    | "AUTH_INVALID"
+    | "BETA_ACCESS_REQUIRED";
+  readonly status: number;
 
   constructor(
-    code: "AUTH_REQUIRED" | "AUTH_EXPIRED" | "AUTH_INVALID",
+    code:
+      | "AUTH_REQUIRED"
+      | "AUTH_EXPIRED"
+      | "AUTH_INVALID"
+      | "BETA_ACCESS_REQUIRED",
     message: string,
+    status = 401,
   ) {
     super(message);
     this.name = "AuthError";
     this.code = code;
+    this.status = status;
   }
 }
 
@@ -97,6 +110,8 @@ export async function verifyFirebaseIdToken(
     iss?: string;
     aud?: string;
     sub?: string;
+    email?: string;
+    email_verified?: boolean;
     exp?: number;
     iat?: number;
   };
@@ -156,7 +171,45 @@ export async function verifyFirebaseIdToken(
     throw new AuthError("AUTH_INVALID", "Invalid token signature.");
   }
 
-  return { uid: payload.sub, authMode: "firebase" };
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === "string" ? payload.email.toLowerCase() : undefined,
+    emailVerified: Boolean(payload.email_verified),
+    authMode: "firebase",
+  };
+}
+
+export function enforceBetaAllowlist(
+  user: VerifiedUser,
+  env: {
+    REQUIRE_BETA_ALLOWLIST?: string;
+    BETA_TESTER_EMAILS?: string;
+    BETA_TESTER_UIDS?: string;
+  },
+): void {
+  if (env.REQUIRE_BETA_ALLOWLIST !== "true") return;
+
+  const allowedUids = new Set(
+    (env.BETA_TESTER_UIDS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  const allowedEmails = new Set(
+    (env.BETA_TESTER_EMAILS ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+  if (allowedUids.has(user.uid)) return;
+  if (user.email && user.emailVerified && allowedEmails.has(user.email)) return;
+
+  throw new AuthError(
+    "BETA_ACCESS_REQUIRED",
+    "This experimental speaking preview is restricted to authorized LearnMalayLah beta testers.",
+    403,
+  );
 }
 
 export async function authenticateRequest(
@@ -165,6 +218,9 @@ export async function authenticateRequest(
     AUTH_MODE?: string;
     FIREBASE_PROJECT_ID?: string;
     ALLOW_DEV_BYPASS?: string;
+    REQUIRE_BETA_ALLOWLIST?: string;
+    BETA_TESTER_EMAILS?: string;
+    BETA_TESTER_UIDS?: string;
   },
   deps: { fetch?: typeof fetch; nowSec?: number } = {},
 ): Promise<VerifiedUser> {
@@ -183,9 +239,15 @@ export async function authenticateRequest(
   if (!match) {
     throw new AuthError(
       "AUTH_REQUIRED",
-      "Please sign in to use online speaking practice.",
+      "Please sign in with an authorized beta tester account to use online speaking practice.",
     );
   }
 
-  return verifyFirebaseIdToken(match[1], env.FIREBASE_PROJECT_ID ?? "", deps);
+  const user = await verifyFirebaseIdToken(
+    match[1],
+    env.FIREBASE_PROJECT_ID ?? "",
+    deps,
+  );
+  enforceBetaAllowlist(user, env);
+  return user;
 }

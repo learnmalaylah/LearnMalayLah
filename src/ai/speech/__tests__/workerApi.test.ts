@@ -231,4 +231,114 @@ describe("workers/speaking-api Worker fetch handler", () => {
     expect(aiCalls[0].input).not.toHaveProperty("initial_prompt");
     expect(aiCalls[0].input.language).toBe("ms");
   });
+
+  it("rejects WebM (>10s via Info.Duration or Cluster.Timecode) and MP4 (>10s via mvhd) PRE-INFERENCE with zero AI calls", async () => {
+    const { env, aiCalls } = makeFakeDOEnv();
+
+    // 1. Synthetic WebM with EBML header + Segment + Info(Duration=15000ms as f32)
+    const webmInfo = new Uint8Array(600);
+    // EBML header: ID 1A45DFA3, size 0x81 (1 byte), payload 0x00
+    webmInfo.set([0x1a, 0x45, 0xdf, 0xa3, 0x81, 0x00], 0);
+    // Segment: ID 18538067, size 0x90 (16 bytes)
+    webmInfo.set([0x18, 0x53, 0x80, 0x67, 0x90], 6);
+    // Info: ID 1549A966, size 0x87 (7 bytes)
+    webmInfo.set([0x15, 0x49, 0xa9, 0x66, 0x87], 11);
+    // Duration: ID 4489, size 0x84 (4 bytes float32 = 15000.0 ms = 15s)
+    webmInfo.set([0x44, 0x89, 0x84], 16);
+    new DataView(webmInfo.buffer).setFloat32(19, 15000, false);
+
+    const r1 = await worker.fetch(
+      new Request("https://api.example/transcribe?lang=ms", {
+        method: "POST",
+        headers: { "Content-Type": "audio/webm", "X-Dev-User-Id": "beta-1" },
+        body: webmInfo.buffer as ArrayBuffer,
+      }),
+      env,
+    );
+    expect(r1.status).toBe(400);
+    expect(((await r1.json()) as { code: string }).code).toBe("AUDIO_TOO_LONG");
+
+    // 2. Synthetic live-recorded WebM omitting Info.Duration, with Cluster Timecodes 0 ms -> 14000 ms
+    const webmClusters = new Uint8Array(600);
+    webmClusters.set([0x1a, 0x45, 0xdf, 0xa3, 0x81, 0x00], 0);
+    // Segment (unknown size 0x01FFFFFFFFFFFFFF)
+    webmClusters.set([0x18, 0x53, 0x80, 0x67, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], 6);
+    // Cluster 1: ID 1F43B675, size 0x84 (4 bytes), Timecode E7 size 0x82 value 0x0000
+    webmClusters.set([0x1f, 0x43, 0xb6, 0x75, 0x84, 0xe7, 0x82, 0x00, 0x00], 18);
+    // Cluster 2: ID 1F43B675, size 0x84 (4 bytes), Timecode E7 size 0x82 value 14000 (0x36B0)
+    webmClusters.set([0x1f, 0x43, 0xb6, 0x75, 0x84, 0xe7, 0x82, 0x36, 0xb0], 27);
+
+    const r2 = await worker.fetch(
+      new Request("https://api.example/transcribe?lang=ms", {
+        method: "POST",
+        headers: { "Content-Type": "audio/webm", "X-Dev-User-Id": "beta-1" },
+        body: webmClusters.buffer as ArrayBuffer,
+      }),
+      env,
+    );
+    expect(r2.status).toBe(400);
+    expect(((await r2.json()) as { code: string }).code).toBe("AUDIO_TOO_LONG");
+
+    // 3. Synthetic MP4/M4A with ftyp + moov -> mvhd (v0, timescale=1000, duration=13000 -> 13s)
+    const mp4 = new Uint8Array(600);
+    const mv = new DataView(mp4.buffer);
+    // ftyp box (size 16)
+    mv.setUint32(0, 16, false);
+    mp4.set([0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20], 4);
+    // moov box (size 36) at offset 16
+    mv.setUint32(16, 36, false);
+    mp4.set([0x6d, 0x6f, 0x6f, 0x76], 20);
+    // mvhd box (size 28) at offset 24
+    mv.setUint32(24, 28, false);
+    mp4.set([0x6d, 0x76, 0x68, 0x64], 28);
+    mp4[32] = 0; // version 0
+    mv.setUint32(44, 1000, false); // timescale
+    mv.setUint32(48, 13000, false); // duration = 13s
+
+    const r3 = await worker.fetch(
+      new Request("https://api.example/transcribe?lang=ms", {
+        method: "POST",
+        headers: { "Content-Type": "audio/mp4", "X-Dev-User-Id": "beta-1" },
+        body: mp4.buffer as ArrayBuffer,
+      }),
+      env,
+    );
+    expect(r3.status).toBe(400);
+    expect(((await r3.json()) as { code: string }).code).toBe("AUDIO_TOO_LONG");
+
+    // Zero AI calls should have been made across all 3 rejected uploads!
+    expect(aiCalls).toHaveLength(0);
+  });
+
+  it("enforces beta tester allowlist on verified users", async () => {
+    const { enforceBetaAllowlist } = await import(
+      "../../../../workers/speaking-api/src/auth"
+    );
+    const env = {
+      REQUIRE_BETA_ALLOWLIST: "true",
+      BETA_TESTER_EMAILS: "tester@example.com",
+      BETA_TESTER_UIDS: "uid-owner",
+    };
+
+    expect(() =>
+      enforceBetaAllowlist(
+        { uid: "uid-owner", authMode: "firebase" },
+        env,
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      enforceBetaAllowlist(
+        { uid: "uid-2", email: "tester@example.com", emailVerified: true, authMode: "firebase" },
+        env,
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      enforceBetaAllowlist(
+        { uid: "uid-stranger", email: "other@example.com", emailVerified: true, authMode: "firebase" },
+        env,
+      ),
+    ).toThrow(/beta testers/i);
+  });
 });
