@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-12-28T15:14:41.904Z",
+  "environment": "Simulated headless Chrome on Linux cloud VM (not physical iOS/Android hardware)",
+  "viewports": [
+    {
+      "viewport": "desktop-1280",
+      "colorScheme": "light",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "desktop-1280",
+      "colorScheme": "dark",
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-320",
+      "colorScheme": "light",
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-320",
+      "colorScheme": "dark",
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-375",
+      "colorScheme": "light",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-375",
+      "colorScheme": "dark",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-390",
+      "colorScheme": "light",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-390",
+      "colorScheme": "dark",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-430",
+      "colorScheme": "light",
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "viewport": "mobile-430",
+      "colorScheme": "dark",
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "overflowPx": 0,
+      "pass": true
+    }
+  ],
+  "opusMeasurement": {
+    "mimeType": "audio/webm;codecs=opus",
+    "durationSec": 5,
+    "bytes": 15611,
+    "kilobytes": 15.2,
+    "withinTarget15to30KB": true
+  },
+  "edgeCases": {
+    "onlineHappyPath": {
+      "pass": true,
+      "meta": "2.1s of audio · recogniser took 420 ms · model @cf/openai/whisper-large-v3-turbo · uploaded 15.4 KB (audio/webm;codecs=opus)",
+      "quota": "Daily online checks: 9 of 10 remaining today (resets 00:00 UTC)"
+    },
+    "quotaExhausted": {
+      "pass": true,
+      "text": "You have used all 10 online speaking checks for today. Continue with typed answer"
+    },
+    "expiredAuth": {
+      "pass": true,
+      "text": "Your sign-in session has expired. Please sign in again."
+    },
+    "duplicateSubmission": {
+      "pass": true,
+      "text": "That exact recording was just checked."
+    },
+    "offlineTypedFallback": {
+      "pass": true,
+      "netText": "Offline — switch to offline mode or typed answer to keep practising."
+    }
+  },
+  "ortRequestsInOnlineMode": 0
+}

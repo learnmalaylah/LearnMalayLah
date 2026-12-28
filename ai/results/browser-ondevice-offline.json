@@ -1,0 +1,29 @@
+{
+ "scenario": "offline",
+ "baseUrl": "http://localhost:4173",
+ "startedAt": "2026-12-23T03:25:48.525Z",
+ "browser": "158.0.8127.36",
+ "checks": [
+  {
+   "name": "OFFLINE: app shell loads from the service worker and the model is detected as ready",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "OFFLINE: speech recognition works with the network disabled",
+   "ok": true,
+   "detail": "\"Beliau tidak dapat mengambil ubat yang diperlukan untuk menahan sekeki\""
+  }
+ ],
+ "metrics": {
+  "offline": {
+   "heard": "Beliau tidak dapat mengambil ubat yang diperlukan untuk menahan sekekitnya kerana ia telah diharamkan dari perlawanan.",
+   "reference": "beliau tidak dapat mengambil ubat yang diperlukan untuk menahan sakitnya kerana ia telah diharamkan dari perlawanan",
+   "ms": 5587,
+   "loadMs": 4447,
+   "failedRequests": []
+  }
+ },
+ "finishedAt": "2026-12-23T03:26:02.595Z",
+ "passed": true
+}

@@ -1,0 +1,15 @@
+name = "learnmalaylah-speaking-preview"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Isolated HTTPS preview for physical iPhone & Android testing of Speaking Lab V3
+# synced with the latest LearnMalayLah main website.
+# Completely separate from production LearnMalayLah Pages and production Worker `learnmalaylah`.
+# Forces fresh revalidation on sw.js, registerSW.js, and index.html so phones never stay stuck
+# on a stale PWA service-worker cache, and adds X-Robots-Tag: noindex, nofollow, noarchive.
+
+[assets]
+directory = "../../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/", "/index.html", "/sw.js", "/registerSW.js", "/manifest.webmanifest"]

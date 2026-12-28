@@ -19,9 +19,12 @@ import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TermsPage } from './pages/TermsPage';
 
+import { AI_LAB_ENABLED } from './ai/flags';
+
 const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
 const FeedbackLabPage = lazy(() => import('./pages/FeedbackLabPage'));
 const AudioReviewPage = lazy(() => import('./pages/AudioReviewPage'));
+const SpeakingLabPage = lazy(() => import('./pages/SpeakingLabPage'));
 
 export function AppRoutes() {
   return (
@@ -71,6 +74,22 @@ export function AppRoutes() {
           </Suspense>
         }
       />
+      {AI_LAB_ENABLED ? (
+        <Route
+          path="/lab/speaking"
+          element={
+            <Suspense
+              fallback={
+                <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
+                  Loading Speaking Lab…
+                </div>
+              }
+            >
+              <SpeakingLabPage />
+            </Suspense>
+          }
+        />
+      ) : null}
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/leaderboard" element={<LeaderboardPage />} />

@@ -1,0 +1,38 @@
+name = "learnmalaylah-speaking-lab-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Isolated experimental Worker for LearnMalayLah Speaking Lab V3.
+# Does NOT touch production Pages, production D1/Supabase, or paid plans.
+# Native Workers AI binding (no separate Workers AI API key exposed).
+[ai]
+binding = "AI"
+
+# Concurrency-safe daily quota & abuse guard using SQLite-backed Durable Objects
+# (available on the Cloudflare Workers Free plan).
+[[durable_objects.bindings]]
+name = "QUOTA_GUARD"
+class_name = "QuotaGuardDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaGuardDO"]
+
+[vars]
+# Experimental free-tier defaults (AED 0)
+MAX_USER_ATTEMPTS_PER_DAY = "10"
+MAX_AUDIO_SECONDS = "10"
+MAX_AUDIO_BYTES = "262144"
+MAX_COMPRESSED_AUDIO_BYTES = "131072"
+DAILY_NEURON_LIMIT = "10000"
+NEURON_RESERVE_RATIO = "0.20"
+NEURONS_PER_AUDIO_MINUTE = "46.63"
+MIN_NEURONS_PER_CALL = "7.77"
+MIN_SUBMIT_INTERVAL_MS = "2000"
+DEDUP_WINDOW_MS = "15000"
+EMERGENCY_DISABLE = "false"
+AUTH_MODE = "firebase"
+FIREBASE_PROJECT_ID = "learnmalaylah-85c6b"
+REQUIRE_BETA_ALLOWLIST = "true"
+ALLOWED_ORIGINS = "https://learnmalaylah-speaking-preview.learnmalaylah.workers.dev,http://localhost:5173,http://127.0.0.1:5173"

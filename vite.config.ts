@@ -38,16 +38,25 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Keep MP3s on Range-enabled runtime CacheFirst (Workbox precache returns 200 without 206 Range headers, which breaks iOS Safari <audio>!)
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,webmanifest}'],
         globIgnores: [
           'audio/**',
+          'ai/ort/**',
           '**/VoiceAuditionPage-*.js',
           '**/FeedbackLabPage-*.js',
           '**/AudioReviewPage-*.js',
           '**/audioInlineBundle-*.js',
         ],
         runtimeCaching: [
+          {
+            // Privacy & security: never cache authenticated speech requests, transcripts, or quota checks.
+            urlPattern: /\/(?:transcribe|quota|asr\/)/i,
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,
             handler: 'CacheFirst',

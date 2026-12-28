@@ -1,0 +1,147 @@
+.spk-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.spk-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.spk-card__badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-primary);
+}
+
+.spk-card__optional {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--bg-elevated, var(--bg-subtle));
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.spk-card__target {
+  display: grid;
+  gap: 6px;
+}
+
+.spk-card__phrase {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.spk-card__meaning {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.spk-card__audio {
+  margin-top: 4px;
+}
+
+.spk-card__controls {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.spk-card__mic-btn {
+  min-height: 48px;
+  min-width: 168px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.spk-card__mic-btn--recording {
+  background: var(--accent-coral, #c84b31);
+  color: #fff;
+  border-color: transparent;
+}
+
+.spk-card__status {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+  text-align: center;
+}
+
+.spk-card__typed {
+  display: grid;
+  gap: 8px;
+}
+
+.spk-card__typed-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.spk-card__typed-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.spk-card__typed-input {
+  flex: 1 1 180px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.spk-card__result {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  display: grid;
+  gap: 4px;
+}
+
+.spk-card__result-heard {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.spk-card__result-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.spk-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+}
+
+.spk-card__footer .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

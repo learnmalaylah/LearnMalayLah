@@ -1,0 +1,184 @@
+{
+ "model": "Scicom-intl/Tiny-Malaysian-STT-CTC @27624c2 (int8), sherpa-onnx native, 2 threads",
+ "honesty": [
+  "FLEURS is fluent adult read speech; no foreign beginners.",
+  "Stress conditions are synthetic degradations of real FLEURS clips, not recordings of beginners/accents/hesitation.",
+  "TTS clips are synthetic speech (Gemini free tier), clean and single-accent; not human data.",
+  "No pronunciation scoring is performed or implied."
+ ],
+ "fleurs_stress": {
+  "clean": {
+   "n": 40,
+   "wer": 0.1612,
+   "cer": 0.0502,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "white noise 20 dB SNR": {
+   "n": 40,
+   "wer": 0.1638,
+   "cer": 0.0534,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "white noise 10 dB SNR": {
+   "n": 40,
+   "wer": 0.1925,
+   "cer": 0.0721,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "white noise 5 dB SNR": {
+   "n": 40,
+   "wer": 0.2536,
+   "cer": 0.1011,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "speech-shaped noise 10 dB SNR": {
+   "n": 40,
+   "wer": 0.1938,
+   "cer": 0.0734,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "speech-shaped noise 0 dB SNR": {
+   "n": 40,
+   "wer": 0.3992,
+   "cer": 0.2221,
+   "exact_match": "0/40",
+   "empty_outputs": 0
+  },
+  "quiet mic (gain -30 dB)": {
+   "n": 40,
+   "wer": 0.1651,
+   "cer": 0.0523,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "very quiet mic (gain -40 dB)": {
+   "n": 40,
+   "wer": 0.2042,
+   "cer": 0.0766,
+   "exact_match": "2/40",
+   "empty_outputs": 0
+  },
+  "slower speaker (resample x1.25 longer)": {
+   "n": 40,
+   "wer": 0.1704,
+   "cer": 0.054,
+   "exact_match": "2/40",
+   "empty_outputs": 0
+  },
+  "faster speaker (resample x1.25 shorter)": {
+   "n": 40,
+   "wer": 0.1743,
+   "cer": 0.0564,
+   "exact_match": "3/40",
+   "empty_outputs": 0
+  },
+  "mid-utterance pause 1.2 s": {
+   "n": 40,
+   "wer": 0.1756,
+   "cer": 0.056,
+   "exact_match": "2/40",
+   "empty_outputs": 0
+  }
+ },
+ "synthetic_short_prompts": {
+  "words": {
+   "n": 8,
+   "wer": 0.1538,
+   "cer": 0.0758,
+   "exact_match": "6/8",
+   "empty_outputs": 0
+  },
+  "phrases": {
+   "n": 0,
+   "wer": 0.0,
+   "cer": 0.0,
+   "exact_match": "0/0",
+   "empty_outputs": 0
+  },
+  "similar_word_pairs": {
+   "n": 0,
+   "intended_word_recovered": 0,
+   "became_the_similar_word": 0,
+   "details": []
+  },
+  "rows": [
+   {
+    "id": "word-terima_kasih-Aoede",
+    "reference": "terima kasih",
+    "kind": "word",
+    "voice": "Aoede",
+    "audio_s": 1.33,
+    "hypothesis": "Terima kasih.",
+    "ms": 50
+   },
+   {
+    "id": "word-terima_kasih-Charon",
+    "reference": "terima kasih",
+    "kind": "word",
+    "voice": "Charon",
+    "audio_s": 1.13,
+    "hypothesis": "Terima kasih!",
+    "ms": 47
+   },
+   {
+    "id": "word-selamat_pagi-Aoede",
+    "reference": "selamat pagi",
+    "kind": "word",
+    "voice": "Aoede",
+    "audio_s": 1.73,
+    "hypothesis": "Selamat pagi.",
+    "ms": 60
+   },
+   {
+    "id": "word-selamat_pagi-Charon",
+    "reference": "selamat pagi",
+    "kind": "word",
+    "voice": "Charon",
+    "audio_s": 1.61,
+    "hypothesis": "Selamat pagi.",
+    "ms": 60
+   },
+   {
+    "id": "word-apa_khabar-Charon",
+    "reference": "apa khabar",
+    "kind": "word",
+    "voice": "Charon",
+    "audio_s": 1.13,
+    "hypothesis": "Apa kabar?",
+    "ms": 41
+   },
+   {
+    "id": "word-saya-Aoede",
+    "reference": "saya",
+    "kind": "word",
+    "voice": "Aoede",
+    "audio_s": 1.13,
+    "hypothesis": "Saya.",
+    "ms": 42
+   },
+   {
+    "id": "word-saya-Charon",
+    "reference": "saya",
+    "kind": "word",
+    "voice": "Charon",
+    "audio_s": 1.01,
+    "hypothesis": "Saya",
+    "ms": 43
+   },
+   {
+    "id": "word-makan-Aoede",
+    "reference": "makan",
+    "kind": "word",
+    "voice": "Aoede",
+    "audio_s": 1.25,
+    "hypothesis": "Makanakan.",
+    "ms": 47
+   }
+  ]
+ }
+}

@@ -26,3 +26,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# On-device AI runtime WASM (fetched on demand, never committed)
+public/ai/ort/
