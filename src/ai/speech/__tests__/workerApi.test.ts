@@ -1,0 +1,234 @@
+import { describe, expect, it } from "vitest";
+import {
+  AudioValidationError,
+  bytesToBase64,
+  detectAudioFormat,
+  parseWavDurationSec,
+  validateUploadedAudio,
+} from "../../../../workers/speaking-api/src/audioValidation";
+import {
+  authenticateRequest,
+  AuthError,
+} from "../../../../workers/speaking-api/src/auth";
+import worker, {
+  QuotaGuardDO,
+  WHISPER_MODEL,
+  type WorkerEnv,
+} from "../../../../workers/speaking-api/src/index";
+import { QuotaTracker } from "../../../../workers/speaking-api/src/quota";
+
+function makeWavBytes(durationSec: number, sampleRate = 16000): Uint8Array {
+  const numSamples = Math.floor(durationSec * sampleRate);
+  const dataBytes = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const v = new DataView(buf);
+  const write = (o: number, s: string) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+  };
+  write(0, "RIFF");
+  v.setUint32(4, 36 + dataBytes, true);
+  write(8, "WAVE");
+  write(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  write(36, "data");
+  v.setUint32(40, dataBytes, true);
+  return new Uint8Array(buf);
+}
+
+function makeFakeDOEnv(overrides: Partial<WorkerEnv> = {}): {
+  env: WorkerEnv;
+  aiCalls: Array<{ model: string; input: Record<string, unknown> }>;
+} {
+  const storageMap = new Map<string, unknown>();
+  const doInstance = new QuotaGuardDO({
+    storage: {
+      async get<T>(k: string) {
+        return storageMap.get(k) as T | undefined;
+      },
+      async put(k: string, val: unknown) {
+        storageMap.set(k, val);
+      },
+    },
+  });
+  const aiCalls: Array<{ model: string; input: Record<string, unknown> }> = [];
+
+  const env: WorkerEnv = {
+    AI: {
+      async run(model, input) {
+        aiCalls.push({ model, input });
+        return {
+          text: "Selamat pagi",
+          transcription_info: { duration: 2.5, language: "ms" },
+        };
+      },
+    },
+    QUOTA_GUARD: {
+      idFromName: (n) => n,
+      get: () => ({
+        fetch: (input, init) => doInstance.fetch(new Request(input, init)),
+      }),
+    },
+    AUTH_MODE: "dev-bypass",
+    ALLOW_DEV_BYPASS: "true",
+    ALLOWED_ORIGINS: "http://localhost:5173",
+    MAX_USER_ATTEMPTS_PER_DAY: "10",
+    MAX_AUDIO_SECONDS: "10",
+    MAX_AUDIO_BYTES: "262144",
+    DAILY_NEURON_LIMIT: "10000",
+    NEURON_RESERVE_RATIO: "0.20",
+    MIN_SUBMIT_INTERVAL_MS: "0",
+    DEDUP_WINDOW_MS: "15000",
+    EMERGENCY_DISABLE: "false",
+    ...overrides,
+  };
+  return { env, aiCalls };
+}
+
+describe("workers/speaking-api audioValidation", () => {
+  it("detects WebM, Ogg, MP4/M4A, and WAV magic bytes and rejects junk", () => {
+    expect(detectAudioFormat(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe("audio/webm");
+    expect(detectAudioFormat(new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe("audio/ogg");
+    expect(detectAudioFormat(new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]))).toBe("audio/mp4");
+    expect(detectAudioFormat(makeWavBytes(1))).toBe("audio/wav");
+    expect(detectAudioFormat(new Uint8Array(32).fill(0x41))).toBeNull();
+  });
+
+  it("parses exact WAV duration and rejects clips longer than maxSeconds", async () => {
+    const shortWav = makeWavBytes(2);
+    expect(parseWavDurationSec(shortWav)).toBeCloseTo(2, 2);
+    const ok = await validateUploadedAudio(shortWav, { maxBytes: 262_144, maxSeconds: 10 });
+    expect(ok.format).toBe("audio/wav");
+    expect(ok.headerDurationSec).toBeCloseTo(2, 2);
+
+    const longWav = makeWavBytes(12, 8000); // 192 KB but 12s > 10s
+    await expect(
+      validateUploadedAudio(longWav, { maxBytes: 262_144, maxSeconds: 10 }),
+    ).rejects.toMatchObject({ code: "AUDIO_TOO_LONG" });
+  });
+
+  it("rejects empty and oversized payloads", async () => {
+    await expect(
+      validateUploadedAudio(new Uint8Array(100), { maxBytes: 262_144, maxSeconds: 10 }),
+    ).rejects.toBeInstanceOf(AudioValidationError);
+
+    await expect(
+      validateUploadedAudio(new Uint8Array(300_000), { maxBytes: 262_144, maxSeconds: 10 }),
+    ).rejects.toMatchObject({ code: "AUDIO_TOO_LARGE", status: 413 });
+  });
+
+  it("encodes base64 cleanly", () => {
+    expect(bytesToBase64(new Uint8Array([72, 105]))).toBe("SGk=");
+  });
+});
+
+describe("workers/speaking-api QuotaTracker", () => {
+  it("enforces 10 attempts/user/day, 20% global reserve, rate limit, dedup, kill switch, and refunds failures", () => {
+    const t0 = Date.UTC(2026, 11, 28, 12, 0, 0);
+    const q = new QuotaTracker({
+      maxUserAttemptsPerDay: 2,
+      minSubmitIntervalMs: 2000,
+      dedupWindowMs: 15_000,
+      dailyNeuronLimit: 100,
+      neuronReserveRatio: 0.2, // usable = 80
+      minNeuronsPerCall: 10,
+    }, undefined, t0);
+
+    // 1st attempt allowed
+    const r1 = q.reserve("u1", 5, "fp-1", t0);
+    expect(r1.allowed).toBe(true);
+
+    // Immediate duplicate rejected
+    const dup = q.reserve("u1", 5, "fp-1", t0 + 3000);
+    expect(dup.allowed).toBe(false);
+    if (!dup.allowed) expect(dup.code).toBe("DUPLICATE_SUBMISSION");
+
+    // Too fast rejected
+    const fast = q.reserve("u1", 5, "fp-2", t0 + 500);
+    expect(fast.allowed).toBe(false);
+    if (!fast.allowed) expect(fast.code).toBe("RATE_LIMITED");
+
+    // Failed upstream refunds attempt & reserved neurons
+    if (r1.allowed) {
+      q.settle({ userId: "u1", reservedNeurons: r1.reservedNeurons, succeeded: false, nowMs: t0 + 2500 });
+    }
+    expect(q.getSnapshot("u1", t0 + 2500).userAttemptsUsed).toBe(0);
+
+    // Two successful attempts exhaust u1's daily limit
+    const a1 = q.reserve("u1", 5, "fp-a", t0 + 3000);
+    expect(a1.allowed).toBe(true);
+    const a2 = q.reserve("u1", 5, "fp-b", t0 + 6000);
+    expect(a2.allowed).toBe(true);
+    const a3 = q.reserve("u1", 5, "fp-c", t0 + 9000);
+    expect(a3.allowed).toBe(false);
+    if (!a3.allowed) {
+      expect(a3.code).toBe("USER_QUOTA_EXHAUSTED");
+      expect(a3.fallback).toBe("typed");
+    }
+
+    // Emergency kill switch blocks immediately
+    const paused = new QuotaTracker({ emergencyDisable: true }, undefined, t0);
+    const blocked = paused.reserve("u2", 5, "fp-x", t0);
+    expect(blocked.allowed).toBe(false);
+    if (!blocked.allowed) {
+      expect(blocked.code).toBe("SERVICE_DISABLED");
+      expect(blocked.status).toBe(503);
+    }
+  });
+});
+
+describe("workers/speaking-api Worker fetch handler", () => {
+  it("requires auth in firebase mode and rejects missing/expired tokens", async () => {
+    const req = new Request("https://api.example/transcribe", { method: "POST" });
+    await expect(
+      authenticateRequest(req, { AUTH_MODE: "firebase", FIREBASE_PROJECT_ID: "demo-proj" }),
+    ).rejects.toMatchObject({ code: "AUTH_REQUIRED", status: 401 });
+
+    // Expired JWT payload
+    const header = btoa(JSON.stringify({ alg: "RS256", kid: "k1" }));
+    const payload = btoa(JSON.stringify({ aud: "demo-proj", iss: "https://securetoken.google.com/demo-proj", sub: "u1", exp: 1000, iat: 900 }));
+    const expiredReq = new Request("https://api.example/transcribe", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${header}.${payload}.sig` },
+    });
+    await expect(
+      authenticateRequest(expiredReq, { AUTH_MODE: "firebase", FIREBASE_PROJECT_ID: "demo-proj" }, { nowSec: 2000 }),
+    ).rejects.toBeInstanceOf(AuthError);
+  });
+
+  it("transcribes valid audio via Workers AI binding, never passes initial_prompt, and sets Cache-Control: no-store", async () => {
+    const { env, aiCalls } = makeFakeDOEnv();
+    const wav = makeWavBytes(2);
+    const res = await worker.fetch(
+      new Request("https://api.example/transcribe?lang=ms", {
+        method: "POST",
+        headers: {
+          "Content-Type": "audio/wav",
+          Origin: "http://localhost:5173",
+          "X-Dev-User-Id": "beta-1",
+        },
+        body: wav.buffer as ArrayBuffer,
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+
+    const json = (await res.json()) as { text: string; model: string; quota: { userAttemptsUsed: number } };
+    expect(json.text).toBe("Selamat pagi");
+    expect(json.model).toBe(WHISPER_MODEL);
+    expect(json.quota.userAttemptsUsed).toBe(1);
+
+    // Crucial benchmark integrity check: never pass expected phrase in initial_prompt
+    expect(aiCalls).toHaveLength(1);
+    expect(aiCalls[0].model).toBe(WHISPER_MODEL);
+    expect(aiCalls[0].input).not.toHaveProperty("initial_prompt");
+    expect(aiCalls[0].input.language).toBe("ms");
+  });
+});

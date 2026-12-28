@@ -42,6 +42,11 @@ export default defineConfig({
         globIgnores: ['audio/samples/**', '**/VoiceAuditionPage-*.js', 'ai/ort/**'],
         runtimeCaching: [
           {
+            // Privacy & security: never cache authenticated speech requests, transcripts, or quota checks.
+            urlPattern: /\/(?:transcribe|quota|asr\/)/i,
+            handler: 'NetworkOnly',
+          },
+          {
             urlPattern: /\/audio\/.*\.(?:mp3|wav|opus|ogg|m4a|webm)$/i,
             handler: 'CacheFirst',
             options: {

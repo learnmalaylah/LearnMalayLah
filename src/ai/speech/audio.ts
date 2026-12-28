@@ -11,11 +11,34 @@
 
 export const TARGET_SAMPLE_RATE = 16_000;
 export const MAX_RECORDING_SECONDS = 12;
+export const MAX_ONLINE_RECORDING_SECONDS = 10;
+/** 24 kbps Opus/AAC yields ~15 KB for a 5-second clip (within the 15–30 KB mobile target). */
+export const TARGET_AUDIO_BITRATE_BPS = 24_000;
+export const MIN_RECORDING_BYTES = 512;
+export const SILENCE_RMS_THRESHOLD = 0.004;
+
+export const PREFERRED_RECORDING_MIME_TYPES = [
+  "audio/webm;codecs=opus",
+  "audio/ogg;codecs=opus",
+  "audio/mp4;codecs=mp4a.40.2",
+  "audio/mp4",
+  "audio/webm",
+] as const;
 
 export interface PcmAudio {
   samples: Float32Array;
   sampleRate: number;
   durationSec: number;
+}
+
+export interface CompressedRecording {
+  blob: Blob;
+  mimeType: string;
+  bytes: number;
+  durationSec: number;
+  rms: number | null;
+  isEmpty: boolean;
+  isSilent: boolean;
 }
 
 export interface RecordingSession {
@@ -25,12 +48,45 @@ export interface RecordingSession {
   cancel(): void;
 }
 
+export interface CompressedRecordingSession {
+  /** Stops recording, releases microphone tracks, measures size & silence, and returns the compressed blob. */
+  stop(): Promise<CompressedRecording>;
+  /** Stops and discards everything immediately. */
+  cancel(): void;
+  /** The MIME type selected by MediaRecorder. */
+  readonly mimeType: string;
+}
+
 export function isRecordingSupported(): boolean {
   return (
     typeof navigator !== "undefined" &&
     !!navigator.mediaDevices?.getUserMedia &&
     typeof MediaRecorder !== "undefined"
   );
+}
+
+/**
+ * Picks the lightest compressed audio format supported by the current browser:
+ *  - Android Chrome / Desktop Chrome / Firefox: Opus in WebM or Ogg (~15 KB / 5 s at 24 kbps)
+ *  - iPhone Safari / Installed iOS PWA: AAC in MP4/M4A (~15–20 KB / 5 s at 24 kbps)
+ */
+export function pickBestRecordingMimeType(
+  isTypeSupported?: (mime: string) => boolean,
+): string {
+  const check =
+    isTypeSupported ??
+    (typeof MediaRecorder !== "undefined" &&
+    typeof MediaRecorder.isTypeSupported === "function"
+      ? (m: string) => MediaRecorder.isTypeSupported(m)
+      : () => false);
+  for (const mime of PREFERRED_RECORDING_MIME_TYPES) {
+    try {
+      if (check(mime)) return mime;
+    } catch {
+      // Ignore browser quirks on unsupported codec strings.
+    }
+  }
+  return "";
 }
 
 /** Longest clip we will hand to the recogniser (the model card says ~30 s max; exercises are short). */
@@ -137,6 +193,122 @@ export async function startRecording(
       settled = true;
       if (recorder.state === "recording") recorder.stop();
       return decodeAudioBlob(await finished);
+    },
+    cancel() {
+      settled = true;
+      window.clearTimeout(timer);
+      recorder.ondataavailable = null;
+      if (recorder.state === "recording") recorder.stop();
+      releaseMic();
+      chunks.length = 0;
+    },
+  };
+}
+
+/**
+ * Lightweight mobile-first compressed recording for online recognition.
+ * Avoids loading any AI model or WASM runtime, targets 24 kbps Opus (or AAC/MP4 on iOS Safari),
+ * caps duration at 10 seconds, stops mic tracks immediately, and checks for empty/silent audio.
+ */
+export async function startCompressedRecording(
+  options: {
+    maxSeconds?: number;
+    audioBitsPerSecond?: number;
+    onAutoStop?: () => void;
+  } = {},
+): Promise<CompressedRecordingSession> {
+  const maxSeconds = options.maxSeconds ?? MAX_ONLINE_RECORDING_SECONDS;
+  const bitrate = options.audioBitsPerSecond ?? TARGET_AUDIO_BITRATE_BPS;
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      channelCount: 1,
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    },
+  });
+
+  const preferredMime = pickBestRecordingMimeType();
+  const recorderOptions: MediaRecorderOptions = {
+    audioBitsPerSecond: bitrate,
+    ...(preferredMime ? { mimeType: preferredMime } : {}),
+  };
+
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, recorderOptions);
+  } catch {
+    // Fallback if the browser rejects audioBitsPerSecond or codec option.
+    recorder = new MediaRecorder(stream);
+  }
+
+  const chunks: Blob[] = [];
+  const startedAt = Date.now();
+  let settled = false;
+
+  const releaseMic = () => stream.getTracks().forEach((t) => t.stop());
+  const timer = window.setTimeout(() => {
+    if (recorder.state === "recording") {
+      recorder.stop();
+      options.onAutoStop?.();
+    }
+  }, maxSeconds * 1000);
+
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
+  recorder.start();
+
+  const finished = new Promise<Blob>((resolve) => {
+    recorder.onstop = () => {
+      window.clearTimeout(timer);
+      releaseMic();
+      const mimeType = recorder.mimeType || preferredMime || "audio/webm";
+      const blob = new Blob(chunks, { type: mimeType });
+      chunks.length = 0;
+      resolve(blob);
+    };
+  });
+
+  return {
+    get mimeType() {
+      return recorder.mimeType || preferredMime || "audio/webm";
+    },
+    async stop(): Promise<CompressedRecording> {
+      if (settled) throw new Error("Recording already finished.");
+      settled = true;
+      if (recorder.state === "recording") recorder.stop();
+      const blob = await finished;
+      const wallSec = Math.max(0.1, (Date.now() - startedAt) / 1000);
+      const isEmpty = blob.size < MIN_RECORDING_BYTES;
+
+      let durationSec = Math.min(maxSeconds, wallSec);
+      let rms: number | null = null;
+      let isSilent = false;
+
+      if (!isEmpty && typeof AudioContext !== "undefined") {
+        try {
+          const pcm = await decodeAudioBlob(blob);
+          durationSec = pcm.durationSec;
+          rms = rmsLevel(pcm.samples);
+          isSilent = rms < SILENCE_RMS_THRESHOLD;
+        } catch {
+          // Some mobile browsers cannot decode their own MediaRecorder blob in AudioContext;
+          // still allow upload with wall-clock duration estimate.
+          rms = null;
+        }
+      }
+
+      return {
+        blob,
+        mimeType: blob.type || preferredMime || "audio/webm",
+        bytes: blob.size,
+        durationSec: Number(durationSec.toFixed(2)),
+        rms,
+        isEmpty,
+        isSilent,
+      };
     },
     cancel() {
       settled = true;

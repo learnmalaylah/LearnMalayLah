@@ -271,3 +271,56 @@ Findings (honest):
 - No leak: usage is flat across 24 repeated recognitions, and the worker is fully released when leaving the Lab (renderer back to about 327 MB).
 - ONNX Runtime session options (arena off, mem-pattern off, basic graph optimisation, no prepacking) gave no benefit and are not used.
 - About 360 MB of the total is fixed browser overhead (browser, GPU, utility, other processes) that the app cannot control. Phone browsers account memory differently, so these numbers are a desktop-Chrome proxy only, not a phone measurement.
+
+---
+
+## Online AI Speaking Recognition Sprint (2026-12-28)
+
+### 1. Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo`) — Verified Official Specs
+
+Verified against Cloudflare Developer Docs (Pricing updated Dec 23, 2026; Limits updated Dec 11, 2026; Data Usage updated Oct 16, 2026; Terms updated Dec 14, 2026):
+- **Free-tier eligible**: Yes. Workers Free includes **10,000 Neurons/day** (resets 00:00 UTC); `@cf/openai/whisper-large-v3-turbo` is not restricted to paid plans.
+- **Unit pricing**: **46.63 Neurons per audio minute** (\$0.000513/min on Workers Paid at \$0.011 / 1,000 Neurons after the free daily 10,000 Neurons, plus \$5/mo Workers Paid base).
+- **Rate limit**: 720 requests/minute for ASR.
+- **Privacy & retention**: **Zero data retention** (audio inputs and transcripts are discarded immediately after inference; never used for training).
+- **Commercial use & licence**: OpenAI Whisper Large V3 Turbo weights are **MIT licensed**; commercial use is permitted under Cloudflare's Self-Serve Subscription Agreement.
+- **Age threshold**: Cloudflare lowered its direct-user age threshold from 18 to **16** (Dec 14, 2026). For younger learners under LearnMalayLah, Cloudflare acts as a data processor under its DPA while LearnMalayLah (controller) remains responsible for parental/local-law consent (e.g. Malaysia PDPA, GDPR, COPPA).
+- **Implementation**: Isolated Worker in `workers/speaking-api/` using native Workers AI binding (`env.AI`), Web Crypto Firebase ID token verification (`src/auth.ts`), server-side magic-byte & WAV duration validation (`src/audioValidation.ts`), and concurrency-safe SQLite Durable Object quota enforcement (`QuotaGuardDO` in `src/quota.ts`: 10 attempts/user/day, 10 s max clip, 20% daily Neuron reserve = 8,000 usable Neurons/day, 2 s rate limit, 15 s duplicate-audio dedup, owner emergency kill switch `EMERGENCY_DISABLE`). Never passes the expected answer in `initial_prompt`.
+
+### 2. Microsoft Azure Speech Pronunciation Assessment (`ms-MY`) — Verified Research
+
+Verified against Microsoft Learn (updated Dec 11, 2026) and Azure Speech Pricing:
+- **`ms-MY` support**: Supported (one of 33 pronunciation assessment locales; Microsoft rolled out upgrades to `ms-MY`).
+- **Granularity for `ms-MY`**:
+  - Supported: Full-text AccuracyScore, FluencyScore, CompletenessScore, PronScore (scripted), Word-level AccuracyScore + ErrorType (`None`, `Omission`, `Insertion`, `Mispronunciation`), and **phoneme scores only**.
+  - **Not supported for `ms-MY`**: Phoneme names (IPA/SAPI are `en-US`/`zh-CN` only), syllable groups (`en-US` only), spoken NBest phonemes (`en-US` only), and prosody (`en-US` only).
+- **F0 Free Tier**: 5 audio hours/month free real-time STT/pronunciation assessment, 1 concurrent request, **non-commercial evaluation only** (Microsoft Product Terms explicitly grant commercial rights to Paid **S0**).
+- **Paid S0 cost**: **\$1.00 / audio hour** (\$0.0167/min) — ~32× more expensive than Cloudflare Whisper Large V3 Turbo.
+- **Privacy**: Zero data retention for real-time STT and pronunciation assessment.
+- **Decision**: Keep Azure as an **optional future post-revenue add-on** for genuine pronunciation scoring, never required for core speaking practice.
+
+### 3. Measured Mobile Data Consumption (Headless Chrome, 2026-12-28)
+
+Measured via `scripts/ai/verify-speaking-v3.mjs` using real Chrome `MediaRecorder` (`audio/webm;codecs=opus`, `audioBitsPerSecond: 24000`):
+- **5.0 s compressed Opus clip**: **15.2 KB (15,611 bytes)** — inside the 15–30 KB mobile target (vs ~160 KB for 5 s 16 kHz mono WAV, a **10.5× reduction**).
+- **Codec fallback order**: `audio/webm;codecs=opus` → `audio/ogg;codecs=opus` → `audio/mp4;codecs=mp4a.40.2` (iOS Safari / installed iOS PWA) → `audio/mp4` → `audio/webm`.
+- **Online-mode WASM / model downloads**: **0 bytes / 0 requests** (verified in Playwright).
+
+### 4. Free-Tier Capacity & Scaling Cost Estimates (10 attempts/user/day, avg 5 s clip)
+
+Because Cloudflare's short-clip billing granularity (exact per-second vs 10 s reserve vs worst-case 30 s Whisper window) must be confirmed on a live Workers AI call, we report all three models:
+
+| Daily Speaking Users | Daily Attempts | CF Proportional (\$ / mo) | CF 10s-Reserved (\$ / mo) | CF 30s-Window Worst-Case (\$ / mo) | Azure Speech S0 (\$ / mo) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **100** | 1,000 | **\$0.00** (3,886 Neurons/day — fits 20% reserve) | **\$0.00** (7,772 Neurons/day — fits 20% reserve) | \$9.39 (23,315 Neurons/day) | \$41.67 |
+| **1,000** | 10,000 | **\$14.52** | \$27.35 | \$78.64 | \$416.67 |
+| **5,000** | 50,000 | **\$65.82** | \$129.93 | \$386.40 | \$2,083.33 |
+| **10,000** | 100,000 | **\$129.93** | \$258.17 | \$771.10 | \$4,166.67 |
+
+Free-tier daily user ceiling (with 20% reserve = 8,000 usable Neurons/day, 10 attempts/user/day, 5 s avg): **205 users/day** (proportional) / **102 users/day** (10s-reserved) / **34 users/day** (30s-window worst case).
+
+### 5. Live Cloudflare Benchmark Status & Provisioning Blocker
+
+- `ai/asr/benchmark_cloudflare.py` is ready to run against the exact 40 FLEURS clips + curriculum stress phrases.
+- The VM's current `CLOUDFLARE_API_TOKEN` is active (`expires_on: 2027-01-04`), but `/accounts` returns `[]` (no `Account:Read` scope and no `CLOUDFLARE_ACCOUNT_ID` env var).
+- **One-time founder setup needed** to run the live Cloudflare benchmark & deploy `workers/speaking-api`: provide `CLOUDFLARE_ACCOUNT_ID` and a token scoped with `Workers Scripts:Edit`, `Workers AI:Read/Edit`, and `Account Settings:Read`. No Cloudflare Whisper accuracy numbers have been fabricated prior to live execution.

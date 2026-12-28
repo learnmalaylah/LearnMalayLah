@@ -2,8 +2,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  Cloud,
   Download,
   Equal,
+  Keyboard,
   Loader2,
   Minus,
   Mic,
@@ -22,20 +24,30 @@ import {
   useState,
   useSyncExternalStore,
   type ChangeEvent,
+  type FormEvent,
 } from "react";
 import { Link } from "react-router-dom";
 import { AudioButton } from "../components/AudioButton";
+import { RimauMascot } from "../components/RimauMascot";
 import {
   AudioTooLongError,
   decodeAudioBlob,
   isRecordingSupported,
   MAX_AUDIO_SECONDS,
+  MAX_ONLINE_RECORDING_SECONDS,
   MAX_RECORDING_SECONDS,
   rmsLevel,
+  startCompressedRecording,
   startRecording,
+  type CompressedRecordingSession,
   type PcmAudio,
   type RecordingSession,
 } from "../ai/speech/audio";
+import {
+  createCloudflareSpeechClient,
+  OnlineSpeechError,
+  type OnlineQuotaSnapshot,
+} from "../ai/speech/cloudflareProvider";
 import {
   compareSpokenToExpected,
   type AlignedWord,
@@ -60,24 +72,51 @@ import "./SpeakingLabPage.css";
 
 type Phase = "idle" | "recording" | "processing" | "done" | "error";
 
-/** Same-origin dev routes (proxied by Vite to ai/asr/serve.py). Base is the default: fastest on CPU. */
+const DEFAULT_CLOUDFLARE_URL =
+  (import.meta.env.VITE_SPEAKING_API_URL as string | undefined)?.trim() ?? "";
+
+/**
+ * Speaking Lab V3 recognition modes:
+ *  1. Cloudflare Whisper Large V3 Turbo — Online (lightweight compressed upload, zero WASM)
+ *  2. Tiny Malaysian STT — Experimental Offline (on-device WASM, 57.1 MB opt-in)
+ *  3. Azure Pronunciation Assessment — Optional (research/unconfigured, genuine phoneme/word assessment)
+ *  4. Typed-answer fallback — Always available (zero quota, zero network, zero mic)
+ *  5. Dev-server Malaysian Whisper Base / Small v3 (local development only)
+ */
 const ENGINES = [
+  {
+    id: "cloudflare",
+    label: "Cloudflare Whisper Large V3 Turbo — Online",
+    endpoint: DEFAULT_CLOUDFLARE_URL,
+  },
   {
     id: "device",
     label: "On this device — Tiny Malaysian STT (offline, experimental)",
     endpoint: "",
   },
   {
+    id: "azure",
+    label: "Azure Pronunciation Assessment — Optional (not configured)",
+    endpoint: "",
+  },
+  {
+    id: "typed",
+    label: "Typed-answer fallback (no microphone needed)",
+    endpoint: "",
+  },
+  {
     id: "base",
-    label: "Malaysian Whisper Base — faster",
+    label: "Malaysian Whisper Base — faster (dev server)",
     endpoint: "/asr/base",
   },
   {
     id: "small",
-    label: "Malaysian Whisper Small v3 — more accurate, slower",
+    label: "Malaysian Whisper Small v3 — more accurate, slower (dev server)",
     endpoint: "/asr/small",
   },
 ] as const;
+
+type EngineId = (typeof ENGINES)[number]["id"];
 const QUIET_RMS = 0.004;
 
 const STATUS_META: Record<
@@ -113,7 +152,7 @@ const useOnline = () =>
     () => true,
   );
 
-/** Devices that report <= 2 GB of RAM (Chromium only) may not manage the ~400 MB the recogniser needs. */
+/** Devices that report <= 2 GB of RAM (Chromium only) may not manage the ~400 MB the offline recogniser needs. */
 function lowMemoryDevice(): boolean {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   return typeof mem === "number" && mem <= 2;
@@ -122,13 +161,28 @@ function lowMemoryDevice(): boolean {
 export default function SpeakingLabPage() {
   const phrases = useMemo(() => getSpeakingPhrases(), []);
   const [phraseIdx, setPhraseIdx] = useState(0);
-  const [engineId, setEngineId] =
-    useState<(typeof ENGINES)[number]["id"]>("device");
+  const [engineId, setEngineId] = useState<EngineId>(
+    DEFAULT_CLOUDFLARE_URL ? "cloudflare" : "device",
+  );
   const [customEndpoint, setCustomEndpoint] = useState("");
+  const [authToken, setAuthToken] = useState("");
+  const [quota, setQuota] = useState<OnlineQuotaSnapshot | null>(null);
+  const [typedInput, setTypedInput] = useState("");
+  const [suggestTyped, setSuggestTyped] = useState(false);
+
+  const isCloudflare = engineId === "cloudflare";
   const onDevice = engineId === "device";
+  const isAzure = engineId === "azure";
+  const isTyped = engineId === "typed";
+  const isDevServer = engineId === "base" || engineId === "small";
+
   const device = useOnDeviceModel();
   const endpoint =
     customEndpoint.trim() || ENGINES.find((e) => e.id === engineId)!.endpoint;
+  const maxRecSeconds = isCloudflare
+    ? MAX_ONLINE_RECORDING_SECONDS
+    : MAX_RECORDING_SECONDS;
+
   const [consent, setConsent] = useState(false);
   const [health, setHealth] = useState<ServerHealth | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -141,10 +195,14 @@ export default function SpeakingLabPage() {
     seconds: number;
     quiet: boolean;
     loadMs?: number;
+    uploadBytes?: number;
+    audioFormat?: string;
   } | null>(null);
   const online = useOnline();
   const [elapsed, setElapsed] = useState(0);
-  const sessionRef = useRef<RecordingSession | null>(null);
+
+  const pcmSessionRef = useRef<RecordingSession | null>(null);
+  const compressedSessionRef = useRef<CompressedRecordingSession | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -157,11 +215,13 @@ export default function SpeakingLabPage() {
     return () => window.clearInterval(timer);
   }, [phase]);
 
-  // Leaving the page must stop the microphone (the provider itself is released by the model hook).
+  // Leaving the page must stop any active microphone stream immediately.
   useEffect(
     () => () => {
-      sessionRef.current?.cancel();
-      sessionRef.current = null;
+      pcmSessionRef.current?.cancel();
+      pcmSessionRef.current = null;
+      compressedSessionRef.current?.cancel();
+      compressedSessionRef.current = null;
     },
     [],
   );
@@ -174,10 +234,83 @@ export default function SpeakingLabPage() {
     setComparison(null);
     setMeta(null);
     setError(null);
+    setSuggestTyped(false);
     setPhase("idle");
   };
 
-  const runPipeline = async (audio: PcmAudio) => {
+  const switchToTyped = () => {
+    pcmSessionRef.current?.cancel();
+    pcmSessionRef.current = null;
+    compressedSessionRef.current?.cancel();
+    compressedSessionRef.current = null;
+    setEngineId("typed");
+    setTypedInput("");
+    reset();
+  };
+
+  const runCloudflarePipeline = async (
+    blob: Blob,
+    durationSec: number,
+    quiet: boolean,
+  ) => {
+    if (!endpoint) {
+      setError(
+        "No Cloudflare Worker URL is configured yet. Enter a Worker URL under Set-up & privacy, or switch to offline or typed mode.",
+      );
+      setSuggestTyped(true);
+      setPhase("error");
+      return;
+    }
+    if (!online) {
+      setError(
+        "You are offline. Switch to Tiny Malaysian STT (offline) or type your answer instead.",
+      );
+      setSuggestTyped(true);
+      setPhase("error");
+      return;
+    }
+
+    setPhase("processing");
+    try {
+      const client = createCloudflareSpeechClient({
+        baseUrl: endpoint,
+        getAuthToken: () => authToken.trim() || null,
+      });
+      const res = await client.transcribeBlob(blob, "ms");
+      if (res.quota) setQuota(res.quota);
+      setTranscript(res.text);
+      setComparison(
+        compareSpokenToExpected(
+          phrase.expected,
+          res.text,
+          phrase.acceptedVariants,
+        ),
+      );
+      setMeta({
+        ms: res.elapsedMs,
+        model: res.model,
+        seconds: res.durationSec || durationSec,
+        quiet,
+        uploadBytes: res.audioBytes,
+        audioFormat: res.audioFormat,
+      });
+      setPhase("done");
+    } catch (err) {
+      if (err instanceof OnlineSpeechError) {
+        if (err.quota) setQuota(err.quota);
+        setError(err.message);
+        setSuggestTyped(err.fallback === "typed");
+      } else {
+        setError(
+          "Online speech recognition could not complete. Try again or switch to typed answer.",
+        );
+        setSuggestTyped(true);
+      }
+      setPhase("error");
+    }
+  };
+
+  const runPcmPipeline = async (audio: PcmAudio) => {
     setPhase("processing");
     try {
       const provider = onDevice
@@ -204,13 +337,14 @@ export default function SpeakingLabPage() {
     } catch (err) {
       setError(
         err instanceof RecogniserMemoryError
-          ? "This device ran out of memory while listening. Close other tabs or apps and tap Try again — the recogniser will reload."
+          ? "This device ran out of memory while listening. Close other tabs or apps and tap Try again — or switch to typed answer."
           : err instanceof Error
             ? onDevice
               ? `The on-device recogniser could not run (${err.message}). Try a shorter recording, or delete and re-download the model.`
               : `Could not reach the speech recogniser (${err.message}). Is the recogniser server running?`
             : "Speech recognition failed.",
       );
+      setSuggestTyped(true);
       setPhase("error");
     }
   };
@@ -218,25 +352,61 @@ export default function SpeakingLabPage() {
   const handleStart = async () => {
     reset();
     try {
-      sessionRef.current = await startRecording(() => void handleStop());
+      if (isCloudflare) {
+        // Lightweight compressed recording — NEVER loads WASM or ONNX Runtime.
+        compressedSessionRef.current = await startCompressedRecording({
+          maxSeconds: MAX_ONLINE_RECORDING_SECONDS,
+          onAutoStop: () => void handleStop(),
+        });
+      } else {
+        pcmSessionRef.current = await startRecording(() => void handleStop());
+        // Warm up the on-device model only when actually using on-device mode.
+        if (onDevice) void device.provider.warmUp().catch(() => undefined);
+      }
       setElapsed(0);
       setPhase("recording");
-      // Load the model while the learner speaks so the result appears sooner.
-      if (onDevice) void device.provider.warmUp().catch(() => undefined);
     } catch {
       setError(
-        "Microphone permission was not granted. You can still test with an audio file below.",
+        "Microphone permission was not granted. You can still use an audio file or switch to typed answer.",
       );
+      setSuggestTyped(true);
       setPhase("error");
     }
   };
 
   const handleStop = async () => {
-    const session = sessionRef.current;
-    sessionRef.current = null;
+    if (compressedSessionRef.current) {
+      const session = compressedSessionRef.current;
+      compressedSessionRef.current = null;
+      try {
+        const rec = await session.stop();
+        if (rec.isEmpty) {
+          setError(
+            "The recording was empty. Tap Record, speak clearly, then tap Stop.",
+          );
+          setPhase("error");
+          return;
+        }
+        if (rec.isSilent) {
+          setError(
+            "We could not hear any speech (the recording was silent). Move closer to your microphone and try again — nothing was uploaded.",
+          );
+          setPhase("error");
+          return;
+        }
+        await runCloudflarePipeline(rec.blob, rec.durationSec, false);
+      } catch {
+        setError("We could not read that recording. Please try again.");
+        setPhase("error");
+      }
+      return;
+    }
+
+    const session = pcmSessionRef.current;
+    pcmSessionRef.current = null;
     if (!session) return;
     try {
-      await runPipeline(await session.stop());
+      await runPcmPipeline(await session.stop());
     } catch {
       setError("We could not read that recording. Please try again.");
       setPhase("error");
@@ -249,7 +419,11 @@ export default function SpeakingLabPage() {
     if (!file) return;
     reset();
     try {
-      await runPipeline(await decodeAudioBlob(file));
+      if (isCloudflare) {
+        await runCloudflarePipeline(file, 0, false);
+      } else {
+        await runPcmPipeline(await decodeAudioBlob(file));
+      }
     } catch (err) {
       setError(
         err instanceof AudioTooLongError
@@ -260,18 +434,66 @@ export default function SpeakingLabPage() {
     }
   };
 
+  const handleTypedSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = typedInput.trim();
+    if (!cleaned || !phrase) return;
+    setTranscript(cleaned);
+    setComparison(
+      compareSpokenToExpected(phrase.expected, cleaned, phrase.acceptedVariants),
+    );
+    setMeta({
+      ms: 0,
+      model: "typed-fallback",
+      seconds: 0,
+      quiet: false,
+    });
+    setError(null);
+    setPhase("done");
+  };
+
   const busy = phase === "recording" || phase === "processing";
   const skip = () => {
-    sessionRef.current?.cancel();
-    sessionRef.current = null;
+    pcmSessionRef.current?.cancel();
+    pcmSessionRef.current = null;
+    compressedSessionRef.current?.cancel();
+    compressedSessionRef.current = null;
     setPhraseIdx((i) => (i + 1) % phrases.length);
+    setTypedInput("");
     reset();
   };
 
   const deviceReady = onDevice && device.state === "ready";
-  const needsSetup = onDevice ? device.state !== "ready" : false;
+  const cloudflareReady = isCloudflare && Boolean(endpoint) && online;
+  const needsSetup = onDevice
+    ? device.state !== "ready"
+    : isCloudflare
+      ? !endpoint
+      : isAzure;
+
   const canSpeak =
-    consent && supported && !busy && (!onDevice || device.state === "ready");
+    !isTyped &&
+    !isAzure &&
+    consent &&
+    supported &&
+    !busy &&
+    (onDevice
+      ? device.state === "ready"
+      : isCloudflare
+        ? cloudflareReady
+        : true);
+
+  const canUseFile =
+    !isTyped &&
+    !isAzure &&
+    consent &&
+    !busy &&
+    (onDevice
+      ? device.state === "ready"
+      : isCloudflare
+        ? cloudflareReady
+        : true);
+
   const matched = comparison
     ? comparison.alignment.filter(
         (w) => w.expected && (w.status === "match" || w.status === "near"),
@@ -280,6 +502,19 @@ export default function SpeakingLabPage() {
   const expectedCount = comparison
     ? comparison.alignment.filter((w) => w.expected).length
     : 0;
+
+  const rimauMessage =
+    phase === "recording"
+      ? "Listening closely — speak naturally, no rush!"
+      : phase === "processing"
+        ? "Checking what was heard…"
+        : comparison
+          ? comparison.verdict === "match"
+            ? "Mantap! Clear and right on target."
+            : comparison.verdict === "close"
+              ? "Hampir tepat! Almost there — try once more or skip ahead anytime."
+              : "Good effort! Speaking out loud builds confidence. Replay the audio or type it if you like."
+          : "Tap Hear it first, then try saying the phrase aloud — or type your answer anytime.";
 
   return (
     <main className="container-narrow speaking-lab">
@@ -295,6 +530,10 @@ export default function SpeakingLabPage() {
           <strong>not a pronunciation score</strong>.
         </span>
       </p>
+
+      <div className="lab-rimau">
+        <RimauMascot size="xs" speech={rimauMessage} />
+      </div>
 
       <div className="lab-flow">
         {phrase ? (
@@ -332,6 +571,7 @@ export default function SpeakingLabPage() {
                 disabled={busy}
                 onChange={(e) => {
                   setPhraseIdx(Number(e.target.value));
+                  setTypedInput("");
                   reset();
                 }}
               >
@@ -350,7 +590,10 @@ export default function SpeakingLabPage() {
           aria-labelledby="lab-record"
           style={{ order: 2 }}
         >
-          <h2 id="lab-record">Now you say it</h2>
+          <h2 id="lab-record">
+            {isTyped ? "Type your answer" : "Now you say it"}
+          </h2>
+
           <p
             className={`lab-net ${online ? "online" : "offline"}`}
             role="status"
@@ -361,115 +604,234 @@ export default function SpeakingLabPage() {
               <WifiOff size={16} aria-hidden="true" />
             )}
             {online
-              ? "Online"
-              : deviceReady
-                ? "Offline — your downloaded model still works."
-                : onDevice
-                  ? "Offline — connect once to download the model."
-                  : "Offline — this recogniser needs the development server."}
+              ? isCloudflare
+                ? "Online — Cloudflare Whisper Large V3 Turbo (compressed upload, zero WASM)"
+                : "Online"
+              : isTyped
+                ? "Offline — typed practice always works."
+                : deviceReady
+                  ? "Offline — your downloaded model still works."
+                  : onDevice
+                    ? "Offline — connect once to download the model, or switch to typed answer."
+                    : "Offline — switch to offline mode or typed answer to keep practising."}
           </p>
-          <label className="lab-consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            <span>
-              {onDevice
-                ? `I agree to use my microphone (up to ${MAX_RECORDING_SECONDS} seconds). The recording is processed on this device only, is not uploaded and is discarded after the result appears.`
-                : `I agree that my voice recording (up to ${MAX_RECORDING_SECONDS} seconds) is sent to the address below (the LearnMalayLah development recogniser) to be turned into text. LearnMalayLah does not save recordings; it is discarded after the result appears.`}
-            </span>
-          </label>
-          <div className="lab-mic-wrap">
-            {phase === "recording" ? (
-              <button
-                type="button"
-                className="lab-mic is-recording"
-                onClick={() => void handleStop()}
-              >
-                <Square size={30} aria-hidden="true" />
-                <span>Stop &amp; check</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={`lab-mic ${phase === "processing" ? "is-busy" : ""}`}
-                disabled={!canSpeak}
-                onClick={() => void handleStart()}
-              >
-                {phase === "processing" ? (
-                  <Loader2 size={30} className="lab-spin" aria-hidden="true" />
+
+          {isCloudflare && quota ? (
+            <p className="lab-quota" data-testid="online-quota-pill">
+              <Cloud size={15} aria-hidden="true" /> Daily online checks:{" "}
+              <strong>
+                {quota.userAttemptsRemaining} of {quota.userAttemptsLimit}
+              </strong>{" "}
+              remaining today (resets 00:00 UTC)
+            </p>
+          ) : null}
+
+          {isTyped ? (
+            <form className="lab-typed-form" onSubmit={handleTypedSubmit}>
+              <label htmlFor="lab-typed-input" className="lab-label">
+                Malaysian Malay phrase
+              </label>
+              <div className="lab-row">
+                <input
+                  id="lab-typed-input"
+                  type="text"
+                  className="lab-input"
+                  value={typedInput}
+                  onChange={(e) => setTypedInput(e.target.value)}
+                  placeholder="Type the phrase here…"
+                  autoComplete="off"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={!typedInput.trim()}
+                >
+                  <Check size={16} aria-hidden="true" /> Check typed answer
+                </button>
+              </div>
+              <div className="lab-row">
+                <button type="button" className="btn btn-ghost" onClick={skip}>
+                  Skip to next phrase
+                </button>
+              </div>
+            </form>
+          ) : isAzure ? (
+            <div className="lab-azure-note" data-testid="azure-research-panel">
+              <p className="lab-hint">
+                <strong>Azure Pronunciation Assessment (Optional — Research):</strong>{" "}
+                Unlike speech-to-text, Azure provides genuine scripted
+                pronunciation scoring (accuracy, fluency, completeness, and
+                word-level miscues) for Malaysian Malay (<code>ms-MY</code>).
+                However, phoneme names, syllables, and prosody are{" "}
+                <code>en-US</code> only, the F0 free tier is non-commercial
+                evaluation only, and Standard S0 costs $1.00/hour. No Azure
+                billing or credentials are active in this build.
+              </p>
+              <div className="lab-row">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setEngineId("cloudflare");
+                    reset();
+                  }}
+                >
+                  Use Cloudflare Online
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={switchToTyped}
+                >
+                  <Keyboard size={16} aria-hidden="true" /> Type instead
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <label className="lab-consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                />
+                <span>
+                  {onDevice
+                    ? `I agree to use my microphone (up to ${maxRecSeconds} seconds). The recording is processed on this device only, is not uploaded and is discarded after the result appears.`
+                    : isCloudflare
+                      ? `I agree to use my microphone (up to ${maxRecSeconds} seconds) and send a short compressed clip to LearnMalayLah's Cloudflare Worker for transcription via Cloudflare Workers AI (zero data retention, never stored or used for training).`
+                      : `I agree that my voice recording (up to ${maxRecSeconds} seconds) is sent to the address below (the LearnMalayLah development recogniser) to be turned into text. LearnMalayLah does not save recordings; it is discarded after the result appears.`}
+                </span>
+              </label>
+
+              <div className="lab-mic-wrap">
+                {phase === "recording" ? (
+                  <button
+                    type="button"
+                    className="lab-mic is-recording"
+                    onClick={() => void handleStop()}
+                  >
+                    <Square size={30} aria-hidden="true" />
+                    <span>Stop &amp; check</span>
+                  </button>
                 ) : (
-                  <Mic size={30} aria-hidden="true" />
+                  <button
+                    type="button"
+                    className={`lab-mic ${phase === "processing" ? "is-busy" : ""}`}
+                    disabled={!canSpeak}
+                    onClick={() => void handleStart()}
+                  >
+                    {phase === "processing" ? (
+                      <Loader2
+                        size={30}
+                        className="lab-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Mic size={30} aria-hidden="true" />
+                    )}
+                    <span>
+                      {phase === "processing" ? "Listening…" : "Record"}
+                    </span>
+                  </button>
                 )}
-                <span>{phase === "processing" ? "Listening…" : "Record"}</span>
-              </button>
-            )}
-          </div>
-          <p className="lab-live" role="status" aria-live="polite">
-            {phase === "recording"
-              ? `Recording… ${elapsed}s of ${MAX_RECORDING_SECONDS}s. Speak now, then tap Stop.`
-              : null}
-            {phase === "processing"
-              ? onDevice && !device.provider.isLoaded()
-                ? "Loading the speech model on this device (a few seconds the first time), then listening to your recording…"
-                : "Listening to your recording…"
-              : null}
-          </p>
-          <div className="lab-row">
-            {phase === "done" || phase === "error" ? (
-              <button type="button" className="btn btn-gold" onClick={reset}>
-                Try again
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={phase === "processing"}
-              onClick={skip}
-            >
-              Skip to next phrase
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={
-                !consent || busy || (onDevice && device.state !== "ready")
-              }
-              onClick={() => fileRef.current?.click()}
-            >
-              <Upload size={18} aria-hidden="true" /> Use an audio file
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="audio/*"
-              hidden
-              aria-label="Choose an audio file to check"
-              onChange={(e) => void handleFile(e)}
-            />
-          </div>
-          {!consent ? (
-            <p className="lab-hint">Tick the box above to turn on recording.</p>
-          ) : null}
-          {onDevice &&
-          device.state !== "ready" &&
-          device.state !== "unsupported" ? (
-            <p className="lab-hint">
-              Set up on-device speaking first (a one-time download) — see
-              “Set-up &amp; privacy”, or choose another recogniser.
-            </p>
-          ) : null}
-          {!supported ? (
-            <p className="lab-hint">
-              This browser cannot record audio. Use an audio file instead.
-            </p>
-          ) : null}
-          {error ? (
-            <p className="lab-status bad" role="alert">
-              <X size={16} aria-hidden="true" /> {error}
-            </p>
-          ) : null}
+              </div>
+
+              <p className="lab-live" role="status" aria-live="polite">
+                {phase === "recording"
+                  ? `Recording… ${elapsed}s of ${maxRecSeconds}s. Speak now, then tap Stop.`
+                  : null}
+                {phase === "processing"
+                  ? onDevice && !device.provider.isLoaded()
+                    ? "Loading the speech model on this device (a few seconds the first time), then listening to your recording…"
+                    : isCloudflare
+                      ? "Sending compressed clip to Cloudflare Workers AI…"
+                      : "Listening to your recording…"
+                  : null}
+              </p>
+
+              <div className="lab-row">
+                {phase === "done" || phase === "error" ? (
+                  <button
+                    type="button"
+                    className="btn btn-gold"
+                    onClick={reset}
+                  >
+                    Try again
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={phase === "processing"}
+                  onClick={skip}
+                >
+                  Skip to next phrase
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={!canUseFile}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <Upload size={18} aria-hidden="true" /> Use an audio file
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={busy}
+                  onClick={switchToTyped}
+                >
+                  <Keyboard size={16} aria-hidden="true" /> Type instead
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="audio/*"
+                  hidden
+                  aria-label="Choose an audio file to check"
+                  onChange={(e) => void handleFile(e)}
+                />
+              </div>
+
+              {!consent ? (
+                <p className="lab-hint">
+                  Tick the box above to turn on recording.
+                </p>
+              ) : null}
+              {onDevice &&
+              device.state !== "ready" &&
+              device.state !== "unsupported" ? (
+                <p className="lab-hint">
+                  Set up on-device speaking first (a one-time download) — see
+                  “Set-up &amp; privacy”, or choose another recogniser.
+                </p>
+              ) : null}
+              {!supported ? (
+                <p className="lab-hint">
+                  This browser cannot record audio. Use an audio file or switch
+                  to typed answer instead.
+                </p>
+              ) : null}
+              {error ? (
+                <div className="lab-error-box" role="alert">
+                  <p className="lab-status bad">
+                    <X size={16} aria-hidden="true" /> {error}
+                  </p>
+                  {suggestTyped ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={switchToTyped}
+                    >
+                      <Keyboard size={15} aria-hidden="true" /> Continue with
+                      typed answer
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          )}
         </section>
 
         {comparison && transcript !== null ? (
@@ -479,7 +841,9 @@ export default function SpeakingLabPage() {
             aria-live="polite"
             style={{ order: 3 }}
           >
-            <h2 id="lab-result">What the recogniser heard</h2>
+            <h2 id="lab-result">
+              {isTyped ? "Typed answer check" : "What the recogniser heard"}
+            </h2>
             <p className={`lab-verdict verdict-${comparison.verdict}`}>
               {comparison.verdict === "match" ? (
                 <Check size={18} aria-hidden="true" />
@@ -492,7 +856,9 @@ export default function SpeakingLabPage() {
                 : ""}
             </p>
             <p>
-              <span className="lab-label">Written down as</span>
+              <span className="lab-label">
+                {isTyped ? "You typed" : "Written down as"}
+              </span>
               <span className="lab-heard" lang="ms-MY">
                 {transcript || "(nothing)"}
               </span>
@@ -522,15 +888,20 @@ export default function SpeakingLabPage() {
                 <li key={f}>{f}</li>
               ))}
             </ul>
-            <p className="lab-hint">
-              This shows what the recogniser wrote down, not how good your
-              pronunciation is. Background noise and quiet microphones also
-              change the result.
-            </p>
-            {meta ? (
+            {!isTyped ? (
+              <p className="lab-hint">
+                This shows what the recogniser wrote down, not how good your
+                pronunciation is. Background noise and quiet microphones also
+                change the result.
+              </p>
+            ) : null}
+            {meta && !isTyped ? (
               <p className="lab-meta">
                 {meta.seconds.toFixed(1)}s of audio · recogniser took {meta.ms}{" "}
                 ms · model {meta.model ?? "unknown"}
+                {meta.uploadBytes
+                  ? ` · uploaded ${(meta.uploadBytes / 1024).toFixed(1)} KB (${meta.audioFormat ?? "audio"})`
+                  : ""}
                 {meta.loadMs ? ` · model load ${meta.loadMs} ms` : ""}
                 {meta.quiet ? " · the recording was very quiet" : ""}
               </p>
@@ -554,7 +925,7 @@ export default function SpeakingLabPage() {
               value={engineId}
               disabled={busy}
               onChange={(e) => {
-                setEngineId(e.target.value as (typeof ENGINES)[number]["id"]);
+                setEngineId(e.target.value as EngineId);
                 setHealth(null);
                 reset();
               }}
@@ -565,18 +936,83 @@ export default function SpeakingLabPage() {
                 </option>
               ))}
             </select>
-            {!onDevice ? (
+            {isCloudflare || isDevServer ? (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={async () =>
-                  setHealth(await checkServerHealth(endpoint))
-                }
+                disabled={!endpoint}
+                onClick={async () => {
+                  if (isCloudflare) {
+                    const c = createCloudflareSpeechClient({
+                      baseUrl: endpoint,
+                      getAuthToken: () => authToken.trim() || null,
+                    });
+                    const h = await c.checkHealth();
+                    setHealth({
+                      ok: h.ok,
+                      model: h.model,
+                      device: h.disabled
+                        ? "paused by owner"
+                        : "Cloudflare Workers AI",
+                      error: h.error,
+                    });
+                  } else {
+                    setHealth(await checkServerHealth(endpoint));
+                  }
+                }}
               >
                 Check connection
               </button>
             ) : null}
           </div>
+
+          {isCloudflare ? (
+            <div className="lab-cloud-setup" data-testid="cloudflare-panel">
+              <p className="lab-hint">
+                Uses <code>@cf/openai/whisper-large-v3-turbo</code> via
+                LearnMalayLah&apos;s isolated Cloudflare Worker. Sends a small
+                compressed Opus/AAC clip (target 15–30 KB per 5 s, max 10 s),
+                loads <strong>zero</strong> WASM or model weights on your phone,
+                and enforces free-tier daily quotas (10 checks/user/day, 20%
+                global Neuron reserve).
+              </p>
+              <label htmlFor="cf-endpoint" className="lab-label">
+                Cloudflare Worker URL
+              </label>
+              <input
+                id="cf-endpoint"
+                className="lab-input"
+                value={customEndpoint}
+                placeholder={
+                  DEFAULT_CLOUDFLARE_URL ||
+                  "https://learnmalaylah-speaking-lab-api.<subdomain>.workers.dev"
+                }
+                onChange={(e) => {
+                  setCustomEndpoint(e.target.value);
+                  setHealth(null);
+                }}
+                inputMode="url"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+              <details className="lab-advanced">
+                <summary>Beta authentication (Firebase ID token)</summary>
+                <label htmlFor="cf-token" className="lab-label">
+                  Firebase Bearer token (stored in memory only, never saved)
+                </label>
+                <input
+                  id="cf-token"
+                  type="password"
+                  className="lab-input"
+                  value={authToken}
+                  placeholder="Paste Firebase ID token for protected beta Worker"
+                  onChange={(e) => setAuthToken(e.target.value)}
+                  autoComplete="off"
+                />
+              </details>
+            </div>
+          ) : null}
+
           {onDevice ? (
             <div className="lab-device" data-testid="on-device-panel">
               <p className="lab-hint">
@@ -597,7 +1033,7 @@ export default function SpeakingLabPage() {
                 <p className="lab-status bad" role="note">
                   <AlertTriangle size={16} aria-hidden="true" /> This device
                   reports 2 GB of memory or less, so on-device recognition may
-                  fail.
+                  fail. Try Cloudflare Online or Typed mode instead.
                 </p>
               ) : null}
               {device.state === "checking" ? (
@@ -617,8 +1053,8 @@ export default function SpeakingLabPage() {
                         <li key={r}>{r}</li>
                       ))}
                     </ul>
-                    You can pick a development server model above, or use “Use
-                    an audio file”.
+                    You can pick Cloudflare Online, a development server model,
+                    or Typed mode above.
                   </span>
                 </div>
               ) : null}
@@ -642,7 +1078,7 @@ export default function SpeakingLabPage() {
                   {!online ? (
                     <p className="lab-hint">
                       You are offline. Connect to the internet to download the
-                      model.
+                      model, or switch to typed answer.
                     </p>
                   ) : null}
                 </>
@@ -695,29 +1131,34 @@ export default function SpeakingLabPage() {
                 </p>
               ) : null}
             </div>
-          ) : (
-            <p className="lab-hint">
-              Development server models send your recording to the address
-              below. Use only on your own network.
-            </p>
-          )}
-          <details className="lab-advanced" hidden={onDevice}>
-            <summary>Advanced: custom recogniser address</summary>
-            <input
-              id="endpoint"
-              aria-label="Custom recogniser address"
-              className="lab-input"
-              value={customEndpoint}
-              placeholder="http://127.0.0.1:8765"
-              onChange={(e) => {
-                setCustomEndpoint(e.target.value);
-                setHealth(null);
-              }}
-              inputMode="url"
-              autoCapitalize="off"
-              spellCheck={false}
-            />
-          </details>
+          ) : null}
+
+          {isDevServer ? (
+            <>
+              <p className="lab-hint">
+                Development server models send your recording to the address
+                below. Use only on your own network.
+              </p>
+              <details className="lab-advanced">
+                <summary>Advanced: custom recogniser address</summary>
+                <input
+                  id="endpoint"
+                  aria-label="Custom recogniser address"
+                  className="lab-input"
+                  value={customEndpoint}
+                  placeholder="http://127.0.0.1:8765"
+                  onChange={(e) => {
+                    setCustomEndpoint(e.target.value);
+                    setHealth(null);
+                  }}
+                  inputMode="url"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                />
+              </details>
+            </>
+          ) : null}
+
           {health ? (
             <p
               className={`lab-status ${health.ok ? "ok" : "bad"}`}

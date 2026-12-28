@@ -71,3 +71,8 @@
 
 ## ADR: On-device ASR via onnxruntime-web (experimental)
 npm sherpa-onnx is Node-only, so the Lab uses onnxruntime-web (MIT) with our own fbank/CTC decoder. The model is downloaded opt-in from a pinned Hugging Face revision, hash-checked, cached in Cache API, and never redistributed by us. The Lab stays gated until provenance (docs/AI_PROVENANCE.md) is resolved.
+
+## ADR-015: Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo`) as Primary Online Speaking Provider (2026-12-28)
+- **Decision**: Adopt Cloudflare Workers AI `@cf/openai/whisper-large-v3-turbo` behind an isolated Cloudflare Worker (`workers/speaking-api/`) with a native `[ai]` binding and SQLite Durable Object (`QuotaGuardDO`) as the primary online speaking path, while preserving offline Tiny-Malaysian-STT-CTC research and keeping Azure Speech Pronunciation Assessment as an optional post-revenue add-on.
+- **Rationale**: MIT-licensed model weights, verified zero data retention, 10,000 free Neurons/day (46.63 Neurons/min), zero client WASM/model download (15.2 KB per 5 s Opus upload vs 57.1 MB offline download + ~1.1 GB peak browser RSS), and ~32× lower scaling cost than Azure Speech S0 (\$129.93/mo vs \$4,166.67/mo at 10,000 daily users under proportional billing).
+- **Safeguards**: Enforce Firebase JWT auth, 10 attempts/user/day, 10 s cap, 20% daily Neuron reserve, `Cache-Control: no-store, private`, PWA `NetworkOnly` rule, typed-answer fallback on quota exhaustion, and owner kill switch (`EMERGENCY_DISABLE`). Never pass the expected answer in `initial_prompt`.

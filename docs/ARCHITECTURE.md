@@ -75,3 +75,11 @@ Object store `app_state` (key-value store with versioned schema envelope `schema
 - **No client-side secrets**: Zero API keys in client bundles.
 - **Input validation**: JSON import validates structure and rejects malformed or oversized payloads safely.
 - **Future Account Gate**: Before enabling Supabase Auth/Sync or paid features, add strict RLS policies, server-side authorization, CSP headers, rate limiting, and formal privacy/PDPA review.
+
+## 6. Experimental Online Speaking Architecture (`feature/ai-speech-experiments`)
+
+- **Isolated Edge Proxy (`workers/speaking-api/`)**: Separate Cloudflare Worker using a native `[ai]` Workers AI binding (`@cf/openai/whisper-large-v3-turbo`) and SQLite-backed Durable Object (`QuotaGuardDO`) for concurrency-safe daily quota enforcement (10 attempts/user/day, 10 s max recording, 20% daily Neuron reserve, 2 s rate limit, 15 s duplicate-audio dedup, emergency kill switch `EMERGENCY_DISABLE`).
+- **Authentication**: Verifies Firebase ID tokens (`RS256`) using Web Crypto against Google's JWK endpoint with zero external dependencies.
+- **PWA Service Worker Privacy**: `vite.config.ts` registers a `NetworkOnly` Workbox rule for `/transcribe`, `/quota`, and `/asr/` endpoints, and the Worker returns `Cache-Control: no-store, private`, ensuring authenticated speech requests and transcripts are never cached.
+- **Mobile Recording Pipeline (`src/ai/speech/audio.ts`)**: `startCompressedRecording` targets 24 kbps Opus (`audio/webm;codecs=opus` / `audio/ogg;codecs=opus`, measured 15.2 KB per 5 s in Chrome) with AAC/MP4 fallback for iOS Safari, caps at 10 s, detects empty/silent audio before upload, releases mic tracks immediately, and loads zero WASM/ONNX assets in online mode.
+- **Reusable Lesson Component (`src/components/SpeakingExerciseCard.tsx`)**: Ready for future gated lesson integration (`listen-repeat`, `read-aloud`, `speak-word`, `complete-phrase`), always optional with typed and skip fallbacks; not yet enabled in `LessonPage.tsx`.

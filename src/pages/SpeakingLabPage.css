@@ -367,3 +367,29 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* Speaking Lab V3 additions */
+.lab-rimau {
+  margin: 12px 0 16px;
+}
+
+.lab-quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  margin: 0;
+}
+
+.lab-cloud-setup,
+.lab-typed-form,
+.lab-azure-note,
+.lab-error-box {
+  display: grid;
+  gap: 10px;
+}

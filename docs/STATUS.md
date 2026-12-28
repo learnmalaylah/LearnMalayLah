@@ -62,3 +62,13 @@
 
 ## AI branch checkpoint (feature/ai-speech-experiments)
 On-device Tiny-Malaysian-STT-CTC provider and Speaking Lab integration done and browser-tested (headless Chrome, offline verified). See docs/AI_ROADMAP.md. Not merged; provenance unresolved.
+
+## Online AI Speaking Recognition Sprint Checkpoint (2026-12-28, `feature/ai-speech-experiments`)
+
+- **Isolated Cloudflare Worker (`workers/speaking-api/`)**: Implemented native Workers AI binding (`@cf/openai/whisper-large-v3-turbo`), Web Crypto Firebase ID token verification, server-side audio magic-byte & WAV duration validation, and concurrency-safe `QuotaGuardDO` (10 attempts/user/day, 10 s max, 20% daily reserve, kill switch).
+- **Mobile-first compressed recording (`src/ai/speech/audio.ts`)**: `startCompressedRecording` targets 24 kbps Opus (measured **15.2 KB / 5 s** in headless Chrome) with iOS Safari AAC/MP4 fallback, silence/empty detection before upload, immediate track release, and zero WASM loaded in online mode.
+- **Speaking Lab V3 (`src/pages/SpeakingLabPage.tsx`)**: Multi-mode UI (Cloudflare Online, Tiny Malaysian STT Offline, Azure Research preview, Typed fallback) with Rimau mascot guidance and non-punitive error/quota/offline fallbacks.
+- **Reusable lesson component (`src/components/SpeakingExerciseCard.tsx`)**: Supports `listen-repeat`, `read-aloud`, `speak-word`, and `complete-phrase` with optional typed/skip fallbacks (not yet enabled in public `LessonPage.tsx`).
+- **PWA privacy**: Added `NetworkOnly` Workbox rule in `vite.config.ts` for `/transcribe`, `/quota`, and `/asr/`.
+- **Verification**: 12 Vitest suites / 63 tests passing, ESLint clean, TypeScript clean, production build clean, Playwright verified desktop (1280px) + mobile (320/375/390/430px) in light & dark mode (0 px overflow) + online edge cases + 0 WASM requests in online mode.
+- **Pending founder action**: Supply `CLOUDFLARE_ACCOUNT_ID` + Workers-scoped token to deploy `workers/speaking-api` and run live `ai/asr/benchmark_cloudflare.py` on the 40 FLEURS clips.
