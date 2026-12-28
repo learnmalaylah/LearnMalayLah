@@ -110,6 +110,7 @@ export function AppRoutes() {
   );
 }
 
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import { initPwaInstallCapture } from './engine/pwaInstall';
 
 initPwaInstallCapture();
@@ -122,6 +123,7 @@ export default function App() {
           <HashRouter>
             <MobilePreviewShell>
               <AppRoutes />
+              <PwaUpdateBanner />
             </MobilePreviewShell>
           </HashRouter>
         </AuthProvider>
