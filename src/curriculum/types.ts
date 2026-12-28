@@ -183,6 +183,13 @@ export interface GuidedListeningExercise extends ExerciseBase {
   correctOptionId: string;
 }
 
+export interface SpeakingExercise extends ExerciseBase {
+  type: 'speaking';
+  speakingVariant: 'listen-repeat' | 'read-aloud' | 'speak-word' | 'complete-phrase';
+  meaning: string;
+  promptTemplate?: string;
+}
+
 export type Exercise =
   | MultipleChoiceExercise
   | SentenceBuilderExercise
@@ -194,7 +201,8 @@ export type Exercise =
   | PictureChoiceExercise
   | AudioToPictureExercise
   | DialogueChoiceExercise
-  | VocabRecallExercise;
+  | VocabRecallExercise
+  | SpeakingExercise;
 
 export type LessonKind = 'standard' | 'grammar' | 'listening' | 'mastery';
 

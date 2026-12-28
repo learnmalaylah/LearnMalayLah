@@ -87,7 +87,8 @@ export function evaluateExerciseResponse(
       return evaluateTextAnswer(assembled, exercise.standardAnswer, exercise.acceptedVariants);
     }
     case 'translation':
-    case 'vocab-recall': {
+    case 'vocab-recall':
+    case 'speaking': {
       const text = typeof response === 'string' ? response : '';
       return evaluateTextAnswer(text, exercise.standardAnswer, exercise.acceptedVariants);
     }

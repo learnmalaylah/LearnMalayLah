@@ -300,3 +300,8 @@ export function useAuth(): AuthContextValue {
   }
   return ctx;
 }
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
+}

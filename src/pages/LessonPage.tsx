@@ -47,6 +47,9 @@ import {
   type LessonComboState,
 } from '../engine/combo';
 import { evaluateExerciseResponse, type EvaluationResult } from '../engine/evaluator';
+import { useSpeakingBetaAccess } from '../ai/speech/useSpeakingBetaAccess';
+import { LessonSpeakingExercise } from '../components/LessonSpeakingExercise';
+import { getLessonSpeakingExercises } from '../curriculum/speakingExercises';
 import { getHeartsSnapshot } from '../engine/hearts';
 import { getLessonAccessStatus } from '../engine/progression';
 import { stopSpeech } from '../engine/speech';
@@ -129,6 +132,7 @@ function LessonSession({
 }) {
   const { state, isHydrated, featureFlags, recordLessonCompletion, recordHeartPenalty } =
     useAppState();
+  const speakingAccess = useSpeakingBetaAccess();
   const { playSfx, vibrate } = useFeedback();
   const [searchParams] = useSearchParams();
 
@@ -155,6 +159,8 @@ function LessonSession({
   const [startedAt, setStartedAt] = useState<number>(0);
   const [summaryMetrics, setSummaryMetrics] = useState<LessonSummaryMetrics | null>(null);
   const completionTokenRef = useRef<string>('');
+  const [awardedSpeakingIds, setAwardedSpeakingIds] = useState<Set<string>>(() => new Set());
+  const [speakingReadyToContinue, setSpeakingReadyToContinue] = useState(false);
 
   // Per-exercise interactive state
   const [selectedOption, setSelectedOption] = useState<string>('');
@@ -194,6 +200,7 @@ function LessonSession({
     setFeedbackHeadline(null);
     setExpandFeedbackDetails(false);
     setOverlayEvent(null);
+    setSpeakingReadyToContinue(false);
   };
 
   const startLesson = () => {
@@ -208,8 +215,13 @@ function LessonSession({
     }
     playSfx('tap');
     vibrate('tap');
-    completionTokenRef.current = `${lesson.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    setQueue(lesson.exercises);
+    const nowMs = new Date().getTime();
+    completionTokenRef.current = `${lesson.id}-${nowMs}-${crypto.randomUUID().slice(0, 8)}`;
+    setAwardedSpeakingIds(new Set());
+    const betaSpeaking = speakingAccess.authorized
+      ? getLessonSpeakingExercises(lesson.id)
+      : [];
+    setQueue([...lesson.exercises, ...betaSpeaking]);
     setCurrentIdx(0);
     setFirstPassCorrect(new Set());
     setAttemptedIds(new Set());
@@ -217,7 +229,7 @@ function LessonSession({
     setCombo(createInitialComboState());
     setCorrectCountTotal(0);
     setIncorrectCountTotal(0);
-    setStartedAt(Date.now());
+    setStartedAt(nowMs);
     setSummaryMetrics(null);
     resetExerciseState();
     setPhase('playing');
@@ -413,6 +425,8 @@ function LessonSession({
         return placedTokens.length > 0;
       case 'word-match':
         return Object.keys(matchedPairs).length === currentExercise.pairs.length;
+      case 'speaking':
+        return false;
     }
   })();
 
@@ -430,7 +444,10 @@ function LessonSession({
     const correctFirstPass = firstPassCorrect.size;
     const scorePercent = Math.round((correctFirstPass / totalBase) * 100);
     const isPerfect = correctFirstPass === totalBase && missedExercises.length === 0;
-    const xpEarned = 25 + Math.round(scorePercent * 0.25) + (isPerfect ? 10 : 0);
+    // Award +5 XP once per unique passed speaking exercise (0 XP if skipped; never duplicated).
+    const speakingBonusXp = awardedSpeakingIds.size * 5;
+    const xpEarned =
+      25 + Math.round(scorePercent * 0.25) + (isPerfect ? 10 : 0) + speakingBonusXp;
     const elapsedSeconds = computeElapsedSeconds(startedAt);
     const elapsedMin = Math.max(1, Math.min(15, Math.round(elapsedSeconds / 60)));
 
@@ -1468,6 +1485,32 @@ function LessonSession({
                 )}
               </div>
             )}
+            {currentExercise.type === 'speaking' && (
+              <LessonSpeakingExercise
+                key={currentExercise.id}
+                exercise={currentExercise}
+                apiUrl={speakingAccess.apiUrl}
+                quota={speakingAccess.quota}
+                getIdToken={speakingAccess.getIdToken}
+                onQuotaUpdate={speakingAccess.setQuota}
+                onPass={() => {
+                  if (!awardedSpeakingIds.has(currentExercise.id)) {
+                    setAwardedSpeakingIds((prev) => {
+                      const next = new Set(prev);
+                      next.add(currentExercise.id);
+                      return next;
+                    });
+                    playSfx('correct');
+                    vibrate('correct');
+                  }
+                  setSpeakingReadyToContinue(true);
+                }}
+                onSkip={() => {
+                  // Skipping speaking never loses hearts, never blocks progression, and awards 0 speaking XP.
+                  handleNext();
+                }}
+              />
+            )}
           </form>
         )}
 
@@ -1499,7 +1542,9 @@ function LessonSession({
         </div>
       )}
 
-      {phase === 'playing' && currentExercise && (
+      {phase === 'playing' &&
+        currentExercise &&
+        (currentExercise.type !== 'speaking' || speakingReadyToContinue) && (
         <div
           className={`lesson-action-dock ${
             evaluation ? (evaluation.isCorrect ? 'dock-correct' : 'dock-incorrect') : ''
@@ -1574,7 +1619,7 @@ function LessonSession({
             )}
 
             <div className="dock-cta-row">
-              {!evaluation ? (
+              {currentExercise.type !== 'speaking' && !evaluation ? (
                 <button
                   type="submit"
                   form="lesson-exercise-form"

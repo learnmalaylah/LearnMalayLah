@@ -71,3 +71,18 @@ npm run build
 2. Integrate `src/components/SpeakingExerciseCard.tsx` behind an optional feature flag in `LessonPage.tsx` (post-lesson optional practice, always skippable with typed fallback).
 3. Wire production LearnMalayLah Firebase Auth context into `SpeakingLabPage` / `SpeakingExerciseCard` so signed-in learners never enter a Web API key manually.
 4. Merge `feature/ai-speech-experiments` into `main` only after explicit founder approval.
+
+---
+
+## 6. Restricted-Beta Lesson Integration (`feature/ai-speaking-integration`)
+
+- **Integrated Lessons (2 complete-phrase speaking exercises each, placed at lesson end after vocabulary)**:
+  - Unit 1 end: `en-ms-u1-l4` (*Yes, No & Simple Questions*) — `Tidak, terima kasih.`, `Di mana tandas?`
+  - Unit 2: `en-ms-u2-l8` (*Ordering at a Mamak*) — `Teh tarik ais satu, kurang manis.`, `Maaf, boleh kira?`
+  - Unit 2: `en-ms-u2-l10` (*Asking for Directions*) — `Jalan terus.`, `Maaf, tumpang tanya, di mana stesen LRT?`
+  - Unit 3: `en-ms-u3-l12` (*Family & Friends*) — `Ini ibu dan ayah saya.`, `Abang, kakak, adik.`
+  - Unit 3: `en-ms-u3-l14` (*Everyday Malaysian Conversations*) — `Jom kita minum kopi!`, `Jumpa lagi!`
+- **Unified Firebase Auth (`useSpeakingBetaAccess`)**: Reuses the main app's existing Firebase Auth (`AuthContext` + `getCurrentAuthIdToken()`, supporting both Google Sign-In and Email/Password). Server-side `BETA_TESTER_EMAILS` / `BETA_TESTER_UIDS` Wrangler secrets gate speaking exercises automatically via `GET /quota` — guests and non-beta learners experience normal lessons with zero disruption.
+- **Production Data Isolation on Preview**: Built with `VITE_FLAG_CLOUD_SYNC=false`, `VITE_FLAG_LEADERBOARD=false`, `VITE_ENABLE_SPEAKING_LESSONS=true`, `VITE_ENABLE_AI_LAB=true`, and `VITE_SPEAKING_API_URL=https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev`. `isCloudApiAvailable()` honors `VITE_FLAG_CLOUD_SYNC=false`, guaranteeing zero writes to production D1 `learnmalaylah-db`.
+- **Zero-Penalty & Anti-Duplicate XP**: Speaking exercises never deduct hearts or block progression on mismatches, errors, quota exhaustion, or skips. Passing awards `+5 XP` once per unique speaking exercise ID (`awardedSpeakingIdsRef`), and skipping awards `0 XP`.
+- **Lean Preview Bundle**: Zero offline `.onnx` model weights, zero `public/ai/ort/` WASM files, and zero notebooks are bundled in the preview deployment.

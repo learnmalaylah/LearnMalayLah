@@ -37,6 +37,10 @@ function getApiBaseUrl(): string {
 }
 
 export function isCloudApiAvailable(): boolean {
+  const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
+  if ((env.VITE_FLAG_CLOUD_SYNC ?? '').trim().toLowerCase() === 'false') {
+    return false;
+  }
   // Cloud API requires real Firebase Auth configuration + online status
   return isFirebaseAuthConfigured() && (typeof navigator === 'undefined' || navigator.onLine !== false);
 }

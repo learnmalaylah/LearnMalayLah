@@ -95,14 +95,23 @@ export function PrivacyPage() {
           </section>
 
           <section style={{ display: 'grid', gap: '6px' }}>
-            <h2 style={{ fontSize: '1.02rem' }}>4. Hosting &amp; External Services</h2>
+            <h2 style={{ fontSize: '1.02rem' }}>4. Hosting, Voice Processing &amp; External Services</h2>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
               The static web application and audio files are delivered via Cloudflare’s hosting
               infrastructure, which processes standard technical connection metadata (such as IP
-              address and requested asset paths) necessary to serve the website securely. No live AI
-              APIs are called while you take lessons. If you voluntarily open an optional external
-              feedback link (such as GitHub Issues), that external service’s own privacy policy
-              applies.
+              address and requested asset paths) necessary to serve the website securely.
+            </p>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              <strong>Optional Speaking Practice (Restricted Beta):</strong> Speaking exercises are
+              always optional and require your explicit microphone consent before recording starts.
+              When you record a short clip (up to 10 seconds), compressed audio (typically 15–30 KB)
+              is transmitted over HTTPS to LearnMalayLah’s isolated Cloudflare Worker and transcribed
+              using Cloudflare Workers AI (<code>@cf/openai/whisper-large-v3-turbo</code>) under
+              Cloudflare’s <strong>zero data retention</strong> commitment. LearnMalayLah never
+              stores raw voice recordings, never logs audio or personal transcripts, never caches
+              authenticated speech requests in the browser service worker, and never uses learner
+              audio to train AI models. You may switch to a typed answer or skip speaking at any
+              time with no heart loss or progression penalty.
             </p>
           </section>
 
