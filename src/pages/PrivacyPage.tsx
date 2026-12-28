@@ -71,12 +71,16 @@ export function PrivacyPage() {
           </section>
 
           <section style={{ display: 'grid', gap: '6px' }}>
-            <h2 style={{ fontSize: '1.02rem' }}>2. No Accounts, Trackers, or Ads</h2>
+            <h2 style={{ fontSize: '1.02rem' }}>2. Optional Accounts, Cloud Sync &amp; Leaderboards</h2>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              During Private Beta, LearnMalayLah does not require registration, does not ask for
-              your name, email address, phone number, date of birth, or precise location, does not
-              record your microphone, does not run advertising networks, and does not include
-              third-party behavioral analytics trackers.
+              Guest mode requires no registration and stores all data locally. If you optionally
+              create an account (via Firebase Authentication with Google or email/password), your
+              learning progress and heart balance may sync to LearnMalayLah’s Cloudflare D1 database
+              so you can resume across devices. Private email addresses are never displayed on
+              public profiles or leaderboards. Public weekly leaderboard participation is strictly
+              opt-in, requires a chosen display username and 13+ confirmation, and can be disabled
+              at any time from Profile. Live third-party advertising networks remain disabled during
+              Private Beta, and LearnMalayLah never displays personalized ads to minors.
             </p>
           </section>
 

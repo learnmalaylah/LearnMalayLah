@@ -241,7 +241,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     const migrated = validateGuestState(legacyV1);
     expect(migrated).not.toBeNull();
-    expect(migrated!.schemaVersion).toBe(2);
+    expect(migrated!.schemaVersion).toBe(3);
     expect(migrated!.progress.xp).toBe(320);
     expect(migrated!.progress.completedUnits).toContain('en-ms-unit-1');
     expect(migrated!.progress.passportStamps['en-ms-unit-1']?.stampId).toBe(

@@ -8,9 +8,21 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import {
+  getFeatureFlags,
+  resetRuntimeFeatureFlagOverrides,
+  setRuntimeFeatureFlagOverrides,
+  type FeatureFlags,
+} from '../config/featureFlags';
 import { getCourse, getLessonById } from '../curriculum';
 import type { CourseDirection } from '../curriculum/types';
 import { evaluateAchievements } from '../engine/achievements';
+import {
+  applyAutoRefill,
+  awardRecoveredHearts,
+  deductHeartForIncorrectAnswer,
+  type HeartMutationResult,
+} from '../engine/hearts';
 import { isLessonCompletedRecord, UNIT_COMPLETION_BONUS_XP } from '../engine/progression';
 import { getRoadmapWorldForUnit } from '../engine/roadmapWorlds';
 import {
@@ -20,6 +32,7 @@ import {
   updateDailyStreak,
   type ReviewRating,
 } from '../engine/srs';
+import { getMalaysiaWeeklyWindow } from '../engine/weeklyWindow';
 import { inspectImportedBackupJson, mergeGuestStates } from '../storage/backup';
 import {
   clearGuestState,
@@ -27,7 +40,12 @@ import {
   loadGuestState,
   saveGuestState,
 } from '../storage/db';
-import type { GuestAppState, PassportStampRecord, UserProfile } from '../storage/types';
+import type {
+  GuestAppState,
+  PassportStampRecord,
+  SyncEventRecord,
+  UserProfile,
+} from '../storage/types';
 
 export interface LessonCompletionPayload {
   courseId: CourseDirection;
@@ -58,13 +76,23 @@ export interface LessonCompletionResult {
 
 interface AppStateContextValue {
   state: GuestAppState;
+  storageScope: string;
   isHydrated: boolean;
   resolvedTheme: 'light' | 'dark';
   effectiveReducedMotion: boolean;
+  featureFlags: FeatureFlags;
+  updateFeatureFlags: (patch: Partial<FeatureFlags>) => void;
+  resetFeatureFlags: () => void;
   updateProfile: (patch: Partial<UserProfile>) => void;
   setActiveCourse: (courseId: CourseDirection) => void;
   recordLessonCompletion: (payload: LessonCompletionPayload) => LessonCompletionResult;
   recordReviewRating: (vocabId: string, rating: ReviewRating) => void;
+  recordHeartPenalty: (penaltyId: string, mistakeVocabId?: string) => HeartMutationResult;
+  recoverHearts: (source: 'practice' | 'rewarded-ad', transactionId: string) => HeartMutationResult;
+  refreshHearts: () => void;
+  markSyncEventsSynced: (eventIds: string[], syncedAt?: number) => void;
+  switchStorageScope: (nextScope: string, overrideState?: GuestAppState) => Promise<GuestAppState>;
+  replaceAppState: (nextState: GuestAppState) => void;
   importStateJson: (rawJson: string, mode?: 'replace' | 'merge') => boolean;
   resetAllProgress: () => Promise<void>;
 }
@@ -84,9 +112,20 @@ function getSystemReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function appendSyncEvent(
+  queue: SyncEventRecord[],
+  event: SyncEventRecord,
+): SyncEventRecord[] {
+  if (queue.some((e) => e.eventId === event.eventId)) return queue;
+  return [...queue, event].slice(-250);
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
+  const [storageScope, setStorageScope] = useState<string>('guest');
+  const scopeRef = useRef<string>('guest');
   const [state, setState] = useState<GuestAppState>(() => createDefaultGuestState());
   const [isHydrated, setIsHydrated] = useState(false);
+  const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(() => getFeatureFlags());
   const [systemReducedMotion, setSystemReducedMotion] = useState<boolean>(() =>
     getSystemReducedMotion(),
   );
@@ -94,9 +133,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    loadGuestState().then((loaded) => {
+    loadGuestState('guest').then((loaded) => {
       if (active) {
-        setState(loaded);
+        const refreshed: GuestAppState = {
+          ...loaded,
+          progress: {
+            ...loaded.progress,
+            hearts: applyAutoRefill(loaded.progress.hearts),
+          },
+        };
+        setState(refreshed);
         setIsHydrated(true);
       }
     });
@@ -149,16 +195,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const commitState = useCallback((updater: (prev: GuestAppState) => GuestAppState) => {
     setState((prev) => {
       const next = updater(prev);
-      void saveGuestState(next);
+      void saveGuestState(next, scopeRef.current);
       return next;
     });
   }, []);
 
+  const updateFeatureFlags = useCallback((patch: Partial<FeatureFlags>) => {
+    const next = setRuntimeFeatureFlagOverrides(patch);
+    setFeatureFlags(next);
+  }, []);
+
+  const resetFeatureFlags = useCallback(() => {
+    const next = resetRuntimeFeatureFlagOverrides();
+    setFeatureFlags(next);
+  }, []);
+
   const updateProfile = useCallback(
     (patch: Partial<UserProfile>) => {
+      const nowMs = Date.now();
       commitState((prev) => ({
         ...prev,
-        updatedAt: Date.now(),
+        updatedAt: nowMs,
         profile: {
           ...prev.profile,
           ...patch,
@@ -173,6 +230,112 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       updateProfile({ activeCourse: courseId });
     },
     [updateProfile],
+  );
+
+  const refreshHearts = useCallback(() => {
+    const nowMs = Date.now();
+    commitState((prev) => {
+      const nextHearts = applyAutoRefill(prev.progress.hearts, nowMs);
+      if (
+        nextHearts.current === prev.progress.hearts.current &&
+        nextHearts.lastRefillAt === prev.progress.hearts.lastRefillAt
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        updatedAt: nowMs,
+        progress: {
+          ...prev.progress,
+          hearts: nextHearts,
+        },
+      };
+    });
+  }, [commitState]);
+
+  const recordHeartPenalty = useCallback(
+    (penaltyId: string, mistakeVocabId?: string): HeartMutationResult => {
+      const nowMs = Date.now();
+      const preview = deductHeartForIncorrectAnswer(state.progress.hearts, penaltyId, {
+        nowMs,
+        entitlements: state.progress.entitlements,
+        heartsEnabled: featureFlags.heartsEnabled,
+      });
+
+      commitState((prev) => {
+        const res = deductHeartForIncorrectAnswer(prev.progress.hearts, penaltyId, {
+          nowMs,
+          entitlements: prev.progress.entitlements,
+          heartsEnabled: featureFlags.heartsEnabled,
+        });
+        const nextMistakes = mistakeVocabId
+          ? Array.from(
+              new Set([mistakeVocabId, ...(prev.progress.recentMistakeVocabIds ?? [])]),
+            ).slice(0, 60)
+          : prev.progress.recentMistakeVocabIds;
+
+        if (!res.changed && !mistakeVocabId) return prev;
+
+        const nextSyncQueue = res.changed
+          ? appendSyncEvent(prev.progress.syncQueue, {
+              eventId: `hp-${penaltyId}`,
+              type: 'heart_penalty',
+              createdAt: nowMs,
+              payload: { penaltyId, delta: res.delta },
+              syncedAt: null,
+            })
+          : prev.progress.syncQueue;
+
+        return {
+          ...prev,
+          updatedAt: nowMs,
+          progress: {
+            ...prev.progress,
+            hearts: res.hearts,
+            syncQueue: nextSyncQueue,
+            recentMistakeVocabIds: nextMistakes,
+          },
+        };
+      });
+
+      return preview;
+    },
+    [commitState, featureFlags.heartsEnabled, state.progress.entitlements, state.progress.hearts],
+  );
+
+  const recoverHearts = useCallback(
+    (source: 'practice' | 'rewarded-ad', transactionId: string): HeartMutationResult => {
+      const nowMs = Date.now();
+      const preview = awardRecoveredHearts(state.progress.hearts, source, transactionId, nowMs);
+
+      if (preview.changed || preview.hearts !== state.progress.hearts) {
+        commitState((prev) => {
+          const res = awardRecoveredHearts(prev.progress.hearts, source, transactionId, nowMs);
+          const nextSyncQueue = res.changed
+            ? appendSyncEvent(prev.progress.syncQueue, {
+                eventId: `hr-${transactionId}`,
+                type: 'heart_reward',
+                createdAt: nowMs,
+                payload: { source, transactionId, delta: res.delta },
+                syncedAt: null,
+              })
+            : prev.progress.syncQueue;
+
+          return {
+            ...prev,
+            updatedAt: nowMs,
+            progress: {
+              ...prev.progress,
+              hearts: res.hearts,
+              syncQueue: nextSyncQueue,
+            },
+          };
+        });
+      }
+
+      return preview;
+    },
+    [commitState, state.progress.hearts],
   );
 
   const recordLessonCompletion = useCallback(
@@ -204,12 +367,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
       const todayKey = getLocalDateKey();
       const nowMs = Date.now();
+      const weekKey = getMalaysiaWeeklyWindow(nowMs).weekKey;
       const lesson = getLessonById(courseId, lessonId);
       const course = getCourse(courseId);
       const owningUnit = course.units.find((u) => u.lessons.some((l) => l.id === lessonId));
       const nextUnitInCourse = owningUnit
         ? course.units.find((u) => u.order === owningUnit.order + 1)
         : undefined;
+      const eventId = completionToken || `lc-${lessonId}-${nowMs}`;
 
       const computeUpdatedProgress = (prev: GuestAppState) => {
         const existingLesson = prev.progress.lessons[lessonId];
@@ -294,9 +459,32 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             }
           : prev.progress.lastStudiedUnitByCourse;
 
+        const totalDeltaXp = xpEarned + unitBonusXp;
+        const baseWeeklyXp =
+          prev.progress.weeklyXpWeekKey === weekKey ? (prev.progress.weeklyXp ?? 0) : 0;
+
+        const nextSyncQueue = appendSyncEvent(prev.progress.syncQueue, {
+          eventId,
+          type: 'lesson_completed',
+          createdAt: nowMs,
+          payload: {
+            courseId,
+            lessonId,
+            scorePercent,
+            xpEarned,
+            unitBonusXp,
+            minutesSpent,
+            bestCombo,
+            weekKey,
+          },
+          syncedAt: null,
+        });
+
         const nextProgress = {
           ...prev.progress,
-          xp: prev.progress.xp + xpEarned + unitBonusXp,
+          xp: prev.progress.xp + totalDeltaXp,
+          weeklyXp: baseWeeklyXp + totalDeltaXp,
+          weeklyXpWeekKey: weekKey,
           streak: nextStreak,
           dailyMinutes: {
             ...prev.progress.dailyMinutes,
@@ -307,6 +495,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           bestAnswerCombo: Math.max(prev.progress.bestAnswerCombo ?? 0, bestCombo),
           completedUnits: nextCompletedUnits,
           passportStamps: nextPassportStamps,
+          syncQueue: nextSyncQueue,
+          appliedEventIds: Array.from(
+            new Set([...(prev.progress.appliedEventIds ?? []), eventId]),
+          ).slice(-200),
           ...(nextLastStudied ? { lastStudiedUnitByCourse: nextLastStudied } : {}),
         };
 
@@ -373,16 +565,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     (vocabId: string, rating: ReviewRating) => {
       const todayKey = getLocalDateKey();
       const nowMs = Date.now();
+      const weekKey = getMalaysiaWeeklyWindow(nowMs).weekKey;
       const xpGain = rating === 'again' ? 2 : 5;
+      const eventId = `rev-${vocabId}-${nowMs}`;
 
       commitState((prev) => {
         const existing = prev.progress.reviewItems[vocabId];
         if (!existing) return prev;
 
         const updatedItem = scheduleReviewItem(existing, rating, nowMs);
+        const baseWeeklyXp =
+          prev.progress.weeklyXpWeekKey === weekKey ? (prev.progress.weeklyXp ?? 0) : 0;
         const nextProgress = {
           ...prev.progress,
           xp: prev.progress.xp + xpGain,
+          weeklyXp: baseWeeklyXp + xpGain,
+          weeklyXpWeekKey: weekKey,
           streak: prev.profile.streakEnabled
             ? updateDailyStreak(prev.progress.streak, todayKey)
             : prev.progress.streak,
@@ -395,6 +593,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             [vocabId]: updatedItem,
           },
           totalReviewsCompleted: prev.progress.totalReviewsCompleted + 1,
+          syncQueue: appendSyncEvent(prev.progress.syncQueue, {
+            eventId,
+            type: 'review_rated',
+            createdAt: nowMs,
+            payload: { vocabId, rating, xpGain, weekKey },
+            syncedAt: null,
+          }),
         };
 
         return {
@@ -410,12 +615,68 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [commitState],
   );
 
+  const markSyncEventsSynced = useCallback(
+    (eventIds: string[], syncedAt: number = Date.now()) => {
+      if (eventIds.length === 0) return;
+      const idSet = new Set(eventIds);
+      commitState((prev) => ({
+        ...prev,
+        progress: {
+          ...prev.progress,
+          syncQueue: prev.progress.syncQueue.map((ev) =>
+            idSet.has(ev.eventId) ? { ...ev, syncedAt } : ev,
+          ),
+        },
+      }));
+    },
+    [commitState],
+  );
+
+  const switchStorageScope = useCallback(
+    async (nextScope: string, overrideState?: GuestAppState): Promise<GuestAppState> => {
+      const normalized = nextScope || 'guest';
+      scopeRef.current = normalized;
+      setStorageScope(normalized);
+      recordedTokensRef.current.clear();
+
+      if (overrideState) {
+        const refreshed: GuestAppState = {
+          ...overrideState,
+          progress: {
+            ...overrideState.progress,
+            hearts: applyAutoRefill(overrideState.progress.hearts),
+          },
+        };
+        await saveGuestState(refreshed, normalized);
+        setState(refreshed);
+        return refreshed;
+      }
+
+      const loaded = await loadGuestState(normalized);
+      const refreshed: GuestAppState = {
+        ...loaded,
+        progress: {
+          ...loaded.progress,
+          hearts: applyAutoRefill(loaded.progress.hearts),
+        },
+      };
+      setState(refreshed);
+      return refreshed;
+    },
+    [],
+  );
+
+  const replaceAppState = useCallback((nextState: GuestAppState) => {
+    setState(nextState);
+    void saveGuestState(nextState, scopeRef.current);
+  }, []);
+
   const importStateJson = useCallback((rawJson: string, mode: 'replace' | 'merge' = 'replace') => {
     const inspected = inspectImportedBackupJson(rawJson);
     if (!inspected.ok) return false;
     setState((prev) => {
       const next = mode === 'merge' ? mergeGuestStates(prev, inspected.state) : inspected.state;
-      void saveGuestState(next);
+      void saveGuestState(next, scopeRef.current);
       return next;
     });
     return true;
@@ -423,32 +684,52 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const resetAllProgress = useCallback(async () => {
     recordedTokensRef.current.clear();
-    const fresh = await clearGuestState();
+    const fresh = await clearGuestState(scopeRef.current);
     setState(fresh);
   }, []);
 
   const value = useMemo<AppStateContextValue>(
     () => ({
       state,
+      storageScope,
       isHydrated,
       resolvedTheme,
       effectiveReducedMotion,
+      featureFlags,
+      updateFeatureFlags,
+      resetFeatureFlags,
       updateProfile,
       setActiveCourse,
       recordLessonCompletion,
       recordReviewRating,
+      recordHeartPenalty,
+      recoverHearts,
+      refreshHearts,
+      markSyncEventsSynced,
+      switchStorageScope,
+      replaceAppState,
       importStateJson,
       resetAllProgress,
     }),
     [
       state,
+      storageScope,
       isHydrated,
       resolvedTheme,
       effectiveReducedMotion,
+      featureFlags,
+      updateFeatureFlags,
+      resetFeatureFlags,
       updateProfile,
       setActiveCourse,
       recordLessonCompletion,
       recordReviewRating,
+      recordHeartPenalty,
+      recoverHearts,
+      refreshHearts,
+      markSyncEventsSynced,
+      switchStorageScope,
+      replaceAppState,
       importStateJson,
       resetAllProgress,
     ],

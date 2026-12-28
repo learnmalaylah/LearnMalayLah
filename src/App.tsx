@@ -4,11 +4,16 @@ import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppLayout } from './components/AppLayout';
 import { MobilePreviewShell } from './components/MobilePreviewShell';
 import { AppStateProvider } from './context/AppStateContext';
+import { AuthProvider } from './context/AuthContext';
+import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { HeartPracticePage } from './pages/HeartPracticePage';
 import { LandingPage } from './pages/LandingPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LessonPage } from './pages/LessonPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { ReferencePage } from './pages/ReferencePage';
 import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -67,11 +72,15 @@ export function AppRoutes() {
         }
       />
       <Route path="/onboarding" element={<OnboardingPage />} />
+      <Route path="/auth" element={<AuthPage />} />
+      <Route path="/leaderboard" element={<LeaderboardPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
+      <Route path="/practice-hearts" element={<HeartPracticePage />} />
       <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
       <Route element={<AppLayout />}>
         <Route path="/learn" element={<DashboardPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/vocabulary" element={<ReferencePage />} />
         <Route path="/reference" element={<ReferencePage />} />
@@ -90,11 +99,13 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <AppStateProvider>
-        <HashRouter>
-          <MobilePreviewShell>
-            <AppRoutes />
-          </MobilePreviewShell>
-        </HashRouter>
+        <AuthProvider>
+          <HashRouter>
+            <MobilePreviewShell>
+              <AppRoutes />
+            </MobilePreviewShell>
+          </HashRouter>
+        </AuthProvider>
       </AppStateProvider>
     </AppErrorBoundary>
   );

@@ -31,8 +31,20 @@
   - Bumped Workbox Range-enabled offline audio cache to `learnmalaylah-audio-v4` (`2026-12-28-v3`) and extended lazy dev-only `/#/audio-review` with `Phrase Sync` / `Static Transcript` alignment badges.
 - **Private Beta Preparation (`BetaFeedbackModal.tsx`, `PrivacyPage.tsx`, `TermsPage.tsx`, `appMeta.ts`, `docs/BETA_READINESS_AUDIT.md`, `docs/PRIVATE_BETA_TESTER_GUIDE.md`)**:
   - Added zero-PII **Report a Problem / Send Feedback** modal (6 categories, auto-populated lesson/exercise/version context, 1-tap clipboard copy + free GitHub Issue link) accessible from Settings → About and every Lesson topbar (`Flag` icon).
-  - Added plain-language **Draft Privacy Policy** (`/#/privacy`) and **Draft Terms of Use** (`/#/terms`) clearly marked *Draft — Pending Owner Review*, accurately describing local-first IndexedDB storage, offline caches, Cloudflare static hosting, and data clearing.
+  - Added plain-language **Draft Privacy Policy** (`/#/privacy`) and **Draft Terms of Use** (`/#/terms`) clearly marked *Draft — Pending Owner Review*, updated to accurately reflect optional accounts, cloud sync, opt-in leaderboards, and disabled live ads.
   - Added discreet `v0.9.0-beta.1 · Private Beta` indicator in Settings → About & Landing footer, dynamic Settings offline counts (`48 lessons / 192 clips`), and [PRIVATE_BETA_TESTER_GUIDE.md](docs/PRIVATE_BETA_TESTER_GUIDE.md) with iPhone/Android install steps and a 10-question tester questionnaire.
+
+### Pre-Launch Account, Social, Hearts & Migration Infrastructure Sprint (2026-12-28)
+- **Cloudflare Workers + D1 Backend (`wrangler.toml`, `migrations/0001_initial_schema.sql`, `worker/`)**:
+  - Versioned D1 SQLite schema (`users`, `user_progress`, `learning_events`, `heart_transactions`, `weekly_leaderboard`, `rate_limits`) with zero plaintext email storage and future `entitlement_tier` / `league_id` extensibility.
+  - Web Crypto (`crypto.subtle`) Firebase RS256 ID token verifier (`worker/auth.ts`), per-UID rate limiting (`worker/rateLimit.ts`), server-authoritative XP validation & duplicate event prevention (`worker/validation.ts`), and authenticated `/api/*` endpoints (`worker/index.ts`).
+- **Optional Accounts, Cloud Sync, Profile & Weekly Leaderboard (`src/engine/auth.ts`, `src/engine/cloudSync.ts`, `src/context/AuthContext.tsx`, `AuthPage.tsx`, `ProfilePage.tsx`, `LeaderboardPage.tsx`)**:
+  - Lazy-loaded official `firebase/auth` client (Google popup→redirect fallback + Email/Password register/verify/login/reset) alongside Guest Mode and a clearly labeled Local Beta Preview Mode when Firebase env vars are not yet configured.
+  - Non-destructive IndexedDB `schemaVersion: 3` migration with per-UID storage scope isolation, automatic pre-migration backups, deterministic XP merge, and offline event queue flushing.
+  - Polished `/profile` page accessible from the Dashboard header (preserving the 4-tab bottom nav `Learn`, `Review`, `Vocabulary`, `Settings`) and opt-in `/leaderboard` page on a Monday 00:00 MYT (`UTC+8`) weekly reset with zero fake production users.
+- **Configurable Heart System, Offline Recovery Practice & Rewarded Ad Readiness (`heartsConfig.ts`, `hearts.ts`, `heartPractice.ts`, `rewardedAds.ts`, `HeartsIndicator.tsx`, `HeartsModal.tsx`, `RewardedAdModal.tsx`, `HeartPracticePage.tsx`, `featureFlags.ts`)**:
+  - 5/5 hearts, `-1` idempotent penalty on genuine first-pass wrong graded answers (in-progress lessons always completable at 0 hearts), `+1/60m` auto-refill with backward clock guard, offline-capable `/practice-hearts` (`+2` hearts, 0 risked), clearly-badged simulated test ad preview (`+3` hearts, blocked offline, `5/day` cap), and owner feature flags with `liveRewardedAdsEnabled: false` & `futurePremiumEntitlementsEnabled: false` strictly enforced in Private Beta.
+- **Account Migration Handoff Documentation**: Created `docs/ACCOUNT_MIGRATION.md`, `docs/AUTHENTICATION_SETUP.md`, `docs/DATABASE_ARCHITECTURE.md`, `docs/HEARTS_AND_ADS.md`, and placeholder-only `.env.example`.
 
 ---
 
@@ -42,22 +54,19 @@
 | :--- | :--- |
 | `npm run curriculum:validate` | Pass — **48 playable lessons** (`25 EN→MS`, `23 MS→EN`), **`294` exercises** (`11` types incl. `50` `guided-listening`), **`135` vocabulary items**, `39` illustrations (`37` used), `0` errors |
 | `npm run audio:validate -- --check-dist` | Pass — **`193/193` (`100.0%`)** unique refs, **`135/135` (`100%`)** vocab, **`264/264` (`100%`)** spoken exercises, **`86/86` (`100%`)** listening, **`192` valid MP3s** (`0` corrupt, `0` silent, `2,589.6 KB` total, all present in `dist/audio/`) |
-| `npm run audio:audit-accuracy` | Pass — **`193`** audited via `gemini-3.5-flash-lite` verbatim transcription (`191` exact string matches + `2` numeric ASR formatting equivalences; triage evidence only — all clips tracked as `PENDING_HUMAN_REVIEW` in `/#/audio-review`) |
-| `node scripts/audio/align-phrases.mjs` | Pass — **`25 / 50`** verified acoustic phrase/turn alignments (`ffmpeg silencedetect`) + **`25 / 50`** honest static transcripts (`0` fabricated word timings) |
 | `npm run lint` & `npm run typecheck` | Pass (0 ESLint errors, 0 TypeScript errors) |
-| `npm run test` | Pass (**10 test files, 53/53 Vitest tests passed** — including Beta Feedback modal, Draft Privacy & Terms pages, Listen & Learn, 48-lesson progression, 192-clip offline downloader, and backup merge) |
-| `npm run build` | Pass (`1.64s`, `index.css` `13.45 kB` gzip, `index.js` `263.40 kB` gzip, `12` PWA precache entries / `1049.22 KiB` + Range-enabled `learnmalaylah-audio-v4`) |
-| Remote Production Browser QA (`320×568`, `375×812`, `390×844`, `430×932`, `1280×800` on `vite preview`) | Pass — verified blue headphones (`L`) roadmap nodes, `0px` horizontal overflow across all 5 widths, Listen & Learn Intro (`Learn More` cleared above dock), equal `147×48px` Listen & Slow buttons, `44×44px` Replay, tappable words, pre-submission translation hiding & missing-word `_____` masking, Dialogue speaker tags, Dark Mode contrast, `/#/audio-review` (`193` clips & `25` `Phrase Sync` badges), and direct `curl` `HTTP 200` + `HTTP 206 Partial Content` on MP3s. |
-| Live Cloudflare URL & Physical iPhone / Android Hardware Verification | **Requires owner verification on real devices** — live Cloudflare URL is configured in Cloudflare dashboard (outside repo/sandbox network); follow `docs/PRIVATE_BETA_TESTER_GUIDE.md` on physical iPhone Safari & Android Chrome after deploy |
+| `npm run test` | Pass (**12 test files, 63/63 Vitest tests passed** — including Hearts/Refill/Ads/FeatureFlags/MYT weekly window and Cloudflare Worker API security/auth/rate-limit/deletion suites) |
+| `npm run build` | Pass (clean Vite production build + PWA precache + Range-enabled `learnmalaylah-audio-v4`) |
+| Live Firebase Auth, Live Cloudflare D1 & Physical iPhone/Android Verification | **Requires one-time owner provisioning & physical hardware testing** — see `docs/AUTHENTICATION_SETUP.md`, `docs/DATABASE_ARCHITECTURE.md`, and `docs/ACCOUNT_MIGRATION.md` |
 
 ---
 
 ## 3. Next Steps
 
-1. **Physical Phone Verification (iPhone & Android)**: Execute the 7-step checklist in `docs/BETA_READINESS_AUDIT.md` (Add to Home Screen, Listen & Learn normal/slow/pause/tappable words, Offline Download `learnmalaylah-audio-v4` → Airplane Mode, and haptics).
-2. **Lightweight Pre-Beta Polish (Optional, AED 0)**: Add a simple Feedback link in Settings → About and standalone Privacy/Terms modal before inviting wider external beta testers.
-3. **Human Audio & Native Malaysian Educator Review**: Spot-check and sign off recordings in `/#/audio-review` (`192` clips) and `docs/CURRICULUM_REVIEW_QUEUE.md` (`48` lessons, `135` vocabulary items) before public launch.
-4. **Optional Colab NVIDIA GPU Artwork Upgrade**: Second agent (`feature/ai-speech-experiments`) can consume `docs/ILLUSTRATION_MANIFEST.json` and `docs/ROADMAP_ILLUSTRATION_MANIFEST.json`.
+1. **Workspace Migration to New Google Account**: Follow the 10-minute checklist in `docs/ACCOUNT_MIGRATION.md`.
+2. **One-Time Live Backend Provisioning (AED 0 Free Tier)**: Create Firebase Spark project (`docs/AUTHENTICATION_SETUP.md`) and Cloudflare D1 database (`docs/DATABASE_ARCHITECTURE.md`) when ready to turn on live cross-device accounts & leaderboards.
+3. **Physical Phone Verification (iPhone & Android)**: Test Add to Home Screen, audio playback, offline mode, hearts, and (once provisioned) live Google/Email sign-in on real phones.
+4. **Human Linguistic & Legal Review**: Review `docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`, and draft Privacy/Terms pages before public launch.
 
 
 

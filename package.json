@@ -20,6 +20,7 @@
     "curriculum:docs": "node scripts/curriculum/validate.mjs --write-docs"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,0 +1,49 @@
+/**
+ * Minimal Cloudflare Workers + D1 type declarations so `worker/` typechecks cleanly
+ * without requiring heavy Node-only runtime dependencies.
+ */
+
+export interface D1Result<T = Record<string, unknown>> {
+  results: T[];
+  success: boolean;
+  meta?: {
+    changes?: number;
+    duration?: number;
+  };
+}
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  run(): Promise<D1Result>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
+}
+
+export interface AssetsFetcher {
+  fetch(request: Request): Promise<Response>;
+}
+
+export interface WorkerEnv {
+  DB?: D1Database;
+  ASSETS?: AssetsFetcher;
+  ENVIRONMENT?: string;
+  FIREBASE_PROJECT_ID?: string;
+  ALLOWED_ORIGIN?: string;
+  MAX_REQUESTS_PER_MINUTE?: string;
+}
+
+export interface VerifiedAuthUser {
+  uid: string;
+  provider: 'google' | 'email' | 'dev';
+  emailVerified: boolean;
+}
+
+export type TokenVerifier = (
+  token: string,
+  env: WorkerEnv,
+) => Promise<VerifiedAuthUser | null>;

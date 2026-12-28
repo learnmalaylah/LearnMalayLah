@@ -22,7 +22,7 @@ export interface VersionedProgressBackup {
   backupFormat: typeof PROGRESS_BACKUP_FORMAT;
   backupVersion: typeof PROGRESS_BACKUP_VERSION;
   exportedAt: string;
-  appSchemaVersion: 2;
+  appSchemaVersion: 2 | 3;
   summary: ProgressBackupSummary;
   data: GuestAppState;
 }
@@ -73,7 +73,7 @@ export function createVersionedBackupJson(state: GuestAppState): string {
     backupFormat: PROGRESS_BACKUP_FORMAT,
     backupVersion: PROGRESS_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
-    appSchemaVersion: 2,
+    appSchemaVersion: 3,
     summary: summarizeGuestState(validated),
     data: validated,
   };
@@ -222,8 +222,50 @@ export function mergeGuestStates(current: GuestAppState, incoming: GuestAppState
     .sort()
     .pop() ?? null;
 
+  const mergedPenaltyIds = Array.from(
+    new Set([
+      ...(current.progress.hearts?.processedPenaltyIds ?? []),
+      ...(incoming.progress.hearts?.processedPenaltyIds ?? []),
+    ]),
+  ).slice(-100);
+  const mergedRewardIds = Array.from(
+    new Set([
+      ...(current.progress.hearts?.processedRewardIds ?? []),
+      ...(incoming.progress.hearts?.processedRewardIds ?? []),
+    ]),
+  ).slice(-100);
+  const currentHearts = current.progress.hearts;
+  const incomingHearts = incoming.progress.hearts;
+  const mergedHearts = {
+    ...currentHearts,
+    current: Math.min(
+      Math.max(currentHearts.max, incomingHearts.max),
+      Math.max(currentHearts.current, incomingHearts.current),
+    ),
+    max: Math.max(currentHearts.max, incomingHearts.max),
+    lastRefillAt: Math.max(currentHearts.lastRefillAt, incomingHearts.lastRefillAt),
+    lastObservedClockMs: Math.max(
+      currentHearts.lastObservedClockMs,
+      incomingHearts.lastObservedClockMs,
+    ),
+    processedPenaltyIds: mergedPenaltyIds,
+    processedRewardIds: mergedRewardIds,
+    adClaimsToday:
+      currentHearts.adClaimsDateKey && currentHearts.adClaimsDateKey === incomingHearts.adClaimsDateKey
+        ? Math.max(currentHearts.adClaimsToday, incomingHearts.adClaimsToday)
+        : currentHearts.adClaimsToday,
+  };
+
+  const mergedSyncQueueMap = new Map<string, GuestAppState['progress']['syncQueue'][number]>();
+  for (const ev of [...(incoming.progress.syncQueue ?? []), ...(current.progress.syncQueue ?? [])]) {
+    const existing = mergedSyncQueueMap.get(ev.eventId);
+    if (!existing || (ev.syncedAt && !existing.syncedAt)) {
+      mergedSyncQueueMap.set(ev.eventId, ev);
+    }
+  }
+
   const merged: GuestAppState = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: Date.now(),
     profile: {
       ...current.profile,
@@ -232,6 +274,12 @@ export function mergeGuestStates(current: GuestAppState, incoming: GuestAppState
     progress: {
       // Never double-add XP from overlapping progress; retain the higher authoritative XP total
       xp: Math.max(current.progress.xp, incoming.progress.xp),
+      weeklyXp:
+        current.progress.weeklyXpWeekKey &&
+        current.progress.weeklyXpWeekKey === incoming.progress.weeklyXpWeekKey
+          ? Math.max(current.progress.weeklyXp ?? 0, incoming.progress.weeklyXp ?? 0)
+          : (current.progress.weeklyXp ?? incoming.progress.weeklyXp ?? 0),
+      weeklyXpWeekKey: current.progress.weeklyXpWeekKey ?? incoming.progress.weeklyXpWeekKey,
       streak: {
         current: Math.max(current.progress.streak.current, incoming.progress.streak.current),
         longest: Math.max(current.progress.streak.longest, incoming.progress.streak.longest),
@@ -253,6 +301,24 @@ export function mergeGuestStates(current: GuestAppState, incoming: GuestAppState
       ),
       completedUnits: mergedCompletedUnits,
       passportStamps: mergedStamps,
+      hearts: mergedHearts,
+      entitlements:
+        current.progress.entitlements.tier === 'premium'
+          ? current.progress.entitlements
+          : incoming.progress.entitlements,
+      syncQueue: Array.from(mergedSyncQueueMap.values()).slice(-250),
+      appliedEventIds: Array.from(
+        new Set([
+          ...(current.progress.appliedEventIds ?? []),
+          ...(incoming.progress.appliedEventIds ?? []),
+        ]),
+      ).slice(-200),
+      recentMistakeVocabIds: Array.from(
+        new Set([
+          ...(current.progress.recentMistakeVocabIds ?? []),
+          ...(incoming.progress.recentMistakeVocabIds ?? []),
+        ]),
+      ).slice(-60),
       lastStudiedUnitByCourse: {
         ...(incoming.progress.lastStudiedUnitByCourse ?? {}),
         ...(current.progress.lastStudiedUnitByCourse ?? {}),

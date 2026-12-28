@@ -13,6 +13,18 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 
 export type ReducedMotionPreference = 'system' | 'on' | 'off';
 
+export type AvatarId =
+  | 'rimau-classic'
+  | 'rimau-scholar'
+  | 'rimau-explorer'
+  | 'hibiscus'
+  | 'wau-bulan'
+  | 'teh-tarik';
+
+export type AccountAuthMode = 'guest' | 'google' | 'email' | 'dev';
+
+export type CloudSyncStatus = 'local-only' | 'synced' | 'syncing' | 'pending' | 'error';
+
 export interface UserProfile {
   onboardingCompleted: boolean;
   activeCourse: CourseDirection;
@@ -29,6 +41,16 @@ export interface UserProfile {
   mascotAnimationsEnabled: boolean;
   celebrationsEnabled: boolean;
   reducedMotion: ReducedMotionPreference;
+  /** Public learner display name (never an email address) */
+  username?: string;
+  /** Selected Malaysian-themed avatar ID */
+  avatarId?: AvatarId;
+  /** Explicit opt-in for appearing on the public weekly XP leaderboard */
+  leaderboardOptIn?: boolean;
+  /** Teen/adult privacy safeguard acknowledgment (13+ for public leaderboard/account features) */
+  ageConfirmed13Plus?: boolean;
+  /** Optional local reminder preference (no push notifications unless explicitly granted) */
+  remindersEnabled?: boolean;
 }
 
 export interface StreakState {
@@ -69,8 +91,57 @@ export interface PassportStampRecord {
   bonusXpAwarded: number;
 }
 
+export interface HeartsState {
+  current: number;
+  max: number;
+  /** Epoch ms anchor used to calculate +1 auto-refill every 60 minutes */
+  lastRefillAt: number;
+  /** Highest observed local clock ms — guards against casual backward clock manipulation */
+  lastObservedClockMs: number;
+  /** Bounded set of processed graded-wrong submission keys (duplicate-penalty prevention) */
+  processedPenaltyIds: string[];
+  /** Bounded set of processed recovery transaction IDs (practice / rewarded ad idempotency) */
+  processedRewardIds: string[];
+  /** Count of rewarded ad claims on adClaimsDateKey */
+  adClaimsToday: number;
+  /** YYYY-MM-DD UTC date key for daily ad frequency cap */
+  adClaimsDateKey: string | null;
+  /** Epoch ms of last rewarded ad claim for cooldown enforcement */
+  lastAdClaimAt: number | null;
+}
+
+/**
+ * Future monetization readiness (Stage 10).
+ * No billing or payment pages are exposed during Private Beta.
+ */
+export interface EntitlementsState {
+  tier: 'free' | 'premium';
+  unlimitedHearts: boolean;
+  adFree: boolean;
+  extraFeatures: string[];
+}
+
+export type SyncEventType =
+  | 'lesson_completed'
+  | 'review_rated'
+  | 'heart_penalty'
+  | 'heart_reward'
+  | 'profile_updated';
+
+export interface SyncEventRecord {
+  eventId: string;
+  type: SyncEventType;
+  createdAt: number;
+  payload: Record<string, unknown>;
+  syncedAt: number | null;
+}
+
 export interface ProgressState {
   xp: number;
+  /** Verified competitive weekly XP earned during the current MYT week (ISO week key) */
+  weeklyXp?: number;
+  /** Current Malaysia Time (UTC+8) week key (YYYY-MM-DD of Monday 00:00 MYT) */
+  weeklyXpWeekKey?: string;
   streak: StreakState;
   dailyMinutes: Record<string, number>;
   lessons: Record<string, LessonProgressRecord>;
@@ -86,10 +157,20 @@ export interface ProgressState {
   lastStudiedUnitByCourse?: Partial<Record<CourseDirection, string>>;
   /** Extensible hook for a future placement test to unlock specific lessons early */
   unlockedOverrides?: Partial<Record<CourseDirection, string[]>>;
+  /** Heart balance, auto-refill anchor, and duplicate-proof transaction history */
+  hearts: HeartsState;
+  /** Future monetization entitlements (defaults to free tier) */
+  entitlements: EntitlementsState;
+  /** Offline-first idempotent event queue for cloud synchronization */
+  syncQueue: SyncEventRecord[];
+  /** Completed lesson/reward event IDs already applied locally to prevent double-counting on merge */
+  appliedEventIds?: string[];
+  /** Mistake vocabulary/exercise IDs prioritized for Heart Recovery Practice */
+  recentMistakeVocabIds?: string[];
 }
 
 export interface GuestAppState {
-  schemaVersion: 2;
+  schemaVersion: 3;
   updatedAt: number;
   profile: UserProfile;
   progress: ProgressState;

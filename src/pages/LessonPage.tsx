@@ -21,6 +21,8 @@ import { BetaFeedbackModal } from '../components/BetaFeedbackModal';
 import type { ParticlePreset } from '../components/CelebrationParticles';
 import { GrammarIntroPanel } from '../components/GrammarIntroPanel';
 import { GuidedListeningCard } from '../components/GuidedListeningCard';
+import { HeartsIndicator } from '../components/HeartsIndicator';
+import { HeartsModal } from '../components/HeartsModal';
 import {
   LessonCelebrationSummary,
   type LessonSummaryMetrics,
@@ -45,6 +47,7 @@ import {
   type LessonComboState,
 } from '../engine/combo';
 import { evaluateExerciseResponse, type EvaluationResult } from '../engine/evaluator';
+import { getHeartsSnapshot } from '../engine/hearts';
 import { getLessonAccessStatus } from '../engine/progression';
 import { stopSpeech } from '../engine/speech';
 import { useFeedback } from '../hooks/useFeedback';
@@ -124,7 +127,8 @@ function LessonSession({
   courseId: CourseDirection | undefined;
   lessonId: string | undefined;
 }) {
-  const { state, isHydrated, recordLessonCompletion } = useAppState();
+  const { state, isHydrated, featureFlags, recordLessonCompletion, recordHeartPenalty } =
+    useAppState();
   const { playSfx, vibrate } = useFeedback();
   const [searchParams] = useSearchParams();
 
@@ -137,6 +141,7 @@ function LessonSession({
 
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [heartsModalOpen, setHeartsModalOpen] = useState(false);
   const [queue, setQueue] = useState<Exercise[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [firstPassCorrect, setFirstPassCorrect] = useState<Set<string>>(() => new Set());
@@ -193,6 +198,14 @@ function LessonSession({
 
   const startLesson = () => {
     if (!lesson) return;
+    const heartsSnap = getHeartsSnapshot(state.progress.hearts, {
+      entitlements: state.progress.entitlements,
+      heartsEnabled: featureFlags.heartsEnabled,
+    });
+    if (featureFlags.heartsEnabled && !heartsSnap.canStartNewLesson) {
+      setHeartsModalOpen(true);
+      return;
+    }
     playSfx('tap');
     vibrate('tap');
     completionTokenRef.current = `${lesson.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -279,6 +292,12 @@ function LessonSession({
       } else {
         setMissedExercises((prev) =>
           prev.some((item) => item.id === exercise.id) ? prev : [...prev, exercise],
+        );
+        // Deduct 1 heart idempotently only on genuine first-pass incorrect graded answer
+        // (never on retries, audio replays, or teaching screens; learners can always finish in-progress lessons)
+        recordHeartPenalty(
+          `${completionTokenRef.current || lesson?.id || 'lesson'}:${exercise.id}`,
+          lesson?.vocabulary[0]?.id,
         );
         // Non-punitive active recall: reintroduce the missed concept after 3 other questions (max 1 retry — no infinite loop!)
         setQueue((prev) => {
@@ -632,6 +651,8 @@ function LessonSession({
             </span>
           )}
 
+          <HeartsIndicator compact />
+
           <button
             type="button"
             className="icon-btn"
@@ -647,6 +668,16 @@ function LessonSession({
           </button>
         </div>
       </header>
+
+      <HeartsModal
+        open={heartsModalOpen}
+        onClose={() => setHeartsModalOpen(false)}
+        contextMessage={
+          lesson.courseId === 'ms-to-en'
+            ? 'Anda perlukan sekurang-kurangnya 1 nyawa untuk memulakan pelajaran baharu. Buat latihan percuma untuk dapat +2 nyawa sekarang!'
+            : 'You need at least 1 heart to start a new lesson. Complete a quick free practice to restore +2 hearts right away!'
+        }
+      />
 
       <BetaFeedbackModal
         open={feedbackOpen}

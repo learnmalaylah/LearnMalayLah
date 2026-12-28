@@ -17,9 +17,11 @@ import {
   Sparkles,
   Stamp,
   Target,
+  User,
 } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { HeartsIndicator } from '../components/HeartsIndicator';
 import { PassportStamp } from '../components/PassportStamp';
 import { RimauMascot } from '../components/RimauMascot';
 import { RoadmapScenery, RoadmapTrailDecor } from '../components/RoadmapScenery';
@@ -110,8 +112,11 @@ export function DashboardPage() {
   return (
     <div className="container-narrow animate-rise dashboard-shell">
       {/* Clean Header (Language switching lives in Settings) */}
-      <div className="dashboard-top-row">
-        <div>
+      <div
+        className="dashboard-top-row"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}
+      >
+        <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 'clamp(1.35rem, 4.5vw, 1.7rem)' }}>
             {isMsUi ? 'Kembara Bahasa Inggeris' : 'Malaysian Adventure'}
           </h1>
@@ -119,6 +124,20 @@ export function DashboardPage() {
             {progression.completedLessonsCount}/{progression.totalPlayableCount}{' '}
             {isMsUi ? 'pelajaran selesai' : 'lessons completed'}
           </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <HeartsIndicator compact />
+          <Link
+            to="/profile"
+            className="btn btn-secondary btn-sm"
+            aria-label={isMsUi ? 'Buka profil dan akaun' : 'Open profile and account'}
+            title={isMsUi ? 'Profil & Akaun' : 'Profile & Account'}
+            id="dashboard-profile-btn"
+            style={{ minHeight: '44px', padding: '0 12px', gap: '6px' }}
+          >
+            <User size={16} aria-hidden="true" />
+            <span>{state.profile.username || (isMsUi ? 'Profil' : 'Profile')}</span>
+          </Link>
         </div>
       </div>
 

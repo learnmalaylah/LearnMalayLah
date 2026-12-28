@@ -70,12 +70,13 @@ export function TermsPage() {
           </section>
 
           <section style={{ display: 'grid', gap: '6px' }}>
-            <h2 style={{ fontSize: '1.02rem' }}>2. Local Storage &amp; Backups</h2>
+            <h2 style={{ fontSize: '1.02rem' }}>2. Guest Storage, Optional Accounts &amp; Fair Play</h2>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              Because progress is stored locally in your browser during Private Beta, clearing
-              browser storage or switching devices may reset local progress unless you export a
-              backup JSON file from Settings. We recommend exporting a backup occasionally if you
-              wish to keep your progress across devices.
+              Guest progress is stored locally in your browser unless you export a backup JSON file
+              or optionally sign in to sync progress to the cloud. If you participate in the optional
+              Weekly Leaderboard, please choose a respectful public display name (never an email
+              address) and refrain from automating or tampering with XP events. You may export your
+              data or delete your account at any time from Profile or Settings.
             </p>
           </section>
 

@@ -1,0 +1,42 @@
+# LearnMalayLah — Cloudflare Workers + Static Assets + D1 Configuration
+# Free Tier (AED 0): Workers 100k req/day, D1 5M reads/day & 100k writes/day.
+# Never put secrets or API keys in this file.
+
+name = "learnmalaylah"
+main = "worker/index.ts"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[vars]
+ENVIRONMENT = "production"
+# Replace with your Firebase project ID once Firebase Auth is created (public identifier, not a secret)
+FIREBASE_PROJECT_ID = ""
+ALLOWED_ORIGIN = "*"
+MAX_REQUESTS_PER_MINUTE = "60"
+
+# Attach your Cloudflare D1 database after running:
+#   npx wrangler d1 create learnmalaylah-db
+#   npx wrangler d1 migrations apply learnmalaylah-db --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "learnmalaylah-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[env.dev]
+name = "learnmalaylah-dev"
+[env.dev.vars]
+ENVIRONMENT = "development"
+FIREBASE_PROJECT_ID = ""
+ALLOWED_ORIGIN = "*"
+MAX_REQUESTS_PER_MINUTE = "120"
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "learnmalaylah-db-dev"
+database_id = "REPLACE_WITH_YOUR_DEV_D1_DATABASE_ID"
+migrations_dir = "migrations"
