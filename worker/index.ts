@@ -1,3 +1,4 @@
+import { handlePlatformAndAdminRoutes } from './admin';
 import { extractBearerToken, verifyFirebaseIdToken } from './auth';
 import { checkRateLimit } from './rateLimit';
 import type { D1Database, TokenVerifier, VerifiedAuthUser, WorkerEnv } from './types';
@@ -182,7 +183,7 @@ export function createWorkerHandler(options?: {
           headers: {
             'Access-Control-Allow-Origin': origin,
             'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
           },
         });
       }
@@ -213,25 +214,43 @@ export function createWorkerHandler(options?: {
         );
       }
 
-      // All remaining /api/* endpoints require a verified Firebase ID token
+      // Extract optional Bearer token for platform/admin endpoints (some are public like /api/config/public)
       const token = extractBearerToken(request);
+      const authUser = token ? await verifyToken(token, env) : null;
+
+      // Rate-limit authenticated platform/admin calls too
+      const maxPerMin = Number(env.MAX_REQUESTS_PER_MINUTE ?? '60') || 60;
+      if (authUser) {
+        const rate = await checkRateLimit(env.DB, `uid:${authUser.uid}`, maxPerMin, nowMs);
+        if (!rate.allowed) {
+          return jsonResponse(
+            { error: 'Too many requests. Please slow down and try again.' },
+            429,
+            origin,
+          );
+        }
+      }
+
+      // Platform & strictly owner-gated /api/admin/* routes
+      const platformResp = await handlePlatformAndAdminRoutes({
+        request,
+        url,
+        env,
+        origin,
+        nowMs,
+        authUser,
+        json: (body, status = 200) => jsonResponse(body, status, origin),
+      });
+      if (platformResp) {
+        return platformResp;
+      }
+
+      // All remaining /api/* endpoints require a verified Firebase ID token
       if (!token) {
         return jsonResponse({ error: 'Authentication required.' }, 401, origin);
       }
-      const authUser = await verifyToken(token, env);
       if (!authUser) {
         return jsonResponse({ error: 'Invalid or expired authentication token.' }, 401, origin);
-      }
-
-      // Rate limiting per authenticated UID
-      const maxPerMin = Number(env.MAX_REQUESTS_PER_MINUTE ?? '60') || 60;
-      const rate = await checkRateLimit(env.DB, `uid:${authUser.uid}`, maxPerMin, nowMs);
-      if (!rate.allowed) {
-        return jsonResponse(
-          { error: 'Too many requests. Please try again shortly.', resetAtMs: rate.resetAtMs },
-          429,
-          origin,
-        );
       }
 
       const userRow = await ensureUserRow(env.DB, authUser, nowMs);

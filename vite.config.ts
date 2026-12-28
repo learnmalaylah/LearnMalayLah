@@ -64,6 +64,7 @@ export default defineConfig({
           '**/VoiceAuditionPage-*.js',
           '**/FeedbackLabPage-*.js',
           '**/AudioReviewPage-*.js',
+          '**/AdminPage-*.js',
           '**/audioInlineBundle-*.js',
         ],
         runtimeCaching: [

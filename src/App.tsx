@@ -25,6 +25,9 @@ const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
 const FeedbackLabPage = lazy(() => import('./pages/FeedbackLabPage'));
 const AudioReviewPage = lazy(() => import('./pages/AudioReviewPage'));
 const SpeakingLabPage = lazy(() => import('./pages/SpeakingLabPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const FriendsPage = lazy(() => import('./pages/FriendsPage'));
+const PremiumPreviewPage = lazy(() => import('./pages/PremiumPreviewPage'));
 
 export function AppRoutes() {
   return (
@@ -32,6 +35,30 @@ export function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/phone" element={<DashboardPage />} />
       <Route path="/mobile" element={<DashboardPage />} />
+      <Route
+        path="/admin"
+        element={
+          <Suspense fallback={<div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>Loading Owner Administration...</div>}>
+            <AdminPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/friends"
+        element={
+          <Suspense fallback={<div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>Loading Friends &amp; Notifications...</div>}>
+            <FriendsPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/premium"
+        element={
+          <Suspense fallback={<div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>Loading Plans...</div>}>
+            <PremiumPreviewPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/audition"
         element={

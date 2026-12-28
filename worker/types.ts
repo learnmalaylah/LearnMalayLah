@@ -35,6 +35,8 @@ export interface WorkerEnv {
   FIREBASE_PROJECT_ID?: string;
   ALLOWED_ORIGIN?: string;
   MAX_REQUESTS_PER_MINUTE?: string;
+  /** Comma-separated Firebase UIDs authorized for /api/admin/* (set via Wrangler secret only) */
+  OWNER_ADMIN_UIDS?: string;
 }
 
 export interface VerifiedAuthUser {

@@ -1,0 +1,850 @@
+import {
+  AlertTriangle,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Download,
+  Heart,
+  Lock,
+  MessageSquare,
+  Mic,
+  RefreshCw,
+  Save,
+  Settings,
+  ShieldCheck,
+  Users,
+  Volume2,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AudioButton } from '../components/AudioButton';
+import { RimauMascot } from '../components/RimauMascot';
+import { APP_BUILD_TIME, APP_VERSION_DISPLAY } from '../config/appMeta';
+import { useAuth } from '../context/AuthContext';
+import { COURSE_LIST } from '../curriculum';
+import { STATIC_AUDIO_MANIFEST } from '../curriculum/audioManifest';
+import {
+  generateCurriculumCsvTemplate,
+  validateCurriculumCsv,
+  type CsvImportValidationResult,
+} from '../engine/curriculumImport';
+import { apiFetchJson, type RuntimeConfig } from '../engine/platformApi';
+
+type AdminTab = 'overview' | 'users' | 'curriculum' | 'audio' | 'hearts-ads' | 'ai-settings' | 'feedback';
+
+interface OverviewResponse {
+  ownerUid: string;
+  metrics: {
+    totalRegisteredUsers: number;
+    dailyActiveUsers: number;
+    weeklyActiveUsers: number;
+    newRegistrations7d: number;
+    openFeedbackReports: number;
+    rewardedAdClaimsToday: number;
+  };
+  analytics: Array<{ date_key: string; event_name: string; total: number }>;
+  config: RuntimeConfig;
+}
+
+interface AdminUserRow {
+  uid: string;
+  username: string;
+  active_course: string;
+  entitlement_tier: string;
+  unlimited_hearts: number;
+  ad_free: number;
+  total_xp: number | null;
+  streak_current: number | null;
+  moderation_status: string;
+  updated_at: number;
+}
+
+interface FeedbackRow {
+  id: string;
+  category: string;
+  status: string;
+  priority: string;
+  app_version: string;
+  lesson_id: string;
+  exercise_id: string;
+  device_category: string;
+  description: string;
+  internal_notes: string;
+  created_at: number;
+}
+
+interface ReleaseRow {
+  version: number;
+  status: string;
+  label: string;
+  created_by: string;
+  created_at: number;
+  published_at: number | null;
+}
+
+interface AuditRow {
+  id: string;
+  actor_uid: string;
+  action: string;
+  target_id: string | null;
+  created_at: number;
+}
+
+export default function AdminPage() {
+  const { user, isAuthReady } = useAuth();
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [loading, setLoading] = useState(true);
+  const [authStatus, setAuthStatus] = useState<'loading' | 'authorized' | 'unauthenticated' | 'forbidden'>('loading');
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [configDraft, setConfigDraft] = useState<RuntimeConfig | null>(null);
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [userQuery, setUserQuery] = useState('');
+  const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
+  const [feedbackFilter, setFeedbackFilter] = useState('');
+  const [releases, setReleases] = useState<ReleaseRow[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditRow[]>([]);
+  const [audioStatuses, setAudioStatuses] = useState<Record<string, string>>({});
+  const [audioSearch, setAudioSearch] = useState('');
+
+  // Curriculum CSV editor state
+  const [csvText, setCsvText] = useState(() => generateCurriculumCsvTemplate());
+  const [draftLabel, setDraftLabel] = useState('Custom Release Draft');
+  const [csvValidation, setCsvValidation] = useState<CsvImportValidationResult | null>(null);
+
+  const loadAdminOverview = useCallback(async () => {
+    if (!user) {
+      setAuthStatus('unauthenticated');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setErrorBanner(null);
+    const res = await apiFetchJson<OverviewResponse>('/api/admin/overview', { requireAuth: true });
+    if (res.status === 401) {
+      setAuthStatus('unauthenticated');
+    } else if (res.status === 403) {
+      setAuthStatus('forbidden');
+    } else if (res.ok && res.data) {
+      setAuthStatus('authorized');
+      setOverview(res.data);
+      setConfigDraft(res.data.config);
+    } else {
+      setErrorBanner(res.error ?? 'Could not load owner dashboard.');
+    }
+    setLoading(false);
+  }, [user]);
+
+  useEffect(() => {
+    if (!isAuthReady) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadAdminOverview();
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthReady, loadAdminOverview]);
+
+  const loadTabData = useCallback(
+    async (tab: AdminTab) => {
+      if (authStatus !== 'authorized') return;
+      if (tab === 'users') {
+        const [uRes, aRes] = await Promise.all([
+          apiFetchJson<{ users: AdminUserRow[] }>(`/api/admin/users?q=${encodeURIComponent(userQuery)}`, { requireAuth: true }),
+          apiFetchJson<{ logs: AuditRow[] }>('/api/admin/audit', { requireAuth: true }),
+        ]);
+        if (uRes.ok && uRes.data) setUsers(uRes.data.users);
+        if (aRes.ok && aRes.data) setAuditLogs(aRes.data.logs);
+      } else if (tab === 'feedback') {
+        const fRes = await apiFetchJson<{ reports: FeedbackRow[] }>(
+          `/api/admin/feedback?status=${encodeURIComponent(feedbackFilter)}`,
+          { requireAuth: true },
+        );
+        if (fRes.ok && fRes.data) setFeedback(fRes.data.reports);
+      } else if (tab === 'curriculum') {
+        const cRes = await apiFetchJson<{ releases: ReleaseRow[] }>('/api/admin/curriculum', { requireAuth: true });
+        if (cRes.ok && cRes.data) setReleases(cRes.data.releases);
+      } else if (tab === 'audio') {
+        const auRes = await apiFetchJson<{ statuses: Array<{ audio_id: string; status: string }> }>(
+          '/api/admin/audio',
+          { requireAuth: true },
+        );
+        if (auRes.ok && auRes.data) {
+          setAudioStatuses(Object.fromEntries(auRes.data.statuses.map((s) => [s.audio_id, s.status])));
+        }
+      }
+    },
+    [authStatus, feedbackFilter, userQuery],
+  );
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadTabData(activeTab);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, loadTabData]);
+
+  const audioClipList = useMemo(() => {
+    const q = audioSearch.trim().toLowerCase();
+    return Object.values(STATIC_AUDIO_MANIFEST)
+      .filter((a) => !q || a.audioId.toLowerCase().includes(q) || a.speaker.toLowerCase().includes(q))
+      .slice(0, 60);
+  }, [audioSearch]);
+
+  const saveRuntimeConfig = async () => {
+    if (!configDraft) return;
+    setStatusBanner(null);
+    setErrorBanner(null);
+    const res = await apiFetchJson<{ ok: boolean; config: RuntimeConfig }>('/api/admin/config', {
+      method: 'PUT',
+      requireAuth: true,
+      body: configDraft,
+    });
+    if (res.ok && res.data) {
+      setConfigDraft(res.data.config);
+      setStatusBanner(`Saved runtime configuration (v${res.data.config.version}) live — no rebuild needed.`);
+    } else {
+      setErrorBanner(res.error ?? 'Failed to save runtime configuration.');
+    }
+  };
+
+  const handleToggleModeration = async (target: AdminUserRow) => {
+    const nextStatus = target.moderation_status === 'suspended' ? 'active' : 'suspended';
+    if (!window.confirm(`Confirm setting account ${target.username || target.uid} to "${nextStatus}"? Progress is preserved.`)) {
+      return;
+    }
+    const res = await apiFetchJson(`/api/admin/users/${encodeURIComponent(target.uid)}/moderation`, {
+      method: 'POST',
+      requireAuth: true,
+      body: { status: nextStatus, confirm: true, reason: 'Owner dashboard moderation action' },
+    });
+    if (res.ok) {
+      setStatusBanner(`Updated ${target.username || target.uid} status to ${nextStatus}.`);
+      void loadTabData('users');
+    } else {
+      setErrorBanner(res.error ?? 'Moderation update failed.');
+    }
+  };
+
+  const handleToggleEntitlement = async (target: AdminUserRow) => {
+    const nextTier = target.entitlement_tier === 'premium-preview' ? 'free' : 'premium-preview';
+    const res = await apiFetchJson(`/api/admin/users/${encodeURIComponent(target.uid)}/entitlements`, {
+      method: 'POST',
+      requireAuth: true,
+      body: {
+        tier: nextTier,
+        unlimitedHearts: nextTier === 'premium-preview',
+        adFree: nextTier === 'premium-preview',
+      },
+    });
+    if (res.ok) {
+      setStatusBanner(`Updated ${target.username || target.uid} tier to ${nextTier} (zero billing).`);
+      void loadTabData('users');
+    } else {
+      setErrorBanner(res.error ?? 'Entitlement update failed.');
+    }
+  };
+
+  const handleFeedbackStatus = async (report: FeedbackRow, status: string) => {
+    const res = await apiFetchJson(`/api/admin/feedback/${encodeURIComponent(report.id)}`, {
+      method: 'PATCH',
+      requireAuth: true,
+      body: { status, priority: report.priority, internalNotes: report.internal_notes },
+    });
+    if (res.ok) {
+      setStatusBanner(`Feedback ${report.id} marked ${status}.`);
+      void loadTabData('feedback');
+    }
+  };
+
+  const handleDownloadTemplate = () => {
+    const blob = new Blob([generateCurriculumCsvTemplate()], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'learnmalaylah-curriculum-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDryRunValidate = () => {
+    const result = validateCurriculumCsv(csvText);
+    setCsvValidation(result);
+  };
+
+  const handleSaveCurriculumDraft = async () => {
+    const result = validateCurriculumCsv(csvText);
+    setCsvValidation(result);
+    if (!result.valid) {
+      setErrorBanner('Fix CSV validation errors before saving a draft release.');
+      return;
+    }
+    const res = await apiFetchJson('/api/admin/curriculum/draft', {
+      method: 'POST',
+      requireAuth: true,
+      body: { label: draftLabel, payload: { rows: result.rows } },
+    });
+    if (res.ok) {
+      setStatusBanner(`Saved versioned draft "${draftLabel}" (${result.summary.totalRows} exercises).`);
+      void loadTabData('curriculum');
+    } else {
+      setErrorBanner(res.error ?? 'Could not save curriculum draft.');
+    }
+  };
+
+  const handlePublishRelease = async (version: number) => {
+    if (!window.confirm(`Publish curriculum release v${version}? Learners fall back safely to bundled lessons if offline.`)) {
+      return;
+    }
+    const res = await apiFetchJson('/api/admin/curriculum/publish', {
+      method: 'POST',
+      requireAuth: true,
+      body: { version },
+    });
+    if (res.ok) {
+      setStatusBanner(`Published curriculum release v${version}.`);
+      void loadTabData('curriculum');
+    }
+  };
+
+  const handleMarkAudioReviewed = async (audioId: string, nextStatus: string) => {
+    const res = await apiFetchJson(`/api/admin/audio/${encodeURIComponent(audioId)}`, {
+      method: 'PUT',
+      requireAuth: true,
+      body: { status: nextStatus, notes: '' },
+    });
+    if (res.ok) {
+      setAudioStatuses((prev) => ({ ...prev, [audioId]: nextStatus }));
+    }
+  };
+
+  // Unauthenticated or unauthorized gates
+  if (!isAuthReady || loading) {
+    return (
+      <main className="container-narrow" style={{ padding: '48px 16px', textAlign: 'center' }}>
+        <p style={{ color: 'var(--text-secondary)' }}>Verifying owner administrator session…</p>
+      </main>
+    );
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <main className="container-narrow" style={{ padding: '48px 16px' }}>
+        <div className="card-elevated card-padded" style={{ textAlign: 'center', display: 'grid', gap: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <RimauMascot size="sm" mood="thinking" />
+          </div>
+          <h1 style={{ fontSize: '1.4rem', margin: 0 }}>Owner Administration</h1>
+          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
+            Sign in with your authorized LearnMalayLah owner account to access private controls.
+          </p>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link to="/auth?mode=signin&returnTo=%2Fadmin" className="btn btn-primary">
+              Sign in as Owner
+            </Link>
+            <Link to="/learn" className="btn btn-secondary">
+              Back to App
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (authStatus === 'forbidden') {
+    return (
+      <main className="container-narrow" style={{ padding: '48px 16px' }}>
+        <div className="card-elevated card-padded" style={{ display: 'grid', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Lock size={22} style={{ color: 'var(--error)' }} />
+            <h1 style={{ fontSize: '1.35rem', margin: 0 }}>Owner Authorization Required (403)</h1>
+          </div>
+          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
+            Admin endpoints fail closed unless your Firebase UID is listed in the server-side{' '}
+            <code>OWNER_ADMIN_UIDS</code> Cloudflare Wrangler secret.
+          </p>
+          {user?.uid && (
+            <div className="card" style={{ padding: '12px', background: 'var(--bg-subtle)', fontSize: '0.84rem' }}>
+              <div><strong>Your signed-in Firebase UID:</strong> <code>{user.uid}</code></div>
+              <div style={{ marginTop: '6px' }}>
+                One-time authorization command: <code>npx wrangler secret put OWNER_ADMIN_UIDS</code>
+              </div>
+            </div>
+          )}
+          <div>
+            <Link to="/learn" className="btn btn-secondary">Back to Dashboard</Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const tabs: Array<{ id: AdminTab; label: string; icon: typeof BarChart3 }> = [
+    { id: 'overview', label: 'Overview', icon: BarChart3 },
+    { id: 'users', label: 'Users & Audit', icon: Users },
+    { id: 'curriculum', label: 'Curriculum Editor', icon: BookOpen },
+    { id: 'audio', label: 'Audio Manager', icon: Volume2 },
+    { id: 'hearts-ads', label: 'Hearts & Ads', icon: Heart },
+    { id: 'ai-settings', label: 'AI & Settings', icon: Mic },
+    { id: 'feedback', label: 'Feedback Inbox', icon: MessageSquare },
+  ];
+
+  return (
+    <div style={{ minHeight: '100dvh', background: 'var(--bg-canvas)', paddingBottom: '48px' }}>
+      <header style={{ background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', padding: '12px 16px' }}>
+        <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <ShieldCheck size={22} style={{ color: 'var(--brand-primary)' }} />
+            <div>
+              <h1 style={{ fontSize: '1.15rem', margin: 0 }}>LearnMalayLah Owner Admin</h1>
+              <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                {APP_VERSION_DISPLAY} · Built {APP_BUILD_TIME.slice(0, 16).replace('T', ' ')} UTC
+              </span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void loadAdminOverview()}>
+              <RefreshCw size={14} /> Refresh
+            </button>
+            <Link to="/learn" className="btn btn-ghost btn-sm">Back to App</Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="container" style={{ paddingTop: '18px', display: 'grid', gap: '16px' }}>
+        {/* Navigation Tabs */}
+        <nav aria-label="Admin sections" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setActiveTab(t.id)}
+              >
+                <Icon size={15} aria-hidden="true" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {statusBanner && (
+          <div className="card card-padded" role="status" style={{ borderColor: 'var(--success)', background: 'var(--success-soft)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={18} style={{ color: 'var(--success)' }} />
+            <span>{statusBanner}</span>
+          </div>
+        )}
+        {errorBanner && (
+          <div className="card card-padded" role="alert" style={{ borderColor: 'var(--error)', background: 'var(--error-soft)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertTriangle size={18} style={{ color: 'var(--error)' }} />
+            <span>{errorBanner}</span>
+          </div>
+        )}
+
+        {/* TAB 1: OVERVIEW */}
+        {activeTab === 'overview' && overview && (
+          <section style={{ display: 'grid', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+              {[
+                { label: 'Registered Users', value: overview.metrics.totalRegisteredUsers },
+                { label: 'Daily Active (24h)', value: overview.metrics.dailyActiveUsers },
+                { label: 'Weekly Active (7d)', value: overview.metrics.weeklyActiveUsers },
+                { label: 'New Users (7d)', value: overview.metrics.newRegistrations7d },
+                { label: 'Open Feedback', value: overview.metrics.openFeedbackReports },
+                { label: 'Ad Claims Today', value: overview.metrics.rewardedAdClaimsToday },
+              ].map((m) => (
+                <div key={m.label} className="card card-padded">
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{m.label}</div>
+                  <div style={{ fontSize: '1.65rem', fontWeight: 800, marginTop: '4px' }}>{m.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+              <h2 style={{ fontSize: '1.05rem', margin: 0 }}>Live Runtime Status (Config v{overview.config.version})</h2>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '0.84rem' }}>
+                <span className="badge badge-neutral">Published Courses: {COURSE_LIST.length}</span>
+                <span className="badge badge-neutral">Audio Clips: {Object.keys(STATIC_AUDIO_MANIFEST).length}</span>
+                <span className="badge badge-neutral">
+                  Live Ads: {overview.config.advertising.liveRewardedAdsEnabled ? 'ON' : 'OFF (Private Beta)'}
+                </span>
+                <span className="badge badge-neutral">
+                  Public AI Speaking: {overview.config.aiSpeaking.enabled ? 'ON' : 'Beta Allowlist Only'}
+                </span>
+                <span className="badge badge-neutral">
+                  Maintenance: {overview.config.appSettings.maintenanceMode ? 'ON' : 'OFF'}
+                </span>
+              </div>
+            </div>
+
+            <div className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+              <h2 style={{ fontSize: '1.05rem', margin: 0 }}>Recent Aggregated Learning Events (No PII)</h2>
+              {overview.analytics.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>No analytics events recorded yet.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+                    <thead>
+                      <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-subtle)' }}>
+                        <th style={{ padding: '6px' }}>Date</th>
+                        <th style={{ padding: '6px' }}>Event</th>
+                        <th style={{ padding: '6px' }}>Count</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overview.analytics.map((a, idx) => (
+                        <tr key={`${a.date_key}-${a.event_name}-${idx}`} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                          <td style={{ padding: '6px' }}>{a.date_key}</td>
+                          <td style={{ padding: '6px' }}><code>{a.event_name}</code></td>
+                          <td style={{ padding: '6px', fontWeight: 700 }}>{a.total}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* TAB 2: USERS & AUDIT */}
+        {activeTab === 'users' && (
+          <section style={{ display: 'grid', gap: '16px' }}>
+            <div className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <input
+                  type="search"
+                  placeholder="Search by username or UID…"
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                  className="auth-input"
+                  style={{ maxWidth: '320px', minHeight: '42px' }}
+                />
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => void loadTabData('users')}>
+                  Search
+                </button>
+              </div>
+              {users.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>No matching registered users found.</p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                    <thead>
+                      <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-subtle)' }}>
+                        <th style={{ padding: '6px' }}>Learner</th>
+                        <th style={{ padding: '6px' }}>XP / Streak</th>
+                        <th style={{ padding: '6px' }}>Tier</th>
+                        <th style={{ padding: '6px' }}>Status</th>
+                        <th style={{ padding: '6px' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map((u) => (
+                        <tr key={u.uid} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                          <td style={{ padding: '6px' }}>
+                            <strong>{u.username || '(no handle)'}</strong>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{u.uid.slice(0, 14)}…</div>
+                          </td>
+                          <td style={{ padding: '6px' }}>{u.total_xp ?? 0} XP · {u.streak_current ?? 0}d</td>
+                          <td style={{ padding: '6px' }}>{u.entitlement_tier}</td>
+                          <td style={{ padding: '6px' }}>{u.moderation_status}</td>
+                          <td style={{ padding: '6px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleToggleEntitlement(u)}>
+                              Toggle Preview Tier
+                            </button>
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleToggleModeration(u)}>
+                              {u.moderation_status === 'suspended' ? 'Restore' : 'Suspend'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="card card-padded" style={{ display: 'grid', gap: '8px' }}>
+              <h2 style={{ fontSize: '1.05rem', margin: 0 }}>Recent Owner Audit Logs</h2>
+              {auditLogs.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>No admin audit entries yet.</p>
+              ) : (
+                auditLogs.slice(0, 15).map((l) => (
+                  <div key={l.id} style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    <code>{new Date(l.created_at).toISOString().slice(0, 19).replace('T', ' ')}</code> ·{' '}
+                    <strong>{l.action}</strong> {l.target_id ? `(${l.target_id})` : ''}
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* TAB 3: VISUAL CURRICULUM EDITOR & CSV IMPORT */}
+        {activeTab === 'curriculum' && (
+          <section style={{ display: 'grid', gap: '16px' }}>
+            <div className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Spreadsheet / CSV Curriculum Importer &amp; Draft Builder</h2>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+                    Create or update lessons without editing TypeScript. Dry-run validates every row before saving a versioned draft.
+                  </p>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadTemplate}>
+                  <Download size={14} /> Download CSV Template
+                </button>
+              </div>
+
+              <input
+                type="text"
+                value={draftLabel}
+                onChange={(e) => setDraftLabel(e.target.value)}
+                placeholder="Release label (e.g. Unit 4 Draft v1)"
+                className="auth-input"
+                style={{ maxWidth: '360px', minHeight: '42px' }}
+              />
+              <textarea
+                rows={8}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                style={{ width: '100%', fontFamily: 'monospace', fontSize: '0.8rem', padding: '10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
+              />
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-secondary" onClick={handleDryRunValidate}>
+                  Dry-Run Validate
+                </button>
+                <button type="button" className="btn btn-primary" onClick={() => void handleSaveCurriculumDraft()}>
+                  <Save size={15} /> Save Versioned Draft
+                </button>
+              </div>
+
+              {csvValidation && (
+                <div className="card" style={{ padding: '12px', background: csvValidation.valid ? 'var(--success-soft)' : 'var(--error-soft)' }}>
+                  <strong>
+                    {csvValidation.valid
+                      ? `Valid: ${csvValidation.summary.totalRows} exercise(s) across ${csvValidation.summary.uniqueLessons} lesson(s).`
+                      : `Found ${csvValidation.errors.length} validation error(s):`}
+                  </strong>
+                  {csvValidation.errors.map((e, i) => (
+                    <div key={i} style={{ fontSize: '0.82rem', marginTop: '4px' }}>
+                      Row {e.rowNumber}: {e.message}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+              <h2 style={{ fontSize: '1.05rem', margin: 0 }}>Versioned Curriculum Releases</h2>
+              {releases.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+                  No custom releases saved yet — learners are using the verified bundled curriculum (48 lessons, 294 exercises).
+                </p>
+              ) : (
+                releases.map((r) => (
+                  <div key={r.version} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                    <div>
+                      <strong>v{r.version} — {r.label}</strong>{' '}
+                      <span className="badge badge-neutral">{r.status}</span>
+                    </div>
+                    {r.status !== 'published' && (
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => void handlePublishRelease(r.version)}>
+                        Publish / Rollback to v{r.version}
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* TAB 4: AUDIO MANAGER */}
+        {activeTab === 'audio' && (
+          <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Audio Quality &amp; Review Manager ({Object.keys(STATIC_AUDIO_MANIFEST).length} clips)</h2>
+              <input
+                type="search"
+                placeholder="Filter by audio ID or phrase…"
+                value={audioSearch}
+                onChange={(e) => setAudioSearch(e.target.value)}
+                className="auth-input"
+                style={{ maxWidth: '280px', minHeight: '42px' }}
+              />
+            </div>
+            <div style={{ display: 'grid', gap: '8px' }}>
+              {audioClipList.map((clip) => {
+                const review = audioStatuses[clip.audioId] ?? 'unreviewed';
+                return (
+                  <div key={clip.audioId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                    <div style={{ minWidth: '200px', flex: 1 }}>
+                      <strong>{clip.audioId}</strong>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                        {clip.lang} · {clip.speaker} · Status: <strong>{review}</strong>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <AudioButton audioId={clip.audioId} text={clip.audioId} lang={clip.lang} showSlow compact />
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => void handleMarkAudioReviewed(clip.audioId, review === 'reviewed' ? 'needs-fix' : 'reviewed')}
+                      >
+                        {review === 'reviewed' ? 'Flag fix' : 'Mark reviewed'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* TAB 5: HEARTS & REWARDED ADS */}
+        {activeTab === 'hearts-ads' && configDraft && (
+          <section className="card card-padded" style={{ display: 'grid', gap: '16px' }}>
+            <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Hearts &amp; Rewarded Advertising Configuration</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Max Hearts (1–10)</span>
+                <input type="number" min={1} max={10} className="auth-input" value={configDraft.hearts.maxHearts}
+                  onChange={(e) => setConfigDraft({ ...configDraft, hearts: { ...configDraft.hearts, maxHearts: Number(e.target.value) } })} />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Auto-Refill Interval (min, 15–180)</span>
+                <input type="number" min={15} max={180} className="auth-input" value={configDraft.hearts.autoRefillMinutes}
+                  onChange={(e) => setConfigDraft({ ...configDraft, hearts: { ...configDraft.hearts, autoRefillMinutes: Number(e.target.value) } })} />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Practice Refill Reward (1–5)</span>
+                <input type="number" min={1} max={5} className="auth-input" value={configDraft.hearts.practiceRefillReward}
+                  onChange={(e) => setConfigDraft({ ...configDraft, hearts: { ...configDraft.hearts, practiceRefillReward: Number(e.target.value) } })} />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Rewarded Ad Hearts (1–5)</span>
+                <input type="number" min={1} max={5} className="auth-input" value={configDraft.advertising.heartsPerReward}
+                  onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, heartsPerReward: Number(e.target.value) } })} />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Daily Rewarded Ad Limit (0–10)</span>
+                <input type="number" min={0} max={10} className="auth-input" value={configDraft.advertising.dailyRewardLimit}
+                  onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, dailyRewardLimit: Number(e.target.value) } })} />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Google Ad Manager Approval Status</span>
+                <select className="auth-input" value={configDraft.advertising.approvalStatus}
+                  onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, approvalStatus: e.target.value as RuntimeConfig['advertising']['approvalStatus'] } })}>
+                  <option value="not-submitted">Not Submitted (Private Beta)</option>
+                  <option value="pending-review">Pending Review</option>
+                  <option value="domain-blocked">workers.dev Domain Blocked (Future Custom Domain)</option>
+                  <option value="approved">Approved</option>
+                </select>
+              </label>
+            </div>
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.9rem' }}>
+              <label><input type="checkbox" checked={configDraft.hearts.enabled} onChange={(e) => setConfigDraft({ ...configDraft, hearts: { ...configDraft.hearts, enabled: e.target.checked } })} /> Hearts System Enabled</label>
+              <label><input type="checkbox" checked={configDraft.advertising.testAdsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, testAdsEnabled: e.target.checked } })} /> Demo/Test Ads Enabled</label>
+              <label><input type="checkbox" checked={configDraft.advertising.liveRewardedAdsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, liveRewardedAdsEnabled: e.target.checked } })} /> Live Rewarded Ads (Keep OFF in Private Beta)</label>
+              <label><input type="checkbox" checked={configDraft.advertising.emergencyDisable} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, emergencyDisable: e.target.checked } })} /> Emergency Kill Switch (Ads)</label>
+            </div>
+            <div>
+              <button type="button" className="btn btn-primary" onClick={() => void saveRuntimeConfig()}>
+                <Save size={15} /> Save Hearts &amp; Ads Config
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* TAB 6: AI & APP SETTINGS */}
+        {activeTab === 'ai-settings' && configDraft && (
+          <section className="card card-padded" style={{ display: 'grid', gap: '16px' }}>
+            <h2 style={{ fontSize: '1.08rem', margin: 0 }}>
+              <Settings size={18} style={{ verticalAlign: '-3px', marginRight: '6px' }} />
+              AI Speaking Limits (Hard AED 0 Ceilings) &amp; App Settings
+            </h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Max User Speaking Attempts / Day (1–10)</span>
+                <input type="number" min={1} max={10} className="auth-input" value={configDraft.aiSpeaking.maxUserAttemptsPerDay}
+                  onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, maxUserAttemptsPerDay: Number(e.target.value) } })} />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Global Daily Neuron Cap (500–8000 Free Tier)</span>
+                <input type="number" min={500} max={8000} className="auth-input" value={configDraft.aiSpeaking.globalDailyNeuronBudget}
+                  onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, globalDailyNeuronBudget: Number(e.target.value) } })} />
+              </label>
+            </div>
+            <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+              <span>Global App Announcement Banner (optional)</span>
+              <input type="text" maxLength={280} className="auth-input" placeholder="Leave blank for no banner"
+                value={configDraft.appSettings.announcement}
+                onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, announcement: e.target.value } })} />
+            </label>
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.9rem' }}>
+              <label><input type="checkbox" checked={configDraft.aiSpeaking.enabled} onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, enabled: e.target.checked } })} /> Public AI Speaking Enabled</label>
+              <label><input type="checkbox" checked={configDraft.aiSpeaking.emergencyDisable} onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, emergencyDisable: e.target.checked } })} /> Emergency Kill Switch (AI)</label>
+              <label><input type="checkbox" checked={configDraft.appSettings.maintenanceMode} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, maintenanceMode: e.target.checked } })} /> Maintenance Mode</label>
+              <label><input type="checkbox" checked={configDraft.appSettings.leaderboardsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, leaderboardsEnabled: e.target.checked } })} /> Leaderboards</label>
+              <label><input type="checkbox" checked={configDraft.appSettings.friendsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, friendsEnabled: e.target.checked } })} /> Friends</label>
+              <label><input type="checkbox" checked={configDraft.appSettings.notificationsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, notificationsEnabled: e.target.checked } })} /> Notifications</label>
+            </div>
+            <div>
+              <button type="button" className="btn btn-primary" onClick={() => void saveRuntimeConfig()}>
+                <Save size={15} /> Save AI &amp; App Settings
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* TAB 7: PRIVATE FEEDBACK INBOX */}
+        {activeTab === 'feedback' && (
+          <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Private Feedback Inbox</h2>
+              <select className="auth-input" style={{ maxWidth: '200px', minHeight: '42px' }} value={feedbackFilter} onChange={(e) => setFeedbackFilter(e.target.value)}>
+                <option value="">All Statuses</option>
+                <option value="new">New</option>
+                <option value="investigating">Investigating</option>
+                <option value="resolved">Resolved</option>
+                <option value="dismissed">Dismissed</option>
+              </select>
+            </div>
+            {feedback.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', margin: 0 }}>No feedback reports match this filter.</p>
+            ) : (
+              feedback.map((r) => (
+                <div key={r.id} className="card" style={{ padding: '12px', display: 'grid', gap: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', fontSize: '0.82rem' }}>
+                    <span>
+                      <strong>{r.category}</strong> · {r.lesson_id || 'General'} {r.exercise_id ? `(${r.exercise_id})` : ''} · {r.device_category}
+                    </span>
+                    <span className="badge badge-neutral">{r.status}</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.9rem' }}>{r.description}</p>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {(['investigating', 'resolved', 'dismissed'] as const).map((st) => (
+                      <button key={st} type="button" className="btn btn-secondary btn-sm" onClick={() => void handleFeedbackStatus(r, st)}>
+                        Mark {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
