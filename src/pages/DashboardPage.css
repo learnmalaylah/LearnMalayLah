@@ -283,6 +283,8 @@
 .adventure-trail-canvas {
   position: relative;
   width: 100%;
+  padding-bottom: 36px;
+  box-sizing: content-box;
   overflow: hidden;
 }
 
@@ -424,11 +426,11 @@
 }
 
 .trail-stop-card.label-center {
-  top: auto;
-  bottom: -4px;
+  top: calc(50% + 38px);
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 78%;
+  max-width: 82%;
   padding: 5px 11px;
   text-align: center;
 }
