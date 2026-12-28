@@ -40,8 +40,7 @@ All pre-launch account, leaderboard, hearts, and ad features can be toggled inde
 ## 4. What Still Requires Owner Action
 
 - [x] Provision free-tier Firebase project (`learnmalaylah-85c6b`) & wire public config + Worker `FIREBASE_PROJECT_ID`.
-- [x] Provision Cloudflare D1 database (`learnmalaylah-db`, `34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`), attach in `wrangler.toml`, and verify `0001_initial_schema.sql` locally.
-- [ ] Run `npx wrangler d1 migrations apply learnmalaylah-db --remote` (or provide a scoped `CLOUDFLARE_API_TOKEN` so Antigravity can apply it remotely).
+- [x] Provision Cloudflare D1 database (`learnmalaylah-db`, `34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`), attach in `wrangler.toml`, apply `0001_initial_schema.sql` to remote D1 (`APAC v3-prod`), and verify live production E2E on `https://learnmalaylah.learnmalaylah.workers.dev`.
 - [ ] Verify Google Cloud Console browser API key restrictions (HTTP referrers + Identity Toolkit & Token Service APIs; see `docs/AUTHENTICATION_SETUP.md`).
 - [ ] Review and finalize draft Privacy Policy (`/privacy`) and Terms of Use (`/terms`) before public launch.
 - [ ] Perform physical iPhone Safari & Android Chrome testing of audio, PWA install, and Google/Email sign-in at `https://learnmalaylah.learnmalaylah.workers.dev`.

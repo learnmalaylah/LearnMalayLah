@@ -21,15 +21,14 @@ Applied and verified via `npx wrangler d1 migrations apply learnmalaylah-db --lo
 | `weekly_leaderboard` | Competitive weekly XP per MYT week (`Monday 00:00 UTC+8`) | `(week_key, uid)` PK, ranked index |
 | `rate_limits` | Per-UID fixed-window rate limiter (`60 req/min` prod) | `rate_key` PK |
 
-## 3. Applying Remote D1 Migrations (One-Time Owner Command)
+## 3. Remote D1 Migration Status
 
-Local D1 migrations and end-to-end Worker API + live Firebase RS256 JWT tests have already passed. To apply `migrations/0001_initial_schema.sql` to the **remote** Cloudflare D1 database (requires a Cloudflare API token with D1 Edit permission):
+`migrations/0001_initial_schema.sql` has been **applied and verified on remote Cloudflare D1 (`learnmalaylah-db`, APAC `v3-prod`)** (`12` commands executed in `1.94ms`, all 6 application tables verified, `0` leftover test rows).
+
+For future migrations (`0002_*.sql`, etc.):
 
 ```bash
-# Authenticate once or set CLOUDFLARE_API_TOKEN
 npx wrangler d1 migrations apply learnmalaylah-db --remote
-
-# Verify remote tables
 npx wrangler d1 execute learnmalaylah-db --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
 ```
 
