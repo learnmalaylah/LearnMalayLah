@@ -6,6 +6,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { InstallAppModal } from '../components/InstallAppModal';
 import { setPhonePreviewMode } from '../components/MobilePreviewShell';
 import { RimauMascot } from '../components/RimauMascot';
+import { APP_VERSION_DISPLAY } from '../config/appMeta';
 import { useAppState } from '../context/AppStateContext';
 import { isRunningAsInstalledPwa } from '../engine/pwaInstall';
 import './LandingPage.css';
@@ -282,9 +283,18 @@ export function LandingPage() {
           </details>
         </section>
 
-        <footer className="landing-footer" style={{ paddingBottom: '12px' }}>
+        <footer className="landing-footer" style={{ paddingBottom: '12px', display: 'grid', gap: '6px' }}>
           <p>
-            <strong>LearnMalayLah</strong> · Free local-first Malaysian language learning PWA.
+            <strong>LearnMalayLah</strong> · Free local-first Malaysian language learning PWA ·{' '}
+            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{APP_VERSION_DISPLAY}</span>
+          </p>
+          <p style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap', fontSize: '0.8rem' }}>
+            <Link to="/privacy" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
+              Privacy Policy (Draft)
+            </Link>
+            <Link to="/terms" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
+              Terms of Use (Draft)
+            </Link>
           </p>
         </footer>
       </main>

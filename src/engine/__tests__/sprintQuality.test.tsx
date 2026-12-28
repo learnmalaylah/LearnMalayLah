@@ -6,6 +6,9 @@ import { AppStateProvider } from '../../context/AppStateContext';
 import { getCourse, getLessonById } from '../../curriculum';
 import { LandingPage } from '../../pages/LandingPage';
 import { LessonPage } from '../../pages/LessonPage';
+import { PrivacyPage } from '../../pages/PrivacyPage';
+import { SettingsPage } from '../../pages/SettingsPage';
+import { TermsPage } from '../../pages/TermsPage';
 import { clearGuestState, createDefaultGuestState, saveGuestState } from '../../storage/db';
 import { evaluateExerciseResponse } from '../evaluator';
 import { detectInstallPlatform, isRunningAsInstalledPwa } from '../pwaInstall';
@@ -180,6 +183,53 @@ describe('Microlearning, Grammar Lessons, Answer-Leak Prevention & PWA Install',
 
     expect(await screen.findByLabelText(/missing word/i)).toBeInTheDocument();
     expect(screen.getByText(/_____/)).toBeInTheDocument();
+  });
+
+  it('opens Beta Feedback from Lesson with auto-populated lesson & exercise IDs and renders Draft Privacy & Terms pages', async () => {
+    const user = userEvent.setup();
+
+    const { unmount } = render(
+      <AppStateProvider>
+        <MemoryRouter initialEntries={['/lesson/en-to-ms/en-ms-u1-l1']}>
+          <Routes>
+            <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AppStateProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Report a problem with this lesson/i }));
+    expect(await screen.findByRole('dialog', { name: /Report a Problem/i })).toBeInTheDocument();
+
+    const preview = screen.getByLabelText(/Structured feedback report preview/i);
+    expect(preview.textContent).toContain('en-ms-u1-l1');
+    expect(preview.textContent).toContain('Private Beta');
+    // Zero personal-info fields requested
+    expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/phone/i)).not.toBeInTheDocument();
+    unmount();
+
+    // Verify Settings shows discreet beta indicator and navigates cleanly to Draft Privacy & Terms
+    render(
+      <AppStateProvider>
+        <MemoryRouter initialEntries={['/settings']}>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AppStateProvider>,
+    );
+
+    expect(await screen.findByText(/Private Beta/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Privacy Policy \(Draft\)/i }));
+    expect(await screen.findByRole('heading', { name: /Privacy Policy \(Draft\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/Draft — Pending Owner Review/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /Read Draft Terms of Use/i }));
+    expect(await screen.findByRole('heading', { name: /Terms of Use \(Draft\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/Draft — Pending Owner Review/i)).toBeInTheDocument();
   });
 });
 

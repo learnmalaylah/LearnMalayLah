@@ -4,6 +4,7 @@ import {
   ChevronDown,
   CloudDownload,
   Download,
+  Flag,
   Info,
   Palette,
   RotateCcw,
@@ -14,8 +15,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { BetaFeedbackModal } from '../components/BetaFeedbackModal';
 import { InstallAppModal } from '../components/InstallAppModal';
 import { ToggleSwitch } from '../components/ToggleSwitch';
+import { APP_VERSION_DISPLAY } from '../config/appMeta';
 import { useAppState } from '../context/AppStateContext';
 import { COURSES, getAllVocabulary, getPlayableLessons } from '../curriculum';
 import { getStaticAudioCoverage } from '../curriculum/audioManifest';
@@ -43,6 +46,7 @@ export function SettingsPage() {
   const { state, updateProfile, setActiveCourse, importStateJson, resetAllProgress } = useAppState();
   const isMsUi = state.profile.activeCourse === 'ms-to-en';
   const isInstalledPwa = isRunningAsInstalledPwa();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [installOpen, setInstallOpen] = useState(false);
@@ -549,8 +553,8 @@ export function SettingsPage() {
 
         <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
           {isMsUi
-            ? 'Muat turun kesemua 30 pelajaran dan 137 klip audio sebutan ke peranti anda supaya boleh belajar tanpa internet.'
-            : 'Download all 30 lessons and 137 pronunciation clips so you can learn without internet access.'}
+            ? `Muat turun kesemua ${curriculumSummary.playableCount} pelajaran dan ${curriculumSummary.audioCoverage.total} klip audio sebutan ke peranti anda supaya boleh belajar tanpa internet.`
+            : `Download all ${curriculumSummary.playableCount} lessons and ${curriculumSummary.audioCoverage.total} pronunciation clips so you can learn without internet access.`}
         </p>
 
         <div
@@ -578,7 +582,7 @@ export function SettingsPage() {
               )}
               <span>
                 {isDownloading
-                  ? `Downloading… ${downloadProgress?.completed ?? 0}/${downloadProgress?.total ?? offlineStatus?.totalAssets ?? 142}`
+                  ? `Downloading… ${downloadProgress?.completed ?? 0}/${downloadProgress?.total ?? offlineStatus?.totalAssets ?? curriculumSummary.audioCoverage.total + 5}`
                   : offlineStatus?.isComplete
                     ? 'Ready for offline learning'
                     : offlineStatus && offlineStatus.cachedAudioCount > 0
@@ -599,7 +603,7 @@ export function SettingsPage() {
             {offlineStatus?.storageUsageBytes !== null &&
             offlineStatus?.storageUsageBytes !== undefined
               ? `App cache: ${formatBytes(offlineStatus.cachedBytes)} · Browser storage used: ${formatBytes(offlineStatus.storageUsageBytes)}`
-              : 'Estimated full course download: ~1.6 MB audio + app shell.'}
+              : 'Estimated full course download: ~2.6 MB audio + app shell.'}
           </div>
 
           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -838,9 +842,25 @@ export function SettingsPage() {
 
       {/* 6. ABOUT */}
       <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Info size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
-          <h2 style={{ fontSize: '1.12rem' }}>{isMsUi ? 'Tentang' : 'About'}</h2>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Info size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <h2 style={{ fontSize: '1.12rem' }}>{isMsUi ? 'Tentang' : 'About'}</h2>
+          </div>
+          <span
+            className="badge badge-neutral"
+            style={{ fontSize: '0.74rem', fontWeight: 700 }}
+          >
+            {APP_VERSION_DISPLAY}
+          </span>
         </div>
 
         <div style={{ display: 'grid', gap: '8px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
@@ -863,6 +883,26 @@ export function SettingsPage() {
             open-source React, Vite, Lucide icons, and original LearnMalayLah illustrations &amp;
             Rimau mascot artwork.
           </p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            id="settings-beta-feedback-btn"
+            className="btn btn-secondary"
+            onClick={() => setFeedbackOpen(true)}
+          >
+            <Flag size={16} aria-hidden="true" />
+            <span>
+              {isMsUi ? 'Lapor Masalah / Maklum Balas' : 'Report a Problem / Send Feedback'}
+            </span>
+          </button>
+          <Link to="/privacy" className="btn btn-secondary">
+            <span>{isMsUi ? 'Dasar Privasi (Draf)' : 'Privacy Policy (Draft)'}</span>
+          </Link>
+          <Link to="/terms" className="btn btn-secondary">
+            <span>{isMsUi ? 'Terma Penggunaan (Draf)' : 'Terms of Use (Draft)'}</span>
+          </Link>
         </div>
 
         <details className="learn-more-details">
@@ -895,6 +935,16 @@ export function SettingsPage() {
           </div>
         </details>
       </section>
+
+      <BetaFeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        context={{
+          screen: 'Settings',
+          courseId: state.profile.activeCourse,
+        }}
+        isMsUi={isMsUi}
+      />
     </div>
   );
 }

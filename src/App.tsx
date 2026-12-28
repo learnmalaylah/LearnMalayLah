@@ -8,9 +8,11 @@ import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { LessonPage } from './pages/LessonPage';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ReferencePage } from './pages/ReferencePage';
 import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TermsPage } from './pages/TermsPage';
 
 const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
 const FeedbackLabPage = lazy(() => import('./pages/FeedbackLabPage'));
@@ -65,6 +67,8 @@ export function AppRoutes() {
         }
       />
       <Route path="/onboarding" element={<OnboardingPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
       <Route element={<AppLayout />}>
         <Route path="/learn" element={<DashboardPage />} />

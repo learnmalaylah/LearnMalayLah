@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
+  Flag,
   Flame,
   Headphones,
   HelpCircle,
@@ -16,6 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
+import { BetaFeedbackModal } from '../components/BetaFeedbackModal';
 import type { ParticlePreset } from '../components/CelebrationParticles';
 import { GrammarIntroPanel } from '../components/GrammarIntroPanel';
 import { GuidedListeningCard } from '../components/GuidedListeningCard';
@@ -134,6 +136,7 @@ function LessonSession({
     : null;
 
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [queue, setQueue] = useState<Exercise[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [firstPassCorrect, setFirstPassCorrect] = useState<Set<string>>(() => new Set());
@@ -628,8 +631,35 @@ function LessonSession({
               {phase === 'playing' ? `${currentIdx + 1}/${queue.length}` : 'Done'}
             </span>
           )}
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setFeedbackOpen(true)}
+            aria-label={
+              lesson.courseId === 'ms-to-en'
+                ? 'Lapor masalah pelajaran ini'
+                : 'Report a problem with this lesson'
+            }
+            title={lesson.courseId === 'ms-to-en' ? 'Lapor masalah' : 'Report a problem'}
+          >
+            <Flag size={16} aria-hidden="true" />
+          </button>
         </div>
       </header>
+
+      <BetaFeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        context={{
+          screen: `Lesson (${phase})`,
+          courseId: lesson.courseId,
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          exerciseId: phase === 'playing' ? currentExercise?.id : undefined,
+        }}
+        isMsUi={lesson.courseId === 'ms-to-en'}
+      />
 
       <main
         className={`container-narrow lesson-stage ${
