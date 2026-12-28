@@ -252,3 +252,22 @@ Not tested on physical iOS/Android or real Safari; headless desktop Chrome on Li
 
 ### Next
 Ask Scicom-intl and Mesolitica to confirm training-data rights; test on your own phone; consider a smaller or streaming model.
+
+## Mobile memory: before vs after (measured 2026-12-28, headless Chrome on a cloud VM)
+
+Total Chrome process-tree RSS in MB (renderer in brackets). Raw data: `ai/results/browser-memory-before.json`, `browser-memory-after.json`; script: `scripts/ai/browser-memory.mjs`.
+
+| Stage | Before | After |
+| :-- | :-- | :-- |
+| Blank app | 630 (272) | 634 (274) |
+| Model downloaded, worker not started | 764 (399) | 719 (352) |
+| After first recognition | 958 (522) | 990 (568) |
+| After 24 more recognitions (peak plateau) | 1121 (684) | 1110 (686) |
+| After leaving the Lab | 755 (330) | 755 (327) |
+
+Findings (honest):
+- The single-copy download saved about 45 MB while the model is only cached (399 to 352 MB renderer). That is the only clear win.
+- Peak memory during recognition is unchanged (about 1.1 GB total, 0.68 GB renderer). It is dominated by the ONNX Runtime WASM heap and activations for the 42 MB int8 model, not by our JS copies.
+- No leak: usage is flat across 24 repeated recognitions, and the worker is fully released when leaving the Lab (renderer back to about 327 MB).
+- ONNX Runtime session options (arena off, mem-pattern off, basic graph optimisation, no prepacking) gave no benefit and are not used.
+- About 360 MB of the total is fixed browser overhead (browser, GPU, utility, other processes) that the app cannot control. Phone browsers account memory differently, so these numbers are a desktop-Chrome proxy only, not a phone measurement.
