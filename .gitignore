@@ -29,3 +29,6 @@ dist-ssr
 
 # On-device AI runtime WASM (fetched on demand, never committed)
 public/ai/ort/
+
+__pycache__/
+*.pyc
