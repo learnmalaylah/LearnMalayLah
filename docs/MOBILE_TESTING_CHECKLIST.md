@@ -29,7 +29,7 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put B
 1. Open `https://learnmalaylah-speaking-preview.learnmalaylah.workers.dev/#/lab/speaking` on your phone.
 2. Confirm **Cloudflare Whisper Large V3 Turbo — Online** is selected by default.
 3. Tap **Check connection** → confirm `Connected — model @cf/openai/whisper-large-v3-turbo on Cloudflare Workers AI`.
-4. Open **Beta tester sign-in (Firebase project `learnmalaylah-85c6b`)** → enter your Firebase Web API key, beta tester email, and password → tap **Sign in**.
+4. Under **Beta tester sign-in**, enter your authorized beta tester email and password, then tap **Sign in** (Firebase web settings for `learnmalaylah-85c6b` are configured automatically — no API key needed). If your email is unverified, tap **Resend verification email**, click the inbox link, then tap **Refresh status**.
 5. Tick the explicit microphone & cloud-processing consent checkbox.
 6. Confirm a **complete beginner phrase** (2–6 words) is shown first, and test both **Hear it** (normal) and **Slow** reference audio.
 7. Test recording, feedback, retries, typed fallback, and edge cases across the matrix below.

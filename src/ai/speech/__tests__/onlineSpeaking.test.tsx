@@ -160,6 +160,8 @@ describe("SpeakingLabPage V3 multi-mode flow", () => {
 
     await user.selectOptions(engineSelect, "cloudflare");
     expect(screen.getByTestId("cloudflare-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("beta-signin-form")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/api key/i)).not.toBeInTheDocument();
 
     await user.selectOptions(engineSelect, "azure");
     expect(screen.getByTestId("azure-research-panel")).toBeInTheDocument();
@@ -169,5 +171,47 @@ describe("SpeakingLabPage V3 multi-mode flow", () => {
     await user.type(input, "Selamat pagi");
     await user.click(screen.getByRole("button", { name: /check typed answer/i }));
     expect(screen.getByText(/typed answer check/i)).toBeInTheDocument();
+  });
+});
+
+describe("Firebase beta auth REST helper", () => {
+  it("signs in, checks emailVerified, and supports resending verification email", async () => {
+    const { signInBetaTester, resendVerificationEmail } = await import(
+      "../firebaseAuth"
+    );
+    const fakeFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            idToken: "id-1",
+            refreshToken: "ref-1",
+            email: "tester@example.com",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ users: [{ emailVerified: false }] }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }));
+
+    const session = await signInBetaTester("tester@example.com", "secret", {
+      apiKey: "test-key",
+      fetchImpl: fakeFetch,
+    });
+    expect(session.email).toBe("tester@example.com");
+    expect(session.emailVerified).toBe(false);
+
+    await expect(
+      resendVerificationEmail(session.idToken, {
+        apiKey: "test-key",
+        fetchImpl: fakeFetch,
+      }),
+    ).resolves.toBeUndefined();
+    expect(fakeFetch).toHaveBeenCalledTimes(3);
   });
 });

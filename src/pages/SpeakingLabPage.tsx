@@ -49,6 +49,12 @@ import {
   type OnlineQuotaSnapshot,
 } from "../ai/speech/cloudflareProvider";
 import {
+  refreshBetaSession,
+  resendVerificationEmail,
+  signInBetaTester,
+  type BetaAuthSession,
+} from "../ai/speech/firebaseAuth";
+import {
   compareSpokenToExpected,
   type AlignedWord,
   type SpeakingComparison,
@@ -165,10 +171,7 @@ export default function SpeakingLabPage() {
     DEFAULT_CLOUDFLARE_URL ? "cloudflare" : "device",
   );
   const [customEndpoint, setCustomEndpoint] = useState("");
-  const [authToken, setAuthToken] = useState("");
-  const [fbApiKey, setFbApiKey] = useState(
-    (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined)?.trim() ?? "",
-  );
+  const [betaSession, setBetaSession] = useState<BetaAuthSession | null>(null);
   const [fbEmail, setFbEmail] = useState("");
   const [fbPassword, setFbPassword] = useState("");
   const [fbStatus, setFbStatus] = useState<string | null>(null);
@@ -281,7 +284,7 @@ export default function SpeakingLabPage() {
     try {
       const client = createCloudflareSpeechClient({
         baseUrl: endpoint,
-        getAuthToken: () => authToken.trim() || null,
+        getAuthToken: () => betaSession?.idToken ?? null,
       });
       const res = await client.transcribeBlob(blob, "ms");
       if (res.quota) setQuota(res.quota);
@@ -475,7 +478,7 @@ export default function SpeakingLabPage() {
   const needsSetup = onDevice
     ? device.state !== "ready"
     : isCloudflare
-      ? !endpoint
+      ? !endpoint || !betaSession
       : isAzure;
 
   const canSpeak =
@@ -952,7 +955,7 @@ export default function SpeakingLabPage() {
                   if (isCloudflare) {
                     const c = createCloudflareSpeechClient({
                       baseUrl: endpoint,
-                      getAuthToken: () => authToken.trim() || null,
+                      getAuthToken: () => betaSession?.idToken ?? null,
                     });
                     const h = await c.checkHealth();
                     setHealth({
@@ -980,150 +983,213 @@ export default function SpeakingLabPage() {
                 LearnMalayLah&apos;s isolated Cloudflare Worker. Sends a small
                 compressed Opus/AAC clip (target 15–30 KB per 5 s, max 10 s),
                 loads <strong>zero</strong> WASM or model weights on your phone,
-                and enforces free-tier daily quotas (10 checks/user/day, 20%
-                global Neuron reserve).
+                and enforces free-tier daily quotas (10 checks/user/day, 8,000
+                Neurons/day global cap).
               </p>
-              <label htmlFor="cf-endpoint" className="lab-label">
-                Cloudflare Worker URL
-              </label>
-              <input
-                id="cf-endpoint"
-                className="lab-input"
-                value={customEndpoint}
-                placeholder={
-                  DEFAULT_CLOUDFLARE_URL ||
-                  "https://learnmalaylah-speaking-lab-api.<subdomain>.workers.dev"
-                }
-                onChange={(e) => {
-                  setCustomEndpoint(e.target.value);
-                  setHealth(null);
-                }}
-                inputMode="url"
-                autoCapitalize="off"
-                spellCheck={false}
-              />
-              <details className="lab-advanced" open={isCloudflare && !authToken}>
-                <summary>
-                  Beta tester sign-in (Firebase project{" "}
-                  <code>learnmalaylah-85c6b</code>)
-                </summary>
-                <p className="lab-hint">
-                  Sign in with an authorized beta tester account (kept in memory
-                  only, never saved to disk).
-                </p>
-                <label htmlFor="cf-fb-key" className="lab-label">
-                  Firebase Web API key (from Firebase Console → Project Settings)
-                </label>
-                <input
-                  id="cf-fb-key"
-                  type="password"
-                  className="lab-input"
-                  value={fbApiKey}
-                  placeholder="AIza..."
-                  onChange={(e) => setFbApiKey(e.target.value)}
-                  autoComplete="off"
-                />
-                <label htmlFor="cf-fb-email" className="lab-label">
-                  Beta tester email
-                </label>
-                <input
-                  id="cf-fb-email"
-                  type="email"
-                  className="lab-input"
-                  value={fbEmail}
-                  placeholder="tester@example.com"
-                  onChange={(e) => setFbEmail(e.target.value)}
-                  autoComplete="username"
-                />
-                <label htmlFor="cf-fb-pass" className="lab-label">
-                  Password
-                </label>
-                <input
-                  id="cf-fb-pass"
-                  type="password"
-                  className="lab-input"
-                  value={fbPassword}
-                  placeholder="Firebase password"
-                  onChange={(e) => setFbPassword(e.target.value)}
-                  autoComplete="current-password"
-                />
-                <div className="lab-row">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={
-                      fbBusy ||
-                      !fbApiKey.trim() ||
-                      !fbEmail.trim() ||
-                      !fbPassword
-                    }
-                    onClick={async () => {
-                      setFbBusy(true);
-                      setFbStatus(null);
-                      try {
-                        const res = await fetch(
-                          `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(fbApiKey.trim())}`,
-                          {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              email: fbEmail.trim(),
-                              password: fbPassword,
-                              returnSecureToken: true,
-                            }),
-                          },
-                        );
-                        const body = (await res.json()) as {
-                          idToken?: string;
-                          error?: { message?: string };
-                        };
-                        if (!res.ok || !body.idToken) {
-                          setFbStatus(
-                            `Sign-in failed (${body.error?.message ?? `HTTP ${res.status}`}).`,
-                          );
-                        } else {
-                          setAuthToken(body.idToken);
-                          setFbPassword("");
-                          setFbStatus("Signed in as beta tester (in memory only).");
-                        }
-                      } catch {
-                        setFbStatus("Could not reach Firebase Auth.");
-                      } finally {
-                        setFbBusy(false);
-                      }
-                    }}
-                  >
-                    {fbBusy ? "Signing in…" : "Sign in"}
-                  </button>
-                  {authToken ? (
+
+              {betaSession ? (
+                <div className="lab-beta-signed-in" data-testid="beta-signed-in">
+                  <p className="lab-status ok" role="status">
+                    <Check size={16} aria-hidden="true" /> Signed in as{" "}
+                    <strong>{betaSession.email}</strong>
+                  </p>
+                  {!betaSession.emailVerified ? (
+                    <div className="lab-error-box" role="alert">
+                      <p className="lab-status bad">
+                        <AlertTriangle size={16} aria-hidden="true" /> Your
+                        email is not verified yet. Verify it to unlock online
+                        speaking checks.
+                      </p>
+                      <div className="lab-row">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={fbBusy}
+                          onClick={async () => {
+                            setFbBusy(true);
+                            setFbStatus(null);
+                            try {
+                              await resendVerificationEmail(
+                                betaSession.idToken,
+                              );
+                              setFbStatus(
+                                "Verification email sent. Check your inbox (and spam folder), click the link, then tap Refresh status.",
+                              );
+                            } catch (err) {
+                              setFbStatus(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not send verification email.",
+                              );
+                            } finally {
+                              setFbBusy(false);
+                            }
+                          }}
+                        >
+                          {fbBusy ? "Sending…" : "Resend verification email"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={fbBusy || !betaSession.refreshToken}
+                          onClick={async () => {
+                            setFbBusy(true);
+                            setFbStatus(null);
+                            try {
+                              const updated =
+                                await refreshBetaSession(betaSession);
+                              setBetaSession(updated);
+                              setFbStatus(
+                                updated.emailVerified
+                                  ? "Email verified! You are ready to record."
+                                  : "Still unverified. Click the link in your inbox, then tap Refresh status again.",
+                              );
+                              if (updated.emailVerified && endpoint) {
+                                const c = createCloudflareSpeechClient({
+                                  baseUrl: endpoint,
+                                  getAuthToken: () => updated.idToken,
+                                });
+                                setQuota(
+                                  await c.fetchQuota().catch(() => null),
+                                );
+                              }
+                            } catch (err) {
+                              setFbStatus(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not refresh status.",
+                              );
+                            } finally {
+                              setFbBusy(false);
+                            }
+                          }}
+                        >
+                          Refresh status
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="lab-row">
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
                       onClick={() => {
-                        setAuthToken("");
+                        setBetaSession(null);
+                        setQuota(null);
                         setFbStatus("Signed out.");
                       }}
                     >
                       Sign out
                     </button>
-                  ) : null}
+                  </div>
                 </div>
-                {fbStatus ? (
-                  <p className="lab-hint" role="status">
-                    {fbStatus}
+              ) : (
+                <form
+                  className="lab-typed-form"
+                  data-testid="beta-signin-form"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!fbEmail.trim() || !fbPassword) return;
+                    setFbBusy(true);
+                    setFbStatus(null);
+                    try {
+                      const session = await signInBetaTester(
+                        fbEmail,
+                        fbPassword,
+                      );
+                      setBetaSession(session);
+                      setFbPassword("");
+                      setFbStatus(
+                        session.emailVerified
+                          ? "Signed in. Your session stays in memory only."
+                          : "Signed in, but your email needs verification before recording.",
+                      );
+                      if (session.emailVerified && endpoint) {
+                        const c = createCloudflareSpeechClient({
+                          baseUrl: endpoint,
+                          getAuthToken: () => session.idToken,
+                        });
+                        setQuota(await c.fetchQuota().catch(() => null));
+                      }
+                    } catch (err) {
+                      setFbStatus(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not sign in.",
+                      );
+                    } finally {
+                      setFbBusy(false);
+                    }
+                  }}
+                >
+                  <p className="lab-hint">
+                    <strong>Beta tester sign-in</strong> — restricted to
+                    authorized LearnMalayLah test accounts.
                   </p>
-                ) : null}
-                <label htmlFor="cf-token" className="lab-label">
-                  Or paste a Firebase ID token directly (memory only)
+                  <label htmlFor="cf-fb-email" className="lab-label">
+                    Email
+                  </label>
+                  <input
+                    id="cf-fb-email"
+                    type="email"
+                    className="lab-input"
+                    value={fbEmail}
+                    placeholder="you@example.com"
+                    onChange={(e) => setFbEmail(e.target.value)}
+                    autoComplete="username"
+                    required
+                  />
+                  <label htmlFor="cf-fb-pass" className="lab-label">
+                    Password
+                  </label>
+                  <input
+                    id="cf-fb-pass"
+                    type="password"
+                    className="lab-input"
+                    value={fbPassword}
+                    placeholder="Enter your password"
+                    onChange={(e) => setFbPassword(e.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                  <div className="lab-row">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={fbBusy || !fbEmail.trim() || !fbPassword}
+                    >
+                      {fbBusy ? "Signing in…" : "Sign in"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {fbStatus ? (
+                <p className="lab-hint" role="status">
+                  {fbStatus}
+                </p>
+              ) : null}
+
+              <details className="lab-advanced" open={!DEFAULT_CLOUDFLARE_URL}>
+                <summary>Advanced: custom Cloudflare Worker URL</summary>
+                <label htmlFor="cf-endpoint" className="lab-label">
+                  Cloudflare Worker URL
                 </label>
                 <input
-                  id="cf-token"
-                  type="password"
+                  id="cf-endpoint"
                   className="lab-input"
-                  value={authToken}
-                  placeholder="Paste Firebase ID token"
-                  onChange={(e) => setAuthToken(e.target.value)}
-                  autoComplete="off"
+                  value={customEndpoint}
+                  placeholder={
+                    DEFAULT_CLOUDFLARE_URL ||
+                    "https://learnmalaylah-speaking-lab-api.<subdomain>.workers.dev"
+                  }
+                  onChange={(e) => {
+                    setCustomEndpoint(e.target.value);
+                    setHealth(null);
+                  }}
+                  inputMode="url"
+                  autoCapitalize="off"
+                  spellCheck={false}
                 />
               </details>
             </div>
