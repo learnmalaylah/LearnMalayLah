@@ -1507,12 +1507,187 @@ function ensureUnitAudio(units: Unit[]): Unit[] {
   }));
 }
 
-export const msEnUnits4To10: Unit[] = ensureUnitAudio([
-  msEnUnit4,
-  msEnUnit5,
-  msEnUnit6,
-  msEnUnit7,
-  msEnUnit8,
-  msEnUnit9,
-  msEnUnit10,
-]);
+function enrichChapter1MsEnUnits(units: Unit[]): Unit[] {
+  return units.map((unit) => {
+    const l1 = unit.lessons[0];
+    const l2 = unit.lessons[1];
+    const l3 = unit.lessons[2];
+    const l4 = unit.lessons[3];
+    const u = unit.order;
+    const vList = unit.lessons.flatMap((l) => l.vocabulary);
+    const vA = vList[0];
+    const vB = vList[Math.min(1, vList.length - 1)];
+    const vC = vList[Math.min(2, vList.length - 1)];
+    if (!l1 || !l2 || !l3 || !l4 || !vA || !vB || !vC) return unit;
+
+    const l5Id = `ms-en-u${u}-l5`;
+    const l6Id = `ms-en-u${u}-l6`;
+
+    const l5: Lesson = {
+      id: l5Id,
+      courseId: 'ms-to-en',
+      unitId: unit.id,
+      order: 5,
+      lessonKind: 'standard',
+      title: `${unit.title}: Ayat Harian`,
+      subtitle: 'Gunakan kosa kata & tatabahasa dalam ayat Inggeris lengkap',
+      estimatedMinutes: 4,
+      objective: `Menggunakan "${vA.lemma}", "${vB.lemma}", dan "${vC.lemma}" dalam ayat Bahasa Inggeris harian.`,
+      status: 'playable',
+      registerFocus: l1.registerFocus,
+      culturalMicroNote: l1.culturalMicroNote,
+      reviewTags: ['chapter-1', `unit-${u}`, 'sentences'],
+      reviewStatus: 'REVIEW_REQUIRED',
+      vocabulary: [
+        { ...vA, id: `${vA.id}-ch1-s`, lessonId: l5Id },
+        { ...vB, id: `${vB.id}-ch1-s2`, lessonId: l5Id },
+      ],
+      exercises: [
+        mcq(
+          `${l5Id}-ex1`,
+          `Ayat Bahasa Inggeris manakah bermaksud "${vA.exampleTranslation}"?`,
+          [
+            { id: 'a', label: vA.exampleSentence },
+            { id: 'b', label: vB.exampleSentence },
+            { id: 'c', label: vC.exampleSentence },
+          ],
+          'a',
+          vA.exampleSentence,
+          `"${vA.exampleSentence}" bermaksud "${vA.exampleTranslation}".`,
+          { id: vA.audioId, text: vA.audioText },
+        ),
+        mcq(
+          `${l5Id}-ex2`,
+          `Ayat Bahasa Inggeris manakah bermaksud "${vB.exampleTranslation}"?`,
+          [
+            { id: 'a', label: vA.exampleSentence },
+            { id: 'b', label: vB.exampleSentence },
+            { id: 'c', label: vC.exampleSentence },
+          ],
+          'b',
+          vB.exampleSentence,
+          `"${vB.exampleSentence}" bermaksud "${vB.exampleTranslation}".`,
+          { id: vB.audioId, text: vB.audioText },
+        ),
+        {
+          id: `${l5Id}-ex3`,
+          type: 'word-match',
+          prompt: `Padankan frasa Unit ${u} dengan maksudnya:`,
+          pairs: [
+            { id: 'p1', left: vA.lemma, right: vA.meaning },
+            { id: 'p2', left: vB.lemma, right: vB.meaning },
+            { id: 'p3', left: vC.lemma, right: vC.meaning },
+          ],
+          standardAnswer: `${vA.lemma}=${vA.meaning}`,
+          acceptedVariants: [],
+          explanation: 'Padanan ini mengukuhkan kefahaman setiap frasa.',
+          register: 'both',
+          sourceNotes: `Chapter 1 Unit ${u} MS->EN Applied Sentences`,
+          reviewStatus: 'REVIEW_REQUIRED',
+        },
+        vr(
+          `${l5Id}-ex4`,
+          `Taip Bahasa Inggeris untuk "${vB.meaning}":`,
+          vB.meaning,
+          vB.lemma,
+          [vB.lemma.toLowerCase(), vB.standardForm, ...vB.conversationalForms],
+          `"${vB.lemma}" bermaksud "${vB.meaning}".`,
+          { id: vB.audioId, text: vB.audioText },
+        ),
+        tr(
+          `${l5Id}-ex5`,
+          `Tulis dalam Bahasa Inggeris: "${vA.exampleTranslation}"`,
+          vA.exampleSentence,
+          [vA.exampleSentence, vA.exampleSentence.replace(/[.?!]$/, '')],
+          `"${vA.exampleSentence}" adalah ayat Inggeris yang tepat.`,
+          { id: vA.audioId, text: vA.audioText },
+        ),
+      ],
+    };
+
+    const l6: Lesson = {
+      id: l6Id,
+      courseId: 'ms-to-en',
+      unitId: unit.id,
+      order: 6,
+      lessonKind: 'standard',
+      title: `${unit.title}: Ulang Kaji Kumulatif`,
+      subtitle: 'Kukuhkan ingatan aktif dengan petunjuk minimum',
+      estimatedMinutes: 4,
+      objective: `Mengingat dan menulis semula frasa Unit ${u} dengan yakin.`,
+      status: 'playable',
+      registerFocus: l2.registerFocus,
+      culturalMicroNote: l3.culturalMicroNote,
+      reviewTags: ['chapter-1', `unit-${u}`, 'cumulative-review'],
+      reviewStatus: 'REVIEW_REQUIRED',
+      vocabulary: [{ ...vC, id: `${vC.id}-ch1-r`, lessonId: l6Id }, { ...vA, id: `${vA.id}-ch1-r2`, lessonId: l6Id }],
+      exercises: [
+        mcq(
+          `${l6Id}-ex1`,
+          `Ayat Bahasa Inggeris manakah bermaksud "${vC.exampleTranslation}"?`,
+          [
+            { id: 'a', label: vB.exampleSentence },
+            { id: 'b', label: vA.exampleSentence },
+            { id: 'c', label: vC.exampleSentence },
+          ],
+          'c',
+          vC.exampleSentence,
+          `"${vC.exampleSentence}" bermaksud "${vC.exampleTranslation}".`,
+          { id: vC.audioId, text: vC.audioText },
+        ),
+        vr(
+          `${l6Id}-ex2`,
+          `Dari ingatan — Bahasa Inggeris untuk "${vA.meaning}":`,
+          vA.meaning,
+          vA.lemma,
+          [vA.lemma.toLowerCase(), vA.standardForm, ...vA.conversationalForms],
+          `"${vA.lemma}" bermaksud "${vA.meaning}".`,
+          { id: vA.audioId, text: vA.audioText },
+        ),
+        vr(
+          `${l6Id}-ex3`,
+          `Dari ingatan — Bahasa Inggeris untuk "${vC.meaning}":`,
+          vC.meaning,
+          vC.lemma,
+          [vC.lemma.toLowerCase(), vC.standardForm, ...vC.conversationalForms],
+          `"${vC.lemma}" bermaksud "${vC.meaning}".`,
+          { id: vC.audioId, text: vC.audioText },
+        ),
+        tr(
+          `${l6Id}-ex4`,
+          `Tulis dalam Bahasa Inggeris: "${vB.exampleTranslation}"`,
+          vB.exampleSentence,
+          [vB.exampleSentence, vB.exampleSentence.replace(/[.?!]$/, '')],
+          `"${vB.exampleSentence}" bermaksud "${vB.exampleTranslation}".`,
+          { id: vB.audioId, text: vB.audioText },
+        ),
+        tr(
+          `${l6Id}-ex5`,
+          `Tulis dalam Bahasa Inggeris: "${vC.exampleTranslation}"`,
+          vC.exampleSentence,
+          [vC.exampleSentence, vC.exampleSentence.replace(/[.?!]$/, '')],
+          `"${vC.exampleSentence}" bermaksud "${vC.exampleTranslation}".`,
+          { id: vC.audioId, text: vC.audioText },
+        ),
+      ],
+    };
+
+    return {
+      ...unit,
+      chapterId: 'chapter-1' as const,
+      lessons: [l1, l2, l3, l5, l6, l4],
+    };
+  });
+}
+
+export const msEnUnits4To10: Unit[] = ensureUnitAudio(
+  enrichChapter1MsEnUnits([
+    msEnUnit4,
+    msEnUnit5,
+    msEnUnit6,
+    msEnUnit7,
+    msEnUnit8,
+    msEnUnit9,
+    msEnUnit10,
+  ]),
+);

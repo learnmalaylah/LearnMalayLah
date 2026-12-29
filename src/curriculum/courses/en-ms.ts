@@ -5,6 +5,7 @@ import { enMsUnit1MicroAndGrammarLessons } from './en-ms-unit1-micro';
 import { enMsUnit2 } from './en-ms-unit2';
 import { enMsUnit3 } from './en-ms-unit3';
 import { enMsUnits4To10 } from './en-ms-units-4-10';
+import { enMsChapter2Units } from './en-ms-chapter2';
 
 function assignSequentialLessonOrder(units: Unit[]): Unit[] {
   let seq = 1;
@@ -635,6 +636,7 @@ const sequencedUnits = assignSequentialLessonOrder([
   enMsUnit2WithListening,
   enMsUnit3WithListening,
   ...enMsUnits4To10,
+  ...enMsChapter2Units,
 ]);
 
 export const enToMsCourse: Course = {
@@ -644,8 +646,8 @@ export const enToMsCourse: Course = {
   subtitle: 'Everyday Malay for life in Malaysia',
   sourceLocale: 'en',
   targetLocale: 'ms-MY',
-  level: `Complete Beginner · 10 Units (${sequencedUnits.reduce((n, u) => n + u.lessons.length, 0)} Lessons)`,
+  level: `A1 Foundations & Applied · 2 Chapters · ${sequencedUnits.length} Units (${sequencedUnits.reduce((n, u) => n + u.lessons.length, 0)} Lessons)`,
   description:
-    'Learn standard Malay (Bahasa Melayu) alongside the warm, natural everyday Malay spoken across Malaysia — from first greetings and core grammar to markets, travel, work, culture, and real conversations.',
+    'Learn standard Malay (Bahasa Melayu) alongside the warm, natural everyday Malay spoken across Malaysia — across Chapters 1 and 2 from first greetings and core grammar to routines, plans, health, cooking, services, and real conversations.',
   units: sequencedUnits,
 };

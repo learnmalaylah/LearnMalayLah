@@ -23,6 +23,7 @@ import { APP_BUILD_TIME, APP_VERSION_DISPLAY } from '../config/appMeta';
 import { useAuth } from '../context/AuthContext';
 import { COURSE_LIST } from '../curriculum';
 import { STATIC_AUDIO_MANIFEST } from '../curriculum/audioManifest';
+import { CHAPTER_DEFINITIONS } from '../curriculum/chapters';
 import {
   generateCurriculumCsvTemplate,
   validateCurriculumCsv,
@@ -592,12 +593,31 @@ export default function AdminPage() {
         {/* TAB 3: VISUAL CURRICULUM EDITOR & CSV IMPORT */}
         {activeTab === 'curriculum' && (
           <section style={{ display: 'grid', gap: '16px' }}>
+            <div className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+              <h2 style={{ fontSize: '1.08rem', margin: 0 }}>5-Chapter Course Architecture (A1 → A2 → B1)</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+                {CHAPTER_DEFINITIONS.map((ch) => (
+                  <div key={ch.id} style={{ padding: '10px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                      <strong style={{ fontSize: '0.85rem' }}>Ch {ch.order}: {ch.titleEn}</strong>
+                      <span className="badge badge-neutral" style={{ fontSize: '0.68rem' }}>
+                        {ch.status === 'published' ? 'Published' : 'Coming Soon'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                      Units {ch.unitStart}–{ch.unitEnd} · {ch.cefrTarget}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <div>
                   <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Spreadsheet / CSV Curriculum Importer &amp; Draft Builder</h2>
                   <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
-                    Create or update lessons without editing TypeScript. Dry-run validates every row before saving a versioned draft.
+                    Create or update lessons by chapter without editing TypeScript. Dry-run validates every row before saving a versioned draft.
                   </p>
                 </div>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadTemplate}>

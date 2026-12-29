@@ -1550,12 +1550,190 @@ function ensureUnitAudio(units: Unit[]): Unit[] {
   }));
 }
 
-export const enMsUnits4To10: Unit[] = ensureUnitAudio([
-  enMsUnit4,
-  enMsUnit5,
-  enMsUnit6,
-  enMsUnit7,
-  enMsUnit8,
-  enMsUnit9,
-  enMsUnit10,
-]);
+function enrichChapter1Units(units: Unit[]): Unit[] {
+  return units.map((unit) => {
+    const l1 = unit.lessons[0];
+    const l2 = unit.lessons[1];
+    const l3 = unit.lessons[2];
+    const l4 = unit.lessons[3];
+    const u = unit.order;
+    const vList = unit.lessons.flatMap((l) => l.vocabulary);
+    const vA = vList[0];
+    const vB = vList[Math.min(1, vList.length - 1)];
+    const vC = vList[Math.min(2, vList.length - 1)];
+    if (!l1 || !l2 || !l3 || !l4 || !vA || !vB || !vC) return unit;
+
+    const l5Id = `en-ms-u${u}-l5`;
+    const l6Id = `en-ms-u${u}-l6`;
+
+    const l5: Lesson = {
+      id: l5Id,
+      courseId: 'en-to-ms',
+      unitId: unit.id,
+      order: 5,
+      lessonKind: 'standard',
+      title: `${unit.title}: Everyday Sentences`,
+      subtitle: 'Apply vocabulary & grammar in complete Malay sentences',
+      estimatedMinutes: 4,
+      objective: `Use "${vA.lemma}", "${vB.lemma}", and "${vC.lemma}" in natural everyday sentences.`,
+      status: 'playable',
+      registerFocus: l1.registerFocus,
+      culturalMicroNote: l1.culturalMicroNote,
+      reviewTags: ['chapter-1', `unit-${u}`, 'sentences'],
+      reviewStatus: 'REVIEW_REQUIRED',
+      vocabulary: [
+        { ...vA, id: `${vA.id}-ch1-s`, lessonId: l5Id },
+        { ...vB, id: `${vB.id}-ch1-s2`, lessonId: l5Id },
+      ],
+      exercises: [
+        mcq(
+          `${l5Id}-ex1`,
+          `Which Malay sentence expresses "${vA.exampleTranslation}"?`,
+          [
+            { id: 'a', label: vA.exampleSentence },
+            { id: 'b', label: vB.exampleSentence },
+            { id: 'c', label: vC.exampleSentence },
+          ],
+          'a',
+          vA.exampleSentence,
+          `"${vA.exampleSentence}" translates to "${vA.exampleTranslation}".`,
+          { id: vA.audioId, text: vA.audioText },
+        ),
+        mcq(
+          `${l5Id}-ex2`,
+          `Which Malay sentence expresses "${vB.exampleTranslation}"?`,
+          [
+            { id: 'a', label: vA.exampleSentence },
+            { id: 'b', label: vB.exampleSentence },
+            { id: 'c', label: vC.exampleSentence },
+          ],
+          'b',
+          vB.exampleSentence,
+          `"${vB.exampleSentence}" translates to "${vB.exampleTranslation}".`,
+          { id: vB.audioId, text: vB.audioText },
+        ),
+        {
+          id: `${l5Id}-ex3`,
+          type: 'word-match',
+          prompt: `Match each Unit ${u} phrase with its meaning:`,
+          pairs: [
+            { id: 'p1', left: vA.lemma, right: vA.meaning },
+            { id: 'p2', left: vB.lemma, right: vB.meaning },
+            { id: 'p3', left: vC.lemma, right: vC.meaning },
+          ],
+          standardAnswer: `${vA.lemma}=${vA.meaning}`,
+          acceptedVariants: [],
+          explanation: 'Connecting phrases to meanings builds quick reading recognition.',
+          register: 'both',
+          sourceNotes: `Chapter 1 Unit ${u} Applied Sentences`,
+          reviewStatus: 'REVIEW_REQUIRED',
+        },
+        vr(
+          `${l5Id}-ex4`,
+          `Recall the Malay phrase for "${vB.meaning}":`,
+          vB.meaning,
+          vB.lemma,
+          [vB.lemma.toLowerCase(), vB.standardForm, ...vB.conversationalForms],
+          `"${vB.lemma}" means "${vB.meaning}".`,
+          { id: vB.audioId, text: vB.audioText },
+        ),
+        tr(
+          `${l5Id}-ex5`,
+          `Write in Malay: "${vA.exampleTranslation}"`,
+          vA.exampleSentence,
+          [vA.exampleSentence, vA.exampleSentence.replace(/[.?!]$/, '')],
+          `"${vA.exampleSentence}" is natural everyday Malay.`,
+          undefined,
+          { id: vA.audioId, text: vA.audioText },
+        ),
+      ],
+    };
+
+    const l6: Lesson = {
+      id: l6Id,
+      courseId: 'en-to-ms',
+      unitId: unit.id,
+      order: 6,
+      lessonKind: 'standard',
+      title: `${unit.title}: Cumulative Review`,
+      subtitle: 'Strengthen active recall before moving on',
+      estimatedMinutes: 4,
+      objective: `Review and produce Unit ${u} phrases confidently with reduced hints.`,
+      status: 'playable',
+      registerFocus: l2.registerFocus,
+      culturalMicroNote: l3.culturalMicroNote,
+      reviewTags: ['chapter-1', `unit-${u}`, 'cumulative-review'],
+      reviewStatus: 'REVIEW_REQUIRED',
+      vocabulary: [{ ...vC, id: `${vC.id}-ch1-r`, lessonId: l6Id }, { ...vA, id: `${vA.id}-ch1-r2`, lessonId: l6Id }],
+      exercises: [
+        mcq(
+          `${l6Id}-ex1`,
+          `Which Malay sentence expresses "${vC.exampleTranslation}"?`,
+          [
+            { id: 'a', label: vB.exampleSentence },
+            { id: 'b', label: vA.exampleSentence },
+            { id: 'c', label: vC.exampleSentence },
+          ],
+          'c',
+          vC.exampleSentence,
+          `"${vC.exampleSentence}" translates to "${vC.exampleTranslation}".`,
+          { id: vC.audioId, text: vC.audioText },
+        ),
+        vr(
+          `${l6Id}-ex2`,
+          `From memory — Malay for "${vA.meaning}":`,
+          vA.meaning,
+          vA.lemma,
+          [vA.lemma.toLowerCase(), vA.standardForm, ...vA.conversationalForms],
+          `"${vA.lemma}" means "${vA.meaning}".`,
+          { id: vA.audioId, text: vA.audioText },
+        ),
+        vr(
+          `${l6Id}-ex3`,
+          `From memory — Malay for "${vC.meaning}":`,
+          vC.meaning,
+          vC.lemma,
+          [vC.lemma.toLowerCase(), vC.standardForm, ...vC.conversationalForms],
+          `"${vC.lemma}" means "${vC.meaning}".`,
+          { id: vC.audioId, text: vC.audioText },
+        ),
+        tr(
+          `${l6Id}-ex4`,
+          `Write in Malay: "${vB.exampleTranslation}"`,
+          vB.exampleSentence,
+          [vB.exampleSentence, vB.exampleSentence.replace(/[.?!]$/, '')],
+          `"${vB.exampleSentence}" expresses "${vB.exampleTranslation}".`,
+          undefined,
+          { id: vB.audioId, text: vB.audioText },
+        ),
+        tr(
+          `${l6Id}-ex5`,
+          `Write in Malay: "${vC.exampleTranslation}"`,
+          vC.exampleSentence,
+          [vC.exampleSentence, vC.exampleSentence.replace(/[.?!]$/, '')],
+          `"${vC.exampleSentence}" expresses "${vC.exampleTranslation}".`,
+          undefined,
+          { id: vC.audioId, text: vC.audioText },
+        ),
+      ],
+    };
+
+    return {
+      ...unit,
+      chapterId: 'chapter-1' as const,
+      lessons: [l1, l2, l3, l5, l6, l4],
+    };
+  });
+}
+
+export const enMsUnits4To10: Unit[] = ensureUnitAudio(
+  enrichChapter1Units([
+    enMsUnit4,
+    enMsUnit5,
+    enMsUnit6,
+    enMsUnit7,
+    enMsUnit8,
+    enMsUnit9,
+    enMsUnit10,
+  ]),
+);

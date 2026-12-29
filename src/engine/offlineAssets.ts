@@ -1,6 +1,9 @@
+import { COURSE_LIST } from '../curriculum';
 import { STATIC_AUDIO_MANIFEST } from '../curriculum/audioManifest';
+import { getUnitsForChapter } from '../curriculum/chapters';
+import type { CourseDirection } from '../curriculum/types';
 
-export const OFFLINE_MANIFEST_VERSION = '2026-12-28-v3';
+export const OFFLINE_MANIFEST_VERSION = '2026-12-29-v4';
 export const AUDIO_CACHE_NAME = 'learnmalaylah-audio-v4';
 export const CORE_OFFLINE_CACHE_NAME = 'learnmalaylah-offline-core-v1';
 const OFFLINE_META_KEY = 'learnmalaylah_offline_meta_v1';
@@ -87,6 +90,131 @@ export function getOfflineAssetCatalog(): {
     audioUrls,
     coreUrls,
     allUrls: [...coreUrls, ...audioUrls],
+  };
+}
+
+/**
+ * Returns only the audio URLs referenced by playable lessons in a specific chapter
+ * (e.g. Chapter 1 = Units 1-10, Chapter 2 = Units 11-20), so mobile learners can
+ * download individual chapters without downloading the entire 5-chapter course at once.
+ */
+export function getChapterOfflineCatalog(
+  chapterOrder: number,
+  courseId?: CourseDirection,
+): {
+  audioUrls: string[];
+  coreUrls: string[];
+  allUrls: string[];
+} {
+  const courses = courseId
+    ? COURSE_LIST.filter((c) => c.id === courseId)
+    : COURSE_LIST;
+  const audioIdSet = new Set<string>();
+  for (const course of courses) {
+    const units = getUnitsForChapter(course.units, chapterOrder);
+    for (const unit of units) {
+      for (const lesson of unit.lessons) {
+        if (lesson.status !== 'playable') continue;
+        for (const vocab of lesson.vocabulary) {
+          if (vocab.audioId) audioIdSet.add(vocab.audioId);
+        }
+        for (const ex of lesson.exercises) {
+          if (ex.audioId) audioIdSet.add(ex.audioId);
+        }
+      }
+    }
+  }
+  const audioSet = new Set<string>();
+  for (const id of audioIdSet) {
+    const asset = STATIC_AUDIO_MANIFEST[id];
+    if (!asset) continue;
+    if (asset.src) audioSet.add(resolveAssetUrl(asset.src));
+    if (asset.slowSrc) audioSet.add(resolveAssetUrl(asset.slowSrc));
+  }
+  const audioUrls = Array.from(audioSet);
+  const coreUrls = CORE_STATIC_PATHS.map((p) => resolveAssetUrl(p));
+  return {
+    audioUrls,
+    coreUrls,
+    allUrls: [...coreUrls, ...audioUrls],
+  };
+}
+
+export async function downloadChapterForOffline(
+  chapterOrder: number,
+  options?: {
+    courseId?: CourseDirection;
+    signal?: AbortSignal;
+    onProgress?: (progress: OfflineDownloadProgress) => void;
+  },
+): Promise<OfflineDownloadResult> {
+  if (!isOfflineCacheSupported()) {
+    return {
+      ok: false,
+      completed: 0,
+      total: 0,
+      skippedCached: 0,
+      failed: 0,
+      totalBytes: 0,
+      error: 'Offline caching is not supported in this browser.',
+    };
+  }
+  const { audioUrls, coreUrls } = getChapterOfflineCatalog(chapterOrder, options?.courseId);
+  const total = audioUrls.length + coreUrls.length;
+  const audioCache = await window.caches.open(AUDIO_CACHE_NAME);
+  const coreCache = await window.caches.open(CORE_OFFLINE_CACHE_NAME);
+
+  let completed = 0;
+  let skippedCached = 0;
+  let failed = 0;
+  let bytesDownloaded = 0;
+
+  const jobs = [
+    ...coreUrls.map((url) => ({ url, cache: coreCache, label: `Chapter ${chapterOrder} core asset` })),
+    ...audioUrls.map((url) => ({ url, cache: audioCache, label: `Chapter ${chapterOrder} audio` })),
+  ];
+
+  for (const job of jobs) {
+    if (options?.signal?.aborted) break;
+    try {
+      const existing = await job.cache.match(job.url, { ignoreVary: true });
+      if (existing && existing.status === 200) {
+        skippedCached += 1;
+        completed += 1;
+        bytesDownloaded += await measureResponseBytes(existing);
+      } else {
+        const res = await fetch(job.url, { method: 'GET', signal: options?.signal, cache: 'no-cache' });
+        if (res.ok && res.status === 200) {
+          const cloned = res.clone();
+          bytesDownloaded += await measureResponseBytes(res);
+          await job.cache.put(job.url, cloned);
+          completed += 1;
+        } else {
+          failed += 1;
+        }
+      }
+    } catch {
+      if (options?.signal?.aborted) break;
+      failed += 1;
+    }
+    options?.onProgress?.({
+      completed,
+      total,
+      skippedCached,
+      failed,
+      bytesDownloaded,
+      currentLabel: job.label,
+    });
+  }
+
+  const aborted = Boolean(options?.signal?.aborted);
+  return {
+    ok: !aborted && failed === 0,
+    completed,
+    total,
+    skippedCached,
+    failed,
+    totalBytes: bytesDownloaded,
   };
 }
 

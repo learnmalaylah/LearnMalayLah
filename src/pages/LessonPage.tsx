@@ -567,9 +567,13 @@ function LessonSession({
                   ? isMsUi
                     ? 'Akaun Percuma Diperlukan'
                     : 'Free Account Required'
-                  : isMsUi
-                    ? 'Destinasi Terkunci'
-                    : 'Stop Locked'}
+                  : accessStatus.requiresPreviousChapter
+                    ? isMsUi
+                      ? `Bab ${accessStatus.requiresPreviousChapter + 1} Terkunci`
+                      : `Chapter ${accessStatus.requiresPreviousChapter + 1} Locked`
+                    : isMsUi
+                      ? 'Destinasi Terkunci'
+                      : 'Stop Locked'}
               </span>
             </span>
 
@@ -582,9 +586,13 @@ function LessonSession({
                   ? isMsUi
                     ? 'Syabas mencuba Unit 1! Cipta akaun percuma untuk membuka Unit 2 dan semua unit seterusnya — kemajuan anda kekal tersimpan.'
                     : 'Love your progress! Create a free account to unlock Unit 2 and beyond — all your XP and vocabulary stay saved.'
-                  : isMsUi
-                    ? `Hampir sampai! Lengkapkan Pelajaran ${prereq?.order ?? lesson.order - 1} dahulu sebelum membuka hentian ini.`
-                    : `Almost there! Finish Lesson ${prereq?.order ?? lesson.order - 1} first to unlock this Malaysian stop.`
+                  : accessStatus.requiresPreviousChapter
+                    ? isMsUi
+                      ? `Lengkapkan Bab ${accessStatus.requiresPreviousChapter} dan cabaran penguasaannya dahulu untuk membuka Bab ${accessStatus.requiresPreviousChapter + 1}!`
+                      : `Finish Chapter ${accessStatus.requiresPreviousChapter} and its mastery challenge first to unlock Chapter ${accessStatus.requiresPreviousChapter + 1}!`
+                    : isMsUi
+                      ? `Hampir sampai! Lengkapkan Pelajaran ${prereq?.order ?? lesson.order - 1} dahulu sebelum membuka hentian ini.`
+                      : `Almost there! Finish Lesson ${prereq?.order ?? lesson.order - 1} first to unlock this Malaysian stop.`
               }
             />
 
@@ -597,13 +605,17 @@ function LessonSession({
                   ? isMsUi
                     ? 'Tetamu boleh melengkapkan seluruh Unit 1 secara percuma. Cipta akaun percuma untuk meneruskan ke Unit 2 dan seterusnya.'
                     : 'Guest learners can complete all of Unit 1. Create a free account to unlock Unit 2 and every unit beyond — completely free.'
-                  : prereq
+                  : accessStatus.requiresPreviousChapter
                     ? isMsUi
-                      ? `Lengkapkan Pelajaran ${prereq.order} (${prereq.title}) terlebih dahulu untuk membuka pelajaran ini.`
-                      : `Complete Lesson ${prereq.order} (${prereq.title}) first to unlock this lesson.`
-                    : isMsUi
-                      ? 'Lengkapkan pelajaran sebelumnya terlebih dahulu untuk meneruskan kembara anda.'
-                      : 'Complete your earlier stops first to continue your Malaysian adventure.'}
+                      ? `Bab ${accessStatus.requiresPreviousChapter + 1} dibuka selepas anda melengkapkan semua unit dalam Bab ${accessStatus.requiresPreviousChapter}.`
+                      : `Chapter ${accessStatus.requiresPreviousChapter + 1} unlocks as soon as you complete all units and the mastery challenge in Chapter ${accessStatus.requiresPreviousChapter}.`
+                    : prereq
+                      ? isMsUi
+                        ? `Lengkapkan Pelajaran ${prereq.order} (${prereq.title}) terlebih dahulu untuk membuka pelajaran ini.`
+                        : `Complete Lesson ${prereq.order} (${prereq.title}) first to unlock this lesson.`
+                      : isMsUi
+                        ? 'Lengkapkan pelajaran sebelumnya terlebih dahulu untuk meneruskan kembara anda.'
+                        : 'Complete your earlier stops first to continue your Malaysian adventure.'}
               </p>
             </div>
 

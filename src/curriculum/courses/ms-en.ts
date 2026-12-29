@@ -5,6 +5,7 @@ import { msEnUnit1GrammarLessons } from './ms-en-unit1-grammar';
 import { msEnUnit2 } from './ms-en-unit2';
 import { msEnUnit3 } from './ms-en-unit3';
 import { msEnUnits4To10 } from './ms-en-units-4-10';
+import { msEnChapter2Units } from './ms-en-chapter2';
 
 export const msToEnCourse: Course = {
   id: 'ms-to-en',
@@ -497,6 +498,7 @@ export const msToEnCourse: Course = {
       ],
     },
     ...msEnUnits4To10,
+    ...msEnChapter2Units,
   ],
 };
 
@@ -515,4 +517,4 @@ for (const unit of msToEnCourse.units) {
     return updated;
   });
 }
-msToEnCourse.level = `Asas Lengkap · 10 Unit (${msEnSeq - 1} Pelajaran)`;
+msToEnCourse.level = `Asas & Terapan A1 · 2 Bab · ${msToEnCourse.units.length} Unit (${msEnSeq - 1} Pelajaran)`;

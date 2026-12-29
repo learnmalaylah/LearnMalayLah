@@ -254,7 +254,7 @@ describe('Simplified Onboarding, Vocabulary Unlocking, Backup & Offline Learning
 
     const firstRun = await downloadCourseForOffline();
     expect(firstRun.failed).toBe(1); // the 206 clip was rejected cleanly!
-    expect(stores.get(AUDIO_CACHE_NAME)?.size).toBe(271);
+    expect(stores.get(AUDIO_CACHE_NAME)?.size).toBe(350);
 
     // Fix the 206 clip to return 200 and resume -> already-cached files are skipped!
     fetchMock.mockImplementation(
@@ -266,8 +266,8 @@ describe('Simplified Onboarding, Vocabulary Unlocking, Backup & Offline Learning
 
     const status = await getOfflineStatus();
     expect(status.isComplete).toBe(true);
-    expect(status.cachedAudioCount).toBe(272);
-    expect(status.totalAudioCount).toBe(272);
+    expect(status.cachedAudioCount).toBe(351);
+    expect(status.totalAudioCount).toBe(351);
     expect(status.cachedBytes).toBeGreaterThan(0);
 
     // Removing downloaded offline assets must NOT erase local progress

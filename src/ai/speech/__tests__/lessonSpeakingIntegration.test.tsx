@@ -10,7 +10,7 @@ import {
 } from "../../../curriculum/speakingExercises";
 import { PrivacyPage } from "../../../pages/PrivacyPage";
 
-describe("curated Unit 1-10 speaking exercises", () => {
+describe("curated Unit 1-20 speaking exercises", () => {
   it("contains 2 complete multi-word ms-MY phrases per selected lesson with REVIEW_REQUIRED", () => {
     const lessonIds = Object.keys(LESSON_SPEAKING_EXERCISES);
     expect(lessonIds).toEqual([
@@ -26,6 +26,16 @@ describe("curated Unit 1-10 speaking exercises", () => {
       "en-ms-u8-l4",
       "en-ms-u9-l4",
       "en-ms-u10-l4",
+      "en-ms-u11-l8",
+      "en-ms-u12-l8",
+      "en-ms-u13-l8",
+      "en-ms-u14-l8",
+      "en-ms-u15-l8",
+      "en-ms-u16-l8",
+      "en-ms-u17-l8",
+      "en-ms-u18-l8",
+      "en-ms-u19-l8",
+      "en-ms-u20-l8",
     ]);
 
     for (const lid of lessonIds) {

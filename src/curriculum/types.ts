@@ -275,8 +275,9 @@ export interface Lesson {
 export interface Unit {
   id: string;
   courseId: CourseDirection;
+  chapterId?: 'chapter-1' | 'chapter-2' | 'chapter-3' | 'chapter-4' | 'chapter-5';
   order: number;
-  stage: 'Starter' | 'Foundation' | 'Everyday' | 'Functional';
+  stage: 'Starter' | 'Foundation' | 'Everyday' | 'Functional' | 'Applied';
   title: string;
   subtitle: string;
   objectives: string[];

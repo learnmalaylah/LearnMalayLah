@@ -86,25 +86,29 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     await clearGuestState();
   });
 
-  it('unlocks Lesson 1 of every published unit by default while locking subsequent lessons inside each unit', () => {
+  it('unlocks Lesson 1 of every unit in unlocked Chapter 1, locks Chapter 2 until Chapter 1 completes, and unlocks Chapter 2 cleanly afterwards', () => {
     const fresh = createDefaultGuestState();
     const enProg = computeCourseProgression('en-to-ms', fresh.progress);
     const msProg = computeCourseProgression('ms-to-en', fresh.progress);
 
-    expect(enProg.totalPlayableCount).toBe(53);
-    expect(msProg.totalPlayableCount).toBe(51);
+    expect(enProg.totalPlayableCount).toBe(147);
+    expect(msProg.totalPlayableCount).toBe(145);
 
     for (const prog of [enProg, msProg]) {
-      expect(prog.units.length).toBe(10);
+      expect(prog.units.length).toBe(20);
+      expect(prog.chapters.length).toBe(5);
+      expect(prog.chapters[0].isUnlocked).toBe(true);
+      expect(prog.chapters[1].isUnlocked).toBe(false);
+      expect(prog.chapters[1].requiresPreviousChapter).toBe(1);
+      expect(prog.chapters[2].isPublished).toBe(false);
 
-      for (const unitStatus of prog.units) {
+      // Chapter 1 units (1..10): Lesson 1 unlocked by default, Lessons 2..N sequential
+      for (const unitStatus of prog.units.filter((u) => u.chapterOrder === 1)) {
         expect(unitStatus.isUnlocked).toBe(true);
-        // First lesson in EVERY unit is unlocked by default
         expect(unitStatus.lessons[0].isUnlocked).toBe(true);
         expect(unitStatus.lessons[0].state).toBe('current');
         expect(unitStatus.nextLesson?.id).toBe(unitStatus.lessons[0].lesson.id);
 
-        // Subsequent lessons within each unit remain locked until their immediate predecessor finishes
         for (let i = 1; i < unitStatus.lessons.length; i += 1) {
           expect(unitStatus.lessons[i].isUnlocked).toBe(false);
           expect(unitStatus.lessons[i].state).toBe('locked');
@@ -113,7 +117,51 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
           );
         }
       }
+
+      // Chapter 2 units (11..20): locked until Chapter 1 completes
+      for (const unitStatus of prog.units.filter((u) => u.chapterOrder === 2)) {
+        expect(unitStatus.isUnlocked).toBe(false);
+        expect(unitStatus.requiresPreviousChapter).toBe(1);
+      }
     }
+
+    // Direct URL access to Chapter 2 Lesson 1 is blocked before Chapter 1 finishes
+    const ch2DirectBlocked = getLessonAccessStatus('en-to-ms', 'en-ms-u11-l1', fresh.progress, {
+      isAuthenticated: true,
+    });
+    expect(ch2DirectBlocked.allowed).toBe(false);
+    expect(ch2DirectBlocked.requiresPreviousChapter).toBe(1);
+
+    // Completing all Chapter 1 lessons unlocks Chapter 2 with independent Unit 11-20 Lesson 1 access
+    const completedCh1 = createDefaultGuestState();
+    for (const u of enProg.units.filter((u) => u.chapterOrder === 1)) {
+      for (const l of u.lessons) {
+        completedCh1.progress.lessons[l.lesson.id] = {
+          lessonId: l.lesson.id,
+          courseId: 'en-to-ms',
+          status: 'completed',
+          bestScore: 90,
+          lastScore: 90,
+          attempts: 1,
+          completedAt: Date.now(),
+          masteredAt: null,
+        };
+      }
+    }
+    const unlockedCh2Prog = computeCourseProgression('en-to-ms', completedCh1.progress, {
+      isAuthenticated: true,
+    });
+    expect(unlockedCh2Prog.chapters[0].isCompleted).toBe(true);
+    expect(unlockedCh2Prog.chapters[1].isUnlocked).toBe(true);
+    for (const u of unlockedCh2Prog.units.filter((u) => u.chapterOrder === 2)) {
+      expect(u.isUnlocked).toBe(true);
+      expect(u.lessons[0].isUnlocked).toBe(true);
+    }
+    // Malay -> English remains independent (Chapter 2 still locked in ms-to-en)
+    const msStillLocked = computeCourseProgression('ms-to-en', completedCh1.progress, {
+      isAuthenticated: true,
+    });
+    expect(msStillLocked.chapters[1].isUnlocked).toBe(false);
   });
 
   it('supports independent sequential progress across units without requiring Unit 1 first, and shifts primary continuation to the most recently studied unit', async () => {

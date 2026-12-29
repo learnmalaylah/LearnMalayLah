@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": "gemini",
-  "updatedAt": "2026-12-28T20:05:21.811Z",
+  "updatedAt": "2026-12-29T06:38:28.395Z",
   "clips": {
     "en-us-a-glass-of-water": {
       "hash": "6cba6f87ba5694c9",
@@ -11,6 +11,15 @@
       "lang": "en-US",
       "text": "A glass of water, please.",
       "relFile": "audio/en-US/en-us-a-glass-of-water.mp3"
+    },
+    "en-us-at-three-oclock": {
+      "hash": "f9f8a79124fdbee6",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "The train leaves at three o clock.",
+      "relFile": "audio/en-US/en-us-at-three-oclock.mp3"
     },
     "en-us-black-coffee-iced-tea": {
       "hash": "4bf4168d480ce6c8",
@@ -30,6 +39,24 @@
       "text": "Book",
       "relFile": "audio/en-US/en-us-book.mp3"
     },
+    "en-us-bring-an-umbrella": {
+      "hash": "64764946fc5b27c7",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Do not forget to bring an umbrella.",
+      "relFile": "audio/en-US/en-us-bring-an-umbrella.mp3"
+    },
+    "en-us-calm-and-kind": {
+      "hash": "ce75088584227a3d",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "He is calm and kind.",
+      "relFile": "audio/en-US/en-us-calm-and-kind.mp3"
+    },
     "en-us-can-i-pay-by-card": {
       "hash": "608061dae86fa065",
       "provider": "gemini",
@@ -48,6 +75,24 @@
       "text": "Excuse me, can I try this on?",
       "relFile": "audio/en-US/en-us-can-i-try-this-on.mp3"
     },
+    "en-us-cannot-make-it": {
+      "hash": "fb5413452ffc2d43",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Sorry, I cannot make it tonight.",
+      "relFile": "audio/en-US/en-us-cannot-make-it.mp3"
+    },
+    "en-us-chatting-with-friends": {
+      "hash": "d9e6b5c2b341bc76",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I enjoy chatting with friends.",
+      "relFile": "audio/en-US/en-us-chatting-with-friends.mp3"
+    },
     "en-us-clean-kitchen": {
       "hash": "373296da98b38a21",
       "provider": "gemini",
@@ -65,6 +110,15 @@
       "lang": "en-US",
       "text": "Congratulations, you did a great job!",
       "relFile": "audio/en-US/en-us-congratulations-great-job.mp3"
+    },
+    "en-us-could-i-exchange": {
+      "hash": "b81aa8e011fbeccb",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Could I exchange this?",
+      "relFile": "audio/en-US/en-us-could-i-exchange.mp3"
     },
     "en-us-could-i-have-the-bill": {
       "hash": "b76e9cefeb334da1",
@@ -120,6 +174,24 @@
       "text": "Excuse me, where is the LRT station?",
       "relFile": "audio/en-US/en-us-excuse-me-lrt.mp3"
     },
+    "en-us-finally-serve-food": {
+      "hash": "8fe1f008b8e3aed1",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Finally, serve the food.",
+      "relFile": "audio/en-US/en-us-finally-serve-food.mp3"
+    },
+    "en-us-first-wash-hands": {
+      "hash": "f38950f5b3c144a2",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "First, wash your hands.",
+      "relFile": "audio/en-US/en-us-first-wash-hands.mp3"
+    },
     "en-us-for-takeaway-please": {
       "hash": "afddcb2e86e6d71e",
       "provider": "gemini",
@@ -146,6 +218,15 @@
       "lang": "en-US",
       "text": "Fried chicken",
       "relFile": "audio/en-US/en-us-fried-chicken.mp3"
+    },
+    "en-us-get-well-soon": {
+      "hash": "2aa4eaa0a27efadb",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Get well soon!",
+      "relFile": "audio/en-US/en-us-get-well-soon.mp3"
     },
     "en-us-go-straight-turn-right": {
       "hash": "99ef2fd22f3606e7",
@@ -174,6 +255,15 @@
       "text": "Good morning",
       "relFile": "audio/en-US/en-us-good-morning.mp3"
     },
+    "en-us-have-a-headache": {
+      "hash": "7996105ccc7d43db",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I have a headache.",
+      "relFile": "audio/en-US/en-us-have-a-headache.mp3"
+    },
     "en-us-have-a-nice-day": {
       "hash": "61028fab2861465b",
       "provider": "gemini",
@@ -192,6 +282,15 @@
       "text": "Have a safe trip!",
       "relFile": "audio/en-US/en-us-have-a-safe-trip.mp3"
     },
+    "en-us-have-breakfast": {
+      "hash": "fcd730e6e2706a75",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "We have breakfast together.",
+      "relFile": "audio/en-US/en-us-have-breakfast.mp3"
+    },
     "en-us-hello-my-name-is-nurul": {
       "hash": "3da7fc8a3323b65e",
       "provider": "gemini",
@@ -200,6 +299,15 @@
       "lang": "en-US",
       "text": "Hello, my name is Nurul.",
       "relFile": "audio/en-US/en-us-hello-my-name-is-nurul.mp3"
+    },
+    "en-us-here-is-receipt": {
+      "hash": "c53eb4f9fc9e2f36",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Here is my receipt.",
+      "relFile": "audio/en-US/en-us-here-is-receipt.mp3"
     },
     "en-us-how-are-you": {
       "hash": "cbc609ffc523fe69",
@@ -236,6 +344,15 @@
       "lang": "en-US",
       "text": "Excuse me, how much is this?",
       "relFile": "audio/en-US/en-us-how-much-is-this.mp3"
+    },
+    "en-us-i-am-from-ipoh": {
+      "hash": "a5ed8d9c6d9158ae",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I am from Ipoh.",
+      "relFile": "audio/en-US/en-us-i-am-from-ipoh.mp3"
     },
     "en-us-i-am-from-johor-bahru": {
       "hash": "79dfe8a5204de995",
@@ -381,6 +498,15 @@
       "text": "Could I have an iced tea with less sugar, please?",
       "relFile": "audio/en-US/en-us-iced-tea-less-sugar.mp3"
     },
+    "en-us-id-love-to": {
+      "hash": "36165288f64356b7",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I would love to, thank you!",
+      "relFile": "audio/en-US/en-us-id-love-to.mp3"
+    },
     "en-us-is-station-far": {
       "hash": "62dbb3a0b132523a",
       "provider": "gemini",
@@ -498,6 +624,15 @@
       "text": "Excuse me, where is my house key?",
       "relFile": "audio/en-US/en-us-listen-where-is-my-key.mp3"
     },
+    "en-us-listening-to-music": {
+      "hash": "88b74bb2cca576f9",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I like listening to music.",
+      "relFile": "audio/en-US/en-us-listening-to-music.mp3"
+    },
     "en-us-many-friends-people": {
       "hash": "ea8a376134a56ad1",
       "provider": "gemini",
@@ -506,6 +641,24 @@
       "lang": "en-US",
       "text": "Many friends and people",
       "relFile": "audio/en-US/en-us-many-friends-people.mp3"
+    },
+    "en-us-meet-on-saturday": {
+      "hash": "4e31b6212bbdade5",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Let us meet on Saturday.",
+      "relFile": "audio/en-US/en-us-meet-on-saturday.mp3"
+    },
+    "en-us-more-confident": {
+      "hash": "4f7eb33e5dae8503",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I feel more confident speaking English.",
+      "relFile": "audio/en-US/en-us-more-confident.mp3"
     },
     "en-us-my-family-lives-ipoh": {
       "hash": "1495ebb9fbb4e52e",
@@ -561,6 +714,24 @@
       "text": "My name is Nurul",
       "relFile": "audio/en-US/en-us-my-name-is-nurul.mp3"
     },
+    "en-us-need-to-rest": {
+      "hash": "338a0c85fa01e514",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I need to rest today.",
+      "relFile": "audio/en-US/en-us-need-to-rest.mp3"
+    },
+    "en-us-next-cut-vegetables": {
+      "hash": "2eeb32498452bd15",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Next, cut the vegetables.",
+      "relFile": "audio/en-US/en-us-next-cut-vegetables.mp3"
+    },
     "en-us-nice-to-meet-you": {
       "hash": "e72d2e073ceb4a16",
       "provider": "gemini",
@@ -579,6 +750,15 @@
       "text": "One, two, three.",
       "relFile": "audio/en-US/en-us-one-two-three.mp3"
     },
+    "en-us-playing-badminton": {
+      "hash": "0d66fa0ed17e3f87",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I enjoy playing badminton.",
+      "relFile": "audio/en-US/en-us-playing-badminton.mp3"
+    },
     "en-us-please-come-in": {
       "hash": "71cbd7bb99e1ed21",
       "provider": "gemini",
@@ -596,6 +776,24 @@
       "lang": "en-US",
       "text": "Please help yourself",
       "relFile": "audio/en-US/en-us-please-help-yourself.mp3"
+    },
+    "en-us-raining-heavily": {
+      "hash": "0ecd48bd0a5cd6c6",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "It is raining heavily outside.",
+      "relFile": "audio/en-US/en-us-raining-heavily.mp3"
+    },
+    "en-us-reading-books": {
+      "hash": "7d5552294a865011",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My hobby is reading books.",
+      "relFile": "audio/en-US/en-us-reading-books.mp3"
     },
     "en-us-reading-english-book": {
       "hash": "2619c758416bf203",
@@ -650,6 +848,24 @@
       "lang": "en-US",
       "text": "Seven, eight, nine, ten.",
       "relFile": "audio/en-US/en-us-seven-eight-nine-ten.mp3"
+    },
+    "en-us-small-issue": {
+      "hash": "ec805f6ba64265ed",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, there is a small issue.",
+      "relFile": "audio/en-US/en-us-small-issue.mp3"
+    },
+    "en-us-sometimes-walk": {
+      "hash": "ee92238ed869ce39",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Sometimes I walk to the station.",
+      "relFile": "audio/en-US/en-us-sometimes-walk.mp3"
     },
     "en-us-sorry-i-dont-know": {
       "hash": "0c27754dafce1a3c",
@@ -713,6 +929,15 @@
       "lang": "en-US",
       "text": "Please take me to the airport.",
       "relFile": "audio/en-US/en-us-take-me-to-airport.mp3"
+    },
+    "en-us-talk-again-soon": {
+      "hash": "1a0981e5daeca9e1",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Let us talk again soon!",
+      "relFile": "audio/en-US/en-us-talk-again-soon.mp3"
     },
     "en-us-thank-you": {
       "hash": "17e236a0ae7d0906",
@@ -840,6 +1065,96 @@
       "text": "Congratulations! You can speak English now.",
       "relFile": "audio/en-US/en-us-u10-story-grad.mp3"
     },
+    "en-us-u11-story-ipoh": {
+      "hash": "af0659ef9f4f9d91",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Hello, I am from Ipoh. My new neighbour is calm and kind, and my sister is very hardworking.",
+      "relFile": "audio/en-US/en-us-u11-story-ipoh.mp3"
+    },
+    "en-us-u12-story-routine": {
+      "hash": "6ff44d63a1f8a14c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I always wake up early at six. We have breakfast together, and sometimes I walk to the station.",
+      "relFile": "audio/en-US/en-us-u12-story-routine.mp3"
+    },
+    "en-us-u13-story-plans": {
+      "hash": "4b03a65850355de3",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "What are your weekend plans? Let us meet on Saturday at three o clock near the station.",
+      "relFile": "audio/en-US/en-us-u13-story-plans.mp3"
+    },
+    "en-us-u14-story-weather": {
+      "hash": "7d78ff25f9ce4ca9",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "It is cool in the highlands today, so I am wearing a jacket. It is raining heavily outside, so do not forget to bring an umbrella.",
+      "relFile": "audio/en-US/en-us-u14-story-weather.mp3"
+    },
+    "en-us-u15-story-hobbies": {
+      "hash": "e4a917081634fbe9",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "On weekends, I enjoy playing badminton with my friends. After that, I relax at home and like listening to music.",
+      "relFile": "audio/en-US/en-us-u15-story-hobbies.mp3"
+    },
+    "en-us-u16-story-clinic": {
+      "hash": "3aa5052898ca19ea",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Doctor, I have a headache today. I need to rest and drink more water. Thank you for your help.",
+      "relFile": "audio/en-US/en-us-u16-story-clinic.mp3"
+    },
+    "en-us-u17-story-cooking": {
+      "hash": "946c7e44aab67a96",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Today we cook fried rice. First, wash your hands. Next, cut the vegetables. Finally, serve the food warm!",
+      "relFile": "audio/en-US/en-us-u17-story-cooking.mp3"
+    },
+    "en-us-u18-story-invite": {
+      "hash": "8a71aee2d7c01b04",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Would you like to join us for dinner on Saturday? I would love to, thank you! My brother is busy, so he cannot make it.",
+      "relFile": "audio/en-US/en-us-u18-story-invite.mp3"
+    },
+    "en-us-u19-story-counter": {
+      "hash": "b0952efe2086b700",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Excuse me, there is a small issue. This size is too small. Could I exchange this? Here is my receipt.",
+      "relFile": "audio/en-US/en-us-u19-story-counter.mp3"
+    },
+    "en-us-u20-story-putrajaya": {
+      "hash": "a4751fc413da0f6c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "On Saturday I meet my friends in Putrajaya. The weather is bright, so we walk and enjoy chatting with friends. I feel more confident speaking English!",
+      "relFile": "audio/en-US/en-us-u20-story-putrajaya.mp3"
+    },
     "en-us-u4-story-room": {
       "hash": "a1a741752476b4c9",
       "provider": "gemini",
@@ -903,6 +1218,24 @@
       "text": "This cafe is very affordable.",
       "relFile": "audio/en-US/en-us-very-affordable.mp3"
     },
+    "en-us-very-hardworking": {
+      "hash": "9a16ecaa10b60290",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "My sister is very hardworking.",
+      "relFile": "audio/en-US/en-us-very-hardworking.mp3"
+    },
+    "en-us-wake-up-early": {
+      "hash": "dc967b22c3c09c81",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I always wake up early.",
+      "relFile": "audio/en-US/en-us-wake-up-early.mp3"
+    },
     "en-us-water": {
       "hash": "d099c48336b97573",
       "provider": "gemini",
@@ -929,6 +1262,24 @@
       "lang": "en-US",
       "text": "We have a meeting today",
       "relFile": "audio/en-US/en-us-we-have-a-meeting.mp3"
+    },
+    "en-us-wearing-a-jacket": {
+      "hash": "9a7ff150e56e6e7c",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "I am wearing a jacket.",
+      "relFile": "audio/en-US/en-us-wearing-a-jacket.mp3"
+    },
+    "en-us-weekend-plans": {
+      "hash": "2a45f85b66ad060d",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "What are your weekend plans?",
+      "relFile": "audio/en-US/en-us-weekend-plans.mp3"
     },
     "en-us-what-is-this": {
       "hash": "e8e3127e75a8f5d8",
@@ -975,6 +1326,15 @@
       "text": "Excuse me, where is the restroom?",
       "relFile": "audio/en-US/en-us-where-is-the-restroom.mp3"
     },
+    "en-us-would-you-like-join": {
+      "hash": "6a6cef4f80b4a376",
+      "provider": "gemini",
+      "voice": "Aoede",
+      "speaker": "Aoede (Clear Female · Gemini TTS)",
+      "lang": "en-US",
+      "text": "Would you like to join us?",
+      "relFile": "audio/en-US/en-us-would-you-like-join.mp3"
+    },
     "en-us-yes-i-understand": {
       "hash": "49d9153f0514d777",
       "provider": "gemini",
@@ -1001,6 +1361,15 @@
       "lang": "ms-MY",
       "text": "Abang, kakak, adik.",
       "relFile": "audio/ms-MY/ms-my-abang-kakak-adik.mp3"
+    },
+    "ms-my-ada-masalah-kecil": {
+      "hash": "9f8ecf705a55dfb8",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Maaf, ada masalah kecil.",
+      "relFile": "audio/ms-MY/ms-my-ada-masalah-kecil.mp3"
     },
     "ms-my-ada-saiz-lain": {
       "hash": "f617486a702b2fd3",
@@ -1038,6 +1407,15 @@
       "text": "Saya akan pergi esok",
       "relFile": "audio/ms-MY/ms-my-akan-pergi.mp3"
     },
+    "ms-my-akhir-sekali": {
+      "hash": "33abb7fb411d3a27",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Akhir sekali, hidangkan makanan.",
+      "relFile": "audio/ms-MY/ms-my-akhir-sekali.mp3"
+    },
     "ms-my-apa-ini": {
       "hash": "c99081306e16c536",
       "provider": "gemini",
@@ -1074,6 +1452,15 @@
       "text": "Baju",
       "relFile": "audio/ms-MY/ms-my-baju.mp3"
     },
+    "ms-my-bangun-awal": {
+      "hash": "ce2b68f9ffd4b8b4",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya selalu bangun awal.",
+      "relFile": "audio/ms-MY/ms-my-bangun-awal.mp3"
+    },
     "ms-my-bas": {
       "hash": "bb5464233ef4e874",
       "provider": "gemini",
@@ -1082,6 +1469,15 @@
       "lang": "ms-MY",
       "text": "Bas",
       "relFile": "audio/ms-MY/ms-my-bas.mp3"
+    },
+    "ms-my-bawa-payung": {
+      "hash": "ebc41dd68a4b3e29",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Jangan lupa bawa payung.",
+      "relFile": "audio/ms-MY/ms-my-bawa-payung.mp3"
     },
     "ms-my-beg": {
       "hash": "c111da533ba6c217",
@@ -1145,6 +1541,15 @@
       "lang": "ms-MY",
       "text": "Berapa semua?",
       "relFile": "audio/ms-MY/ms-my-berapa-semua.mp3"
+    },
+    "ms-my-berasal-dari-ipoh": {
+      "hash": "31c463e6abcbecf4",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya berasal dari Ipoh.",
+      "relFile": "audio/ms-MY/ms-my-berasal-dari-ipoh.mp3"
     },
     "ms-my-bersih": {
       "hash": "a21263944d254465",
@@ -1236,6 +1641,15 @@
       "text": "Boleh tolong saya?",
       "relFile": "audio/ms-MY/ms-my-boleh-tolong-saya.mp3"
     },
+    "ms-my-boleh-tukar-ini": {
+      "hash": "f5b376cf1328c1d9",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Boleh saya tukar ini?",
+      "relFile": "audio/ms-MY/ms-my-boleh-tukar-ini.mp3"
+    },
     "ms-my-bukan-saya": {
       "hash": "5400ed661927ba44",
       "provider": "gemini",
@@ -1254,6 +1668,15 @@
       "text": "Bungkus ya.",
       "relFile": "audio/ms-MY/ms-my-bungkus.mp3"
     },
+    "ms-my-cepat-sembuh": {
+      "hash": "988a3134caf7f798",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Semoga cepat sembuh.",
+      "relFile": "audio/ms-MY/ms-my-cepat-sembuh.mp3"
+    },
     "ms-my-dapur": {
       "hash": "5e8e2277d824bce3",
       "provider": "gemini",
@@ -1271,6 +1694,15 @@
       "lang": "ms-MY",
       "text": "Dekat. Jauh.",
       "relFile": "audio/ms-MY/ms-my-dekat-jauh.mp3"
+    },
+    "ms-my-dengar-muzik": {
+      "hash": "fab1019a8bc7a3e3",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya suka mendengar muzik.",
+      "relFile": "audio/ms-MY/ms-my-dengar-muzik.mp3"
     },
     "ms-my-di-mana-tandas": {
       "hash": "6ed9ea9843781dbf",
@@ -1326,6 +1758,15 @@
       "text": "Guru",
       "relFile": "audio/ms-MY/ms-my-guru.mp3"
     },
+    "ms-my-hari-sabtu": {
+      "hash": "a78e8f838486dda3",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kita berjumpa pada hari Sabtu.",
+      "relFile": "audio/ms-MY/ms-my-hari-sabtu.mp3"
+    },
     "ms-my-hati-hati": {
       "hash": "0a3a2fbfd26cf0dc",
       "provider": "gemini",
@@ -1334,6 +1775,24 @@
       "lang": "ms-MY",
       "text": "Hati-hati ya, jumpa lagi!",
       "relFile": "audio/ms-MY/ms-my-hati-hati.mp3"
+    },
+    "ms-my-hujan-lebat": {
+      "hash": "6206f3d820c70627",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hari ini hujan lebat.",
+      "relFile": "audio/ms-MY/ms-my-hujan-lebat.mp3"
+    },
+    "ms-my-hujung-minggu": {
+      "hash": "afdebcb0b3660b3e",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Apa rancangan hujung minggu ini?",
+      "relFile": "audio/ms-MY/ms-my-hujung-minggu.mp3"
     },
     "ms-my-ibu-ayah": {
       "hash": "c95cb449e31532ba",
@@ -1353,6 +1812,15 @@
       "text": "Ini kunci rumah saya.",
       "relFile": "audio/ms-MY/ms-my-ini-kunci-rumah-saya.mp3"
     },
+    "ms-my-ini-resit-saya": {
+      "hash": "3e12f0d3da896432",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Ini resit saya.",
+      "relFile": "audio/ms-MY/ms-my-ini-resit-saya.mp3"
+    },
     "ms-my-jalan-terus": {
       "hash": "c41b337a0ca865ca",
       "provider": "gemini",
@@ -1361,6 +1829,15 @@
       "lang": "ms-MY",
       "text": "Jalan terus.",
       "relFile": "audio/ms-MY/ms-my-jalan-terus.mp3"
+    },
+    "ms-my-jemput-datang": {
+      "hash": "4bc3da56f2868958",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Jemput datang ke rumah saya.",
+      "relFile": "audio/ms-MY/ms-my-jemput-datang.mp3"
     },
     "ms-my-jemput-makan": {
       "hash": "47ad0d8cca978a5b",
@@ -1434,6 +1911,24 @@
       "text": "Jumpa lagi!",
       "relFile": "audio/ms-MY/ms-my-jumpa-lagi.mp3"
     },
+    "ms-my-jumpa-lagi-nanti": {
+      "hash": "9b1deccc21bf963f",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Jumpa lagi nanti!",
+      "relFile": "audio/ms-MY/ms-my-jumpa-lagi-nanti.mp3"
+    },
+    "ms-my-kadang-kadang": {
+      "hash": "20bbfd3b9542275d",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kadang-kadang saya berjalan kaki.",
+      "relFile": "audio/ms-MY/ms-my-kadang-kadang.mp3"
+    },
     "ms-my-kami": {
       "hash": "adfb6a14e21b9adb",
       "provider": "gemini",
@@ -1471,12 +1966,12 @@
       "relFile": "audio/ms-MY/ms-my-kawan-kawan.mp3"
     },
     "ms-my-kawan-ramah": {
-      "hash": "8ab3c07aaa8ead7c",
+      "hash": "d523e3ff726aebac",
       "provider": "gemini",
       "voice": "Kore",
       "speaker": "Kore (Warm Female · Gemini TTS)",
       "lang": "ms-MY",
-      "text": "Kawan saya ramah",
+      "text": "Kawan saya sangat ramah.",
       "relFile": "audio/ms-MY/ms-my-kawan-ramah.mp3"
     },
     "ms-my-kawan-saya": {
@@ -1514,6 +2009,15 @@
       "lang": "ms-MY",
       "text": "Kemas bilik",
       "relFile": "audio/ms-MY/ms-my-kemas-bilik.mp3"
+    },
+    "ms-my-kemudian-potong": {
+      "hash": "e430b1dff7f24bea",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kemudian, potong sayur.",
+      "relFile": "audio/ms-MY/ms-my-kemudian-potong.mp3"
     },
     "ms-my-kereta": {
       "hash": "e258dd0f8abd5480",
@@ -1613,6 +2117,15 @@
       "lang": "ms-MY",
       "text": "Teh tarik ais satu, kurang manis.",
       "relFile": "audio/ms-MY/ms-my-kurang-manis.mp3"
+    },
+    "ms-my-kurang-sihat": {
+      "hash": "167419ad32fef14c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hari ini saya kurang sihat.",
+      "relFile": "audio/ms-MY/ms-my-kurang-sihat.mp3"
     },
     "ms-my-lapangan-terbang": {
       "hash": "8dbd48aff8ff84ae",
@@ -1866,6 +2379,24 @@
       "text": "Mahu",
       "relFile": "audio/ms-MY/ms-my-mahu.mp3"
     },
+    "ms-my-main-badminton": {
+      "hash": "8dd0437737e19dd7",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya suka main badminton.",
+      "relFile": "audio/ms-MY/ms-my-main-badminton.mp3"
+    },
+    "ms-my-makan-sarapan": {
+      "hash": "69b5c0a4a3bd653c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kami makan sarapan bersama.",
+      "relFile": "audio/ms-MY/ms-my-makan-sarapan.mp3"
+    },
     "ms-my-mari-kita-makan": {
       "hash": "f2cd911c6632f785",
       "provider": "gemini",
@@ -1902,6 +2433,15 @@
       "text": "Meja ini besar",
       "relFile": "audio/ms-MY/ms-my-meja-besar.mp3"
     },
+    "ms-my-membaca-buku": {
+      "hash": "22fa88e270a92c93",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hobi saya ialah membaca buku.",
+      "relFile": "audio/ms-MY/ms-my-membaca-buku.mp3"
+    },
     "ms-my-mesyuarat": {
       "hash": "3ffb941b6eaf3d0e",
       "provider": "gemini",
@@ -1910,6 +2450,15 @@
       "lang": "ms-MY",
       "text": "Mesyuarat",
       "relFile": "audio/ms-MY/ms-my-mesyuarat.mp3"
+    },
+    "ms-my-mula-mula": {
+      "hash": "b903e270d294d1a9",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Mula-mula, basuh tangan.",
+      "relFile": "audio/ms-MY/ms-my-mula-mula.mp3"
     },
     "ms-my-murah-mahal": {
       "hash": "d46cd33303c7d5f4",
@@ -1956,6 +2505,15 @@
       "text": "Nasi lemak",
       "relFile": "audio/ms-MY/ms-my-nasi-lemak.mp3"
     },
+    "ms-my-pakai-jaket": {
+      "hash": "8c3a92229ab8aa65",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Cuaca sejuk, saya pakai jaket.",
+      "relFile": "audio/ms-MY/ms-my-pakai-jaket.mp3"
+    },
     "ms-my-pejabat": {
       "hash": "d02a9a42cf56898e",
       "provider": "gemini",
@@ -1973,6 +2531,24 @@
       "lang": "ms-MY",
       "text": "Pukul berapa sekarang?",
       "relFile": "audio/ms-MY/ms-my-pukul-berapa.mp3"
+    },
+    "ms-my-pukul-tiga-petang": {
+      "hash": "59abf1ae799c07a6",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Kita jumpa pukul tiga petang.",
+      "relFile": "audio/ms-MY/ms-my-pukul-tiga-petang.mp3"
+    },
+    "ms-my-rajin-belajar": {
+      "hash": "0acb4905f36e05be",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Adik saya rajin belajar.",
+      "relFile": "audio/ms-MY/ms-my-rajin-belajar.mp3"
     },
     "ms-my-ringgit": {
       "hash": "32677f46f12fb7b6",
@@ -2009,6 +2585,15 @@
       "lang": "ms-MY",
       "text": "Rumah terbuka",
       "relFile": "audio/ms-MY/ms-my-rumah-terbuka.mp3"
+    },
+    "ms-my-sakit-kepala": {
+      "hash": "23665460553bad1c",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya sakit kepala.",
+      "relFile": "audio/ms-MY/ms-my-sakit-kepala.mp3"
     },
     "ms-my-sama-sama": {
       "hash": "61b9c6b2bf6f6c9c",
@@ -2190,6 +2775,15 @@
       "text": "Selamat petang",
       "relFile": "audio/ms-MY/ms-my-selamat-petang.mp3"
     },
+    "ms-my-semakin-yakin": {
+      "hash": "36c3c407ccc92965",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya semakin yakin berbahasa Melayu.",
+      "relFile": "audio/ms-MY/ms-my-semakin-yakin.mp3"
+    },
     "ms-my-sembilan-sepuluh": {
       "hash": "e4ce3bffc549e865",
       "provider": "gemini",
@@ -2234,6 +2828,15 @@
       "lang": "ms-MY",
       "text": "Saya sudah makan",
       "relFile": "audio/ms-MY/ms-my-sudah-makan.mp3"
+    },
+    "ms-my-suka-berbual": {
+      "hash": "de2672e1c7f9791b",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Saya suka berbual dengan kawan.",
+      "relFile": "audio/ms-MY/ms-my-suka-berbual.mp3"
     },
     "ms-my-tahniah": {
       "hash": "fa22fe4aaac9f89e",
@@ -2325,6 +2928,24 @@
       "text": "Terima kasih",
       "relFile": "audio/ms-MY/ms-my-terima-kasih.mp3"
     },
+    "ms-my-terima-kasih-jemput": {
+      "hash": "14f352131b5b83e3",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Terima kasih kerana menjemput saya.",
+      "relFile": "audio/ms-MY/ms-my-terima-kasih-jemput.mp3"
+    },
+    "ms-my-tidak-dapat-hadir": {
+      "hash": "27b1ff4ffa23c298",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Maaf, saya tidak dapat hadir.",
+      "relFile": "audio/ms-MY/ms-my-tidak-dapat-hadir.mp3"
+    },
     "ms-my-tidak-penat": {
       "hash": "bc649461a10e389d",
       "provider": "gemini",
@@ -2387,6 +3008,96 @@
       "lang": "ms-MY",
       "text": "Tahniah! Anda boleh bercakap bahasa Melayu.",
       "relFile": "audio/ms-MY/ms-my-u10-story-tahniah.mp3"
+    },
+    "ms-my-u11-story-ipoh": {
+      "hash": "ecaeb3bfc5bb58f7",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hai, saya Aiman. Saya berasal dari Ipoh. Jiran baharu saya sangat peramah dan rajin.",
+      "relFile": "audio/ms-MY/ms-my-u11-story-ipoh.mp3"
+    },
+    "ms-my-u12-story-rutin": {
+      "hash": "7c3b047cb03f1d55",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Setiap pagi saya bangun awal dan makan sarapan di rumah. Kadang-kadang saya berjalan kaki ke stesen LRT.",
+      "relFile": "audio/ms-MY/ms-my-u12-story-rutin.mp3"
+    },
+    "ms-my-u13-story-rancang": {
+      "hash": "9c6ddd742e46ed2d",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Awak lapang hari Sabtu ini? Jom kita berjumpa di KL Sentral pada pukul tiga petang untuk minum kopi.",
+      "relFile": "audio/ms-MY/ms-my-u13-story-rancang.mp3"
+    },
+    "ms-my-u14-story-cuaca": {
+      "hash": "8f2c56d4753444de",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Cuaca di atas bukit sangat sejuk hari ini. Sekarang mula hujan lebat, jadi saya pakai jaket dan bawa payung.",
+      "relFile": "audio/ms-MY/ms-my-u14-story-cuaca.mp3"
+    },
+    "ms-my-u15-story-hobi": {
+      "hash": "cef1d268987b580f",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Pada hujung minggu, saya suka bermain badminton dengan kawan-kawan. Selepas itu, saya berehat dan mendengar muzik di rumah.",
+      "relFile": "audio/ms-MY/ms-my-u15-story-hobi.mp3"
+    },
+    "ms-my-u16-story-klinik": {
+      "hash": "33b5231a87809a64",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Doktor, hari ini saya kurang sihat dan sakit kepala. Saya perlu ubat dan berehat di rumah.",
+      "relFile": "audio/ms-MY/ms-my-u16-story-klinik.mp3"
+    },
+    "ms-my-u17-story-masak": {
+      "hash": "4183ae84bb475e23",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hari ini kita masak nasi goreng. Mula-mula basuh tangan, kemudian potong sayur, dan akhir sekali hidangkan panas-panas!",
+      "relFile": "audio/ms-MY/ms-my-u17-story-masak.mp3"
+    },
+    "ms-my-u18-story-jemput": {
+      "hash": "1e4d71ad46a3d461",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Jemput datang ke rumah saya malam Sabtu ini! Terima kasih kerana menjemput saya, saya pasti datang dengan keluarga.",
+      "relFile": "audio/ms-MY/ms-my-u18-story-jemput.mp3"
+    },
+    "ms-my-u19-story-kaunter": {
+      "hash": "e8016816c7be6457",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Maaf, ada masalah kecil. Saiz baju ini terlalu kecil. Boleh saya tukar ini? Ini resit saya.",
+      "relFile": "audio/ms-MY/ms-my-u19-story-kaunter.mp3"
+    },
+    "ms-my-u20-story-putrajaya": {
+      "hash": "49117338da350b3b",
+      "provider": "gemini",
+      "voice": "Kore",
+      "speaker": "Kore (Warm Female · Gemini TTS)",
+      "lang": "ms-MY",
+      "text": "Hari Sabtu ini saya jumpa kawan di Putrajaya. Cuaca cerah, jadi kami berjalan kaki, makan bersama, dan berbual. Saya semakin yakin berbahasa Melayu!",
+      "relFile": "audio/ms-MY/ms-my-u20-story-putrajaya.mp3"
     },
     "ms-my-u4-story-masuk": {
       "hash": "8ad65b94b68ccde2",

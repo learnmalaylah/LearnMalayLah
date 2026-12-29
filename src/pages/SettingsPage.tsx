@@ -24,6 +24,7 @@ import { COURSES, getAllVocabulary, getPlayableLessons } from '../curriculum';
 import { getStaticAudioCoverage } from '../curriculum/audioManifest';
 import { getHapticSupport, triggerHaptic } from '../engine/haptics';
 import {
+  downloadChapterForOffline,
   downloadCourseForOffline,
   formatBytes,
   getOfflineStatus,
@@ -129,13 +130,36 @@ export function SettingsPage() {
     setIsDownloading(false);
     const updated = await getOfflineStatus();
     setOfflineStatus(updated);
-
     if (result.ok) {
       setNotice(
         `Offline course ready (${result.completed}/${result.total} assets, ${formatBytes(result.totalBytes)}).`,
       );
     } else if (result.error) {
       setOfflineError(result.error);
+    }
+  };
+
+  const handleStartChapterDownload = async (chapterOrder: number) => {
+    if (isDownloading) return;
+    setOfflineError(null);
+    setIsDownloading(true);
+    const controller = new AbortController();
+    downloadAbortRef.current = controller;
+
+    const result = await downloadChapterForOffline(chapterOrder, {
+      courseId: state.profile.activeCourse,
+      signal: controller.signal,
+      onProgress: (p) => setDownloadProgress(p),
+    });
+
+    downloadAbortRef.current = null;
+    setIsDownloading(false);
+    const updated = await getOfflineStatus();
+    setOfflineStatus(updated);
+    if (!result.ok && result.error) {
+      setOfflineError(result.error);
+    } else if (result.ok) {
+      setNotice(`Chapter ${chapterOrder} audio (${result.completed} files) saved for offline use.`);
     }
   };
 
@@ -632,22 +656,42 @@ export function SettingsPage() {
           )}
 
           {!isDownloading ? (
-            <button
-              type="button"
-              id="offline-download-btn"
-              className="btn btn-primary"
-              disabled={offlineStatus !== null && !offlineStatus.supported}
-              onClick={handleStartOfflineDownload}
-            >
-              <CloudDownload size={17} aria-hidden="true" />
-              <span>
-                {offlineStatus?.isComplete
-                  ? 'Check & Update Offline Files'
-                  : offlineStatus && offlineStatus.cachedAudioCount > 0
-                    ? 'Resume Offline Download'
-                    : 'Download Lessons for Offline Use'}
-              </span>
-            </button>
+            <>
+              <button
+                type="button"
+                id="offline-download-btn"
+                className="btn btn-primary"
+                disabled={offlineStatus !== null && !offlineStatus.supported}
+                onClick={handleStartOfflineDownload}
+              >
+                <CloudDownload size={17} aria-hidden="true" />
+                <span>
+                  {offlineStatus?.isComplete
+                    ? 'Check & Update Offline Files'
+                    : offlineStatus && offlineStatus.cachedAudioCount > 0
+                      ? 'Resume Offline Download'
+                      : 'Download Lessons for Offline Use'}
+                </span>
+              </button>
+              <button
+                type="button"
+                id="offline-download-ch1-btn"
+                className="btn btn-secondary btn-sm"
+                disabled={offlineStatus !== null && !offlineStatus.supported}
+                onClick={() => handleStartChapterDownload(1)}
+              >
+                Download Chapter 1 Only
+              </button>
+              <button
+                type="button"
+                id="offline-download-ch2-btn"
+                className="btn btn-secondary btn-sm"
+                disabled={offlineStatus !== null && !offlineStatus.supported}
+                onClick={() => handleStartChapterDownload(2)}
+              >
+                Download Chapter 2 Only
+              </button>
+            </>
           ) : (
             <button
               type="button"

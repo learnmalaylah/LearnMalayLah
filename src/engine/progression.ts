@@ -1,4 +1,9 @@
 import { getCourse, getPlayableLessons } from '../curriculum';
+import {
+  CHAPTER_DEFINITIONS,
+  getChapterForUnitOrder,
+  type ChapterDefinition,
+} from '../curriculum/chapters';
 import type { CourseDirection, Lesson, Unit } from '../curriculum/types';
 import type { LessonProgressRecord, ProgressState } from '../storage/types';
 
@@ -12,12 +17,14 @@ export interface ProgressionAccessOptions {
 export interface LessonRoadmapStatus {
   lesson: Lesson;
   unit: Unit;
-  /** 1-based position within this unit (1..5) */
+  /** 1-based position within this unit */
   unitStepIndex: number;
   state: LessonUnlockState;
   isUnlocked: boolean;
   /** True when locked specifically because guest access is limited to Unit 1 */
   requiresAccount?: boolean;
+  /** Previous chapter order required before this lesson unlocks (e.g. 1 when Chapter 2 is locked) */
+  requiresPreviousChapter?: number | null;
   isCompleted: boolean;
   isMastered: boolean;
   /** True for the learner's primary next lesson on the whole course */
@@ -33,9 +40,12 @@ export interface LessonRoadmapStatus {
 
 export interface UnitRoadmapStatus {
   unit: Unit;
+  chapterOrder: number;
   isUnlocked: boolean;
   /** True when locked specifically because guest access is limited to Unit 1 */
   requiresAccount?: boolean;
+  /** Previous chapter order required before this unit unlocks */
+  requiresPreviousChapter?: number | null;
   isCompleted: boolean;
   completedCount: number;
   totalPlayableCount: number;
@@ -47,13 +57,31 @@ export interface UnitRoadmapStatus {
   prerequisiteUnit: Unit | null;
 }
 
+export interface ChapterRoadmapStatus {
+  chapter: ChapterDefinition;
+  isPublished: boolean;
+  isUnlocked: boolean;
+  isCompleted: boolean;
+  requiresAccount: boolean;
+  requiresPreviousChapter: number | null;
+  completedLessonsCount: number;
+  totalPlayableCount: number;
+  completedUnitsCount: number;
+  totalUnitsCount: number;
+  /** Final mastery/assessment lesson of this chapter (last lesson of its final unit) */
+  assessmentLesson: Lesson | null;
+  units: UnitRoadmapStatus[];
+}
+
 export interface CourseProgressionSummary {
   courseId: CourseDirection;
+  chapters: ChapterRoadmapStatus[];
   units: UnitRoadmapStatus[];
   lessonsById: Record<string, LessonRoadmapStatus>;
   /** Primary continuation lesson (prioritizes most recently studied unit with incomplete lessons) */
   currentLesson: Lesson | null;
   activeUnitId: string | null;
+  activeChapterOrder: number;
   completedLessonsCount: number;
   totalPlayableCount: number;
   completedUnitsCount: number;
@@ -113,9 +141,42 @@ export function computeCourseProgression(
     }
   }
 
+  // Compute per-chapter completion first so Chapter 2 unlocks cleanly once Chapter 1
+  // (including its mastery challenge) is completed, while preserving any existing progress
+  // or explicit overrides in later chapters.
+  const chapterUnlockedMap = new Map<number, { isUnlocked: boolean; requiresPreviousChapter: number | null }>();
+  let previousChapterCompleted = true;
+  for (const chDef of CHAPTER_DEFINITIONS) {
+    const chUnits = course.units.filter((u) => u.order >= chDef.unitStart && u.order <= chDef.unitEnd);
+    const chPlayable = chUnits.flatMap((u) => u.lessons.filter((l) => l.status === 'playable'));
+    const hasExistingProgressOrOverride = chPlayable.some(
+      (l) => isLessonCompletedRecord(progress.lessons[l.id]) || overrideSet.has(l.id),
+    );
+    const chIsCompleted =
+      chPlayable.length > 0 && chPlayable.every((l) => isLessonCompletedRecord(progress.lessons[l.id]));
+
+    if (chDef.status !== 'published' || chPlayable.length === 0) {
+      chapterUnlockedMap.set(chDef.order, {
+        isUnlocked: false,
+        requiresPreviousChapter: chDef.order > 1 ? chDef.order - 1 : null,
+      });
+    } else if (chDef.order === 1) {
+      chapterUnlockedMap.set(chDef.order, { isUnlocked: true, requiresPreviousChapter: null });
+    } else if (previousChapterCompleted || hasExistingProgressOrOverride) {
+      chapterUnlockedMap.set(chDef.order, { isUnlocked: true, requiresPreviousChapter: null });
+    } else {
+      chapterUnlockedMap.set(chDef.order, {
+        isUnlocked: false,
+        requiresPreviousChapter: chDef.order - 1,
+      });
+    }
+    previousChapterCompleted = chIsCompleted;
+  }
+
   const lessonsById: Record<string, LessonRoadmapStatus> = {};
   const preliminaryUnits: Array<{
     unit: Unit;
+    chapterOrder: number;
     unitPlayable: Lesson[];
     unlockedIds: Set<string>;
     prereqs: Map<string, Lesson | null>;
@@ -123,13 +184,22 @@ export function computeCourseProgression(
     completedCount: number;
     isCompleted: boolean;
     requiresAccount: boolean;
+    requiresPreviousChapter: number | null;
   }> = [];
 
   for (const unit of course.units) {
+    const chDef = getChapterForUnitOrder(unit.order);
+    const chGate = chapterUnlockedMap.get(chDef.order) ?? {
+      isUnlocked: true,
+      requiresPreviousChapter: null,
+    };
     const unitPlayable = unit.lessons.filter((l) => l.status === 'playable');
     const unlockedIds = new Set<string>();
     const prereqs = new Map<string, Lesson | null>();
     const unitRequiresAccount = isGuestRestricted && unit.order > 1;
+    const unitRequiresPrevChapter = !unitRequiresAccount && !chGate.isUnlocked
+      ? chGate.requiresPreviousChapter
+      : null;
 
     // Track highest completed index in this unit so existing learners who already progressed
     // past a newly inserted grammar lesson can revisit it freely without being locked out.
@@ -142,7 +212,7 @@ export function computeCourseProgression(
 
     for (let i = 0; i < unitPlayable.length; i += 1) {
       const lesson = unitPlayable[i];
-      if (unitRequiresAccount) {
+      if (unitRequiresAccount || unitRequiresPrevChapter !== null) {
         prereqs.set(lesson.id, null);
         continue;
       }
@@ -175,14 +245,16 @@ export function computeCourseProgression(
       isLessonCompletedRecord(progress.lessons[l.id]),
     ).length;
     const isCompleted = unitPlayable.length > 0 && completedCount === unitPlayable.length;
-    const nextLesson = unitRequiresAccount
-      ? null
-      : (unitPlayable.find(
-          (l) => unlockedIds.has(l.id) && !isLessonCompletedRecord(progress.lessons[l.id]),
-        ) ?? null);
+    const nextLesson =
+      unitRequiresAccount || unitRequiresPrevChapter !== null
+        ? null
+        : (unitPlayable.find(
+            (l) => unlockedIds.has(l.id) && !isLessonCompletedRecord(progress.lessons[l.id]),
+          ) ?? null);
 
     preliminaryUnits.push({
       unit,
+      chapterOrder: chDef.order,
       unitPlayable,
       unlockedIds,
       prereqs,
@@ -190,18 +262,16 @@ export function computeCourseProgression(
       completedCount,
       isCompleted,
       requiresAccount: unitRequiresAccount,
+      requiresPreviousChapter: unitRequiresPrevChapter,
     });
   }
 
-  // Choose primary continuation unit:
-  // 1) Most recently studied unlocked unit (from lastStudiedUnitByCourse or latest lesson completedAt) if it still has a nextLesson
-  // 2) First unlocked unit with an incomplete nextLesson
-  // 3) First unmastered unlocked lesson across the course, or the final unlocked lesson
+  // Choose primary continuation unit among accessible units
   let recentUnitId: string | null = progress.lastStudiedUnitByCourse?.[courseId] ?? null;
   if (!recentUnitId) {
     let latestTs = -1;
     for (const entry of preliminaryUnits) {
-      if (entry.requiresAccount) continue;
+      if (entry.requiresAccount || entry.requiresPreviousChapter !== null) continue;
       for (const l of entry.unitPlayable) {
         const ts = progress.lessons[l.id]?.completedAt ?? -1;
         if (ts > latestTs) {
@@ -212,7 +282,9 @@ export function computeCourseProgression(
     }
   }
 
-  const accessibleUnits = preliminaryUnits.filter((u) => !u.requiresAccount);
+  const accessibleUnits = preliminaryUnits.filter(
+    (u) => !u.requiresAccount && u.requiresPreviousChapter === null,
+  );
   const recentUnitEntry = recentUnitId
     ? accessibleUnits.find((u) => u.unit.id === recentUnitId && u.nextLesson !== null)
     : undefined;
@@ -229,10 +301,12 @@ export function computeCourseProgression(
     accessiblePlayable[accessiblePlayable.length - 1] ??
     null;
   const activeUnitId = primaryUnitEntry?.unit.id ?? null;
+  const activeChapterOrder = primaryUnitEntry?.chapterOrder ?? 1;
 
   const unitStatuses: UnitRoadmapStatus[] = preliminaryUnits.map((entry) => {
     const {
       unit,
+      chapterOrder,
       unitPlayable,
       unlockedIds,
       prereqs,
@@ -240,13 +314,15 @@ export function computeCourseProgression(
       completedCount,
       isCompleted,
       requiresAccount,
+      requiresPreviousChapter,
     } = entry;
 
     const unitLessonStatuses: LessonRoadmapStatus[] = unitPlayable.map((lesson, idx) => {
       const rec = progress.lessons[lesson.id];
       const isCompletedRec = isLessonCompletedRecord(rec);
       const isMastered = rec?.status === 'mastered';
-      const isUnlocked = !requiresAccount && unlockedIds.has(lesson.id);
+      const isUnlocked =
+        !requiresAccount && requiresPreviousChapter === null && unlockedIds.has(lesson.id);
       const isUnitCurrent = nextLesson?.id === lesson.id && isUnlocked;
       const isPrimaryCurrent = currentLesson?.id === lesson.id && isUnlocked;
 
@@ -270,6 +346,7 @@ export function computeCourseProgression(
         state,
         isUnlocked,
         requiresAccount,
+        requiresPreviousChapter,
         isCompleted: isCompletedRec,
         isMastered,
         isPrimaryCurrent,
@@ -284,8 +361,10 @@ export function computeCourseProgression(
 
     return {
       unit,
-      isUnlocked: !requiresAccount && unitPlayable.length > 0,
+      chapterOrder,
+      isUnlocked: !requiresAccount && requiresPreviousChapter === null && unitPlayable.length > 0,
       requiresAccount,
+      requiresPreviousChapter,
       isCompleted,
       completedCount,
       totalPlayableCount: unitPlayable.length,
@@ -296,12 +375,50 @@ export function computeCourseProgression(
     };
   });
 
+  const chapters: ChapterRoadmapStatus[] = CHAPTER_DEFINITIONS.map((chDef) => {
+    const chUnits = unitStatuses.filter((u) => u.chapterOrder === chDef.order);
+    const totalPlayable = chUnits.reduce((acc, u) => acc + u.totalPlayableCount, 0);
+    const completedLessons = chUnits.reduce((acc, u) => acc + u.completedCount, 0);
+    const completedUnits = chUnits.filter((u) => u.isCompleted).length;
+    const isPublished = chDef.status === 'published' && totalPlayable > 0;
+    const chGate = chapterUnlockedMap.get(chDef.order) ?? {
+      isUnlocked: false,
+      requiresPreviousChapter: chDef.order > 1 ? chDef.order - 1 : null,
+    };
+    const chRequiresAccount = isGuestRestricted && chDef.order > 1;
+    const lastUnit = chUnits[chUnits.length - 1];
+    const assessmentLesson =
+      lastUnit && lastUnit.lessons.length > 0
+        ? lastUnit.lessons[lastUnit.lessons.length - 1].lesson
+        : null;
+
+    return {
+      chapter: chDef,
+      isPublished,
+      isUnlocked: isPublished && !chRequiresAccount && chGate.isUnlocked,
+      isCompleted: isPublished && completedLessons === totalPlayable,
+      requiresAccount: chRequiresAccount,
+      requiresPreviousChapter:
+        !chRequiresAccount && isPublished && !chGate.isUnlocked
+          ? chGate.requiresPreviousChapter
+          : null,
+      completedLessonsCount: completedLessons,
+      totalPlayableCount: totalPlayable,
+      completedUnitsCount: completedUnits,
+      totalUnitsCount: chUnits.length,
+      assessmentLesson,
+      units: chUnits,
+    };
+  });
+
   return {
     courseId,
+    chapters,
     units: unitStatuses,
     lessonsById,
     currentLesson,
     activeUnitId,
+    activeChapterOrder,
     completedLessonsCount: playableOrdered.filter((l) =>
       isLessonCompletedRecord(progress.lessons[l.id]),
     ).length,
@@ -319,6 +436,7 @@ export function getLessonAccessStatus(
 ): {
   allowed: boolean;
   requiresAccount: boolean;
+  requiresPreviousChapter: number | null;
   status: LessonRoadmapStatus | null;
   currentLesson: Lesson | null;
   unitCurrentLesson: Lesson | null;
@@ -331,6 +449,7 @@ export function getLessonAccessStatus(
   return {
     allowed: Boolean(status?.isUnlocked),
     requiresAccount: Boolean(status?.requiresAccount),
+    requiresPreviousChapter: status?.requiresPreviousChapter ?? null,
     status,
     currentLesson: progression.currentLesson,
     unitCurrentLesson: owningUnitStatus?.nextLesson ?? progression.currentLesson,

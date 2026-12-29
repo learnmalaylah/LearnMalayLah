@@ -10,6 +10,7 @@
 
 export interface ImportedLessonRow {
   courseId: 'en-to-ms' | 'ms-to-en';
+  chapterId?: 'chapter-1' | 'chapter-2' | 'chapter-3' | 'chapter-4' | 'chapter-5';
   unitId: string;
   lessonId: string;
   lessonTitle: string;
@@ -47,6 +48,7 @@ export interface CsvImportValidationResult {
 
 export const CSV_TEMPLATE_HEADERS = [
   'courseId',
+  'chapterId',
   'unitId',
   'lessonId',
   'lessonTitle',
@@ -66,19 +68,20 @@ export const CSV_TEMPLATE_HEADERS = [
 export function generateCurriculumCsvTemplate(): string {
   const sampleRow = [
     'en-to-ms',
-    'en-ms-unit-4',
-    'en-ms-u4-l1',
-    'At Home',
-    'Name common rooms and polite home phrases',
+    'chapter-2',
+    'en-ms-unit-11',
+    'en-ms-u11-l1',
+    'Describing Yourself',
+    'Describe your personality and hometown in Malay',
     '4',
-    'en-ms-u4-l1-ex1',
+    'en-ms-u11-l1-ex1',
     'translation',
-    'Please come in.',
-    'Sila masuk.',
-    'Jemput masuk|Masuklah',
-    '"Sila masuk" is polite and warm when welcoming guests.',
-    'Starts with Sila...',
-    'ms-my-sila-masuk',
+    'I am friendly and calm.',
+    'Saya ramah dan tenang.',
+    'Saya peramah dan tenang',
+    '"Ramah" means friendly and "tenang" means calm.',
+    'Starts with Saya...',
+    'ms-my-kawan-ramah',
     'REVIEW_REQUIRED',
   ];
   return `${CSV_TEMPLATE_HEADERS.join(',')}\n${sampleRow.map(escapeCsvCell).join(',')}\n`;
@@ -151,7 +154,9 @@ export function validateCurriculumCsv(rawCsv: string): CsvImportValidationResult
   }
 
   const headers = parseCsvLine(lines[0]);
-  const missingHeaders = CSV_TEMPLATE_HEADERS.filter((h) => !headers.includes(h));
+  const missingHeaders = CSV_TEMPLATE_HEADERS.filter(
+    (h) => h !== 'chapterId' && !headers.includes(h),
+  );
   if (missingHeaders.length > 0) {
     return {
       valid: false,
@@ -178,9 +183,10 @@ export function validateCurriculumCsv(rawCsv: string): CsvImportValidationResult
   for (let i = 1; i < lines.length; i += 1) {
     const rowNumber = i + 1;
     const cells = parseCsvLine(lines[i]);
-    const get = (name: string) => (cells[colIdx[name]] ?? '').trim();
+    const get = (name: string) => (colIdx[name] !== undefined ? (cells[colIdx[name]] ?? '').trim() : '');
 
     const courseId = get('courseId');
+    const chapterIdRaw = get('chapterId');
     const unitId = get('unitId');
     const lessonId = get('lessonId');
     const lessonTitle = get('lessonTitle');
@@ -188,6 +194,16 @@ export function validateCurriculumCsv(rawCsv: string): CsvImportValidationResult
     const durationMinutes = Number(get('durationMinutes')) || 4;
     const exerciseId = get('exerciseId');
     const exerciseType = get('exerciseType');
+    if (
+      chapterIdRaw &&
+      !['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4', 'chapter-5'].includes(chapterIdRaw)
+    ) {
+      errors.push({
+        rowNumber,
+        message: `Invalid chapterId "${chapterIdRaw}" (must be chapter-1..chapter-5).`,
+      });
+      continue;
+    }
     const prompt = get('prompt');
     const standardAnswer = get('standardAnswer');
     const acceptedRaw = get('acceptedVariants');

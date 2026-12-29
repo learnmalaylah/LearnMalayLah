@@ -5,14 +5,14 @@ import { ILLUSTRATION_CATALOG, ILLUSTRATION_LIST } from '../illustrations';
 import { COURSE_LIST, getAllLessons, getAllVocabulary, getPlayableLessons } from '../index';
 
 describe('curriculum data integrity (expanded microlearning & grammar suite)', () => {
-  it('provides focused microlearning, grammar & Listen & Learn lessons in sequential order for both courses (104 total across 10 units)', () => {
+  it('provides focused microlearning, grammar & Listen & Learn lessons in sequential order for both courses (292 total across Chapters 1 & 2)', () => {
     expect(COURSE_LIST.map((c) => c.id).sort()).toEqual(['en-to-ms', 'ms-to-en']);
 
     const enMsLessons = getPlayableLessons('en-to-ms');
     const msEnLessons = getPlayableLessons('ms-to-en');
 
-    expect(enMsLessons.length).toBe(53);
-    expect(msEnLessons.length).toBe(51);
+    expect(enMsLessons.length).toBe(147);
+    expect(msEnLessons.length).toBe(145);
     expect(enMsLessons.map((l) => l.order)).toEqual(
       Array.from({ length: enMsLessons.length }, (_, i) => i + 1),
     );
@@ -20,11 +20,11 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
       Array.from({ length: msEnLessons.length }, (_, i) => i + 1),
     );
 
-    // Both courses include dedicated interactive grammar lessons & 12 Listen & Learn lessons across 10 units
+    // Both courses include dedicated interactive grammar lessons & 22 Listen & Learn lessons across 20 units
     const enMsGrammar = enMsLessons.filter((l) => l.lessonKind === 'grammar');
     const msEnGrammar = msEnLessons.filter((l) => l.lessonKind === 'grammar');
-    expect(enMsGrammar.length).toBeGreaterThanOrEqual(10);
-    expect(msEnGrammar.length).toBeGreaterThanOrEqual(10);
+    expect(enMsGrammar.length).toBeGreaterThanOrEqual(20);
+    expect(msEnGrammar.length).toBeGreaterThanOrEqual(20);
     for (const g of [...enMsGrammar, ...msEnGrammar]) {
       expect(g.grammarConcept?.memoryRule.length).toBeGreaterThan(10);
       expect(g.exercises.length).toBeGreaterThanOrEqual(5);
@@ -32,8 +32,8 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
 
     const enMsListening = enMsLessons.filter((l) => l.lessonKind === 'listening');
     const msEnListening = msEnLessons.filter((l) => l.lessonKind === 'listening');
-    expect(enMsListening.length).toBe(12);
-    expect(msEnListening.length).toBe(12);
+    expect(enMsListening.length).toBe(22);
+    expect(msEnListening.length).toBe(22);
     for (const l of [...enMsListening, ...msEnListening]) {
       expect(l.exercises.length).toBe(5);
       expect(l.order).toBeGreaterThan(1); // Never placed at the start of Unit 1

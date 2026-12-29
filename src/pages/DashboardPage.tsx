@@ -28,6 +28,11 @@ import { RoadmapScenery, RoadmapTrailDecor } from '../components/RoadmapScenery'
 import { useAppState } from '../context/AppStateContext';
 import { useOptionalAuth } from '../context/AuthContext';
 import { getCourse, getPlayableLessons } from '../curriculum';
+import {
+  CEFR_HONEST_DISCLAIMER_EN,
+  CEFR_HONEST_DISCLAIMER_MS,
+  getLocalizedChapterCopy,
+} from '../curriculum/chapters';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { computeCourseProgression, type LessonRoadmapStatus } from '../engine/progression';
 import {
@@ -76,6 +81,14 @@ export function DashboardPage() {
   const progression = computeCourseProgression(activeCourse.id, state.progress, {
     isAuthenticated,
   });
+  const [selectedChapterOrder, setSelectedChapterOrder] = useState<number>(
+    () => progression.activeChapterOrder,
+  );
+  const selectedChapterStatus =
+    progression.chapters.find((c) => c.chapter.order === selectedChapterOrder) ??
+    progression.chapters[0];
+  const visibleUnits = selectedChapterStatus?.units ?? progression.units;
+
   const currentLesson = progression.currentLesson;
   const currentLessonStatus = currentLesson ? progression.lessonsById[currentLesson.id] : null;
   const activeUnitStatus =
@@ -253,9 +266,141 @@ export function DashboardPage() {
         </Link>
       )}
 
-      {/* Continuous Connected Malaysian Adventure Roadmap (Units 1–3) */}
+      {/* Chapter Selector (5-Chapter A1 -> A2 -> B1 Architecture) */}
+      <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '10px' }} aria-label="Course chapters">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <h2 style={{ fontSize: '0.96rem', margin: 0 }}>
+            {isMsUi ? 'Bab Kursus' : 'Course Chapters'}
+          </h2>
+          <span className="badge badge-standard" style={{ fontSize: '0.75rem' }}>
+            {selectedChapterStatus.chapter.cefrTarget}
+          </span>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label={isMsUi ? 'Pilih bab pembelajaran' : 'Select learning chapter'}
+          style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px' }}
+        >
+          {progression.chapters.map((chStatus) => {
+            const chCopy = getLocalizedChapterCopy(chStatus.chapter, activeCourse.id);
+            const isSelected = chStatus.chapter.order === selectedChapterOrder;
+            return (
+              <button
+                key={chStatus.chapter.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                data-chapter-tab={chStatus.chapter.id}
+                onClick={() => setSelectedChapterOrder(chStatus.chapter.order)}
+                className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
+                style={{
+                  minHeight: '44px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  gap: '6px',
+                  opacity: chStatus.isPublished ? 1 : 0.78,
+                }}
+              >
+                {chStatus.isCompleted ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : !chStatus.isUnlocked ? (
+                  <Lock size={13} aria-hidden="true" />
+                ) : null}
+                <span>
+                  {isMsUi ? `Bab ${chStatus.chapter.order}` : `Ch ${chStatus.chapter.order}`}: {chCopy.title}
+                </span>
+                <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>
+                  {chStatus.isPublished
+                    ? `${chStatus.completedUnitsCount}/${chStatus.totalUnitsCount}`
+                    : isMsUi
+                      ? 'Akan Datang'
+                      : 'Soon'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {(() => {
+          const copy = getLocalizedChapterCopy(selectedChapterStatus.chapter, activeCourse.id);
+          return (
+            <div style={{ display: 'grid', gap: '4px' }}>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+                <strong>
+                  {isMsUi ? `Bab ${selectedChapterStatus.chapter.order}` : `Chapter ${selectedChapterStatus.chapter.order}`}:{' '}
+                  {copy.title}
+                </strong>{' '}
+                — {copy.cefrDescriptor}
+              </p>
+              <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: 0 }}>
+                {copy.disclaimer}
+              </p>
+            </div>
+          );
+        })()}
+      </section>
+
+      {/* Coming Soon Banner for Chapters 3-5 */}
+      {!selectedChapterStatus.isPublished && (
+        <section className="card card-padded" style={{ textAlign: 'center', display: 'grid', gap: '10px', justifyItems: 'center', marginBottom: '16px' }} aria-label="Chapter coming soon">
+          <span className="badge badge-neutral">
+            {isMsUi ? 'Akan Datang' : 'Coming Soon'} · {selectedChapterStatus.chapter.cefrTarget}
+          </span>
+          <RimauMascot size="sm" mood="thinking" />
+          <h2 style={{ fontSize: '1.15rem', margin: 0 }}>
+            {getLocalizedChapterCopy(selectedChapterStatus.chapter, activeCourse.id).title}
+          </h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', maxWidth: '46ch', margin: 0 }}>
+            {getLocalizedChapterCopy(selectedChapterStatus.chapter, activeCourse.id).subtitle}
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => setSelectedChapterOrder(progression.activeChapterOrder)}
+          >
+            {isMsUi ? `Kembali ke Bab ${progression.activeChapterOrder}` : `Back to Chapter ${progression.activeChapterOrder}`}
+          </button>
+        </section>
+      )}
+
+      {/* Locked Chapter Banner (e.g. Chapter 2 before Chapter 1 mastery is completed) */}
+      {selectedChapterStatus.isPublished && !selectedChapterStatus.isUnlocked && (
+        <section className="card card-padded" style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }} aria-label="Chapter locked notice">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <Lock size={18} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)', flexShrink: 0 }} />
+            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              {selectedChapterStatus.requiresAccount
+                ? isMsUi
+                  ? 'Cipta akaun percuma untuk meneruskan melangkaui Unit 1 dan membuka Bab 2.'
+                  : 'Create a free account to progress past Unit 1 and unlock Chapter 2.'
+                : isMsUi
+                  ? `Lengkapkan Bab ${selectedChapterStatus.requiresPreviousChapter ?? 1} dan cabaran penguasaannya untuk membuka Bab ${selectedChapterStatus.chapter.order}.`
+                  : `Complete Chapter ${selectedChapterStatus.requiresPreviousChapter ?? 1} and its mastery challenge to unlock Chapter ${selectedChapterStatus.chapter.order}.`}
+            </p>
+          </div>
+          {selectedChapterStatus.requiresAccount ? (
+            <Link to="/auth?mode=register" className="btn btn-primary btn-sm">
+              {isMsUi ? 'Cipta Akaun Percuma' : 'Create Free Account'}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setSelectedChapterOrder(selectedChapterStatus.requiresPreviousChapter ?? 1)}
+            >
+              {isMsUi
+                ? `Buka Bab ${selectedChapterStatus.requiresPreviousChapter ?? 1}`
+                : `Go to Chapter ${selectedChapterStatus.requiresPreviousChapter ?? 1}`}
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Continuous Connected Malaysian Adventure Roadmap (One Roadmap Per Chapter) */}
+      {selectedChapterStatus.isPublished && (
       <section className="adventure-roadmap" aria-label="Malaysian adventure learning roadmap">
-        {progression.units.map((unitStatus, unitIdx) => {
+        {visibleUnits.map((unitStatus, unitIdx) => {
           const { unit, isCompleted, completedCount, totalPlayableCount, isActiveUnit } = unitStatus;
           const world = getRoadmapWorldForUnit(unit.order);
           const worldCopy = getLocalizedWorldCopy(world, activeCourse.id);
@@ -269,7 +414,7 @@ export function DashboardPage() {
           const lastPt = getStopPoint(Math.max(0, unitCount - 1), unitCount);
           const gradId = `trail-grad-${unit.id}`;
 
-          const nextUnitObj = progression.units[unitIdx + 1];
+          const nextUnitObj = visibleUnits[unitIdx + 1];
           const nextWorld = nextUnitObj ? getRoadmapWorldForUnit(nextUnitObj.unit.order) : null;
           const nextWorldCopy = nextWorld
             ? getLocalizedWorldCopy(nextWorld, activeCourse.id)
@@ -847,6 +992,7 @@ export function DashboardPage() {
           );
         })}
       </section>
+      )}
 
       {/* Extensible Horizon: Upcoming Malaysian Regional Worlds (Preview Only) */}
       <section className="card future-worlds-card" aria-label="Upcoming Malaysian destinations">
@@ -900,10 +1046,59 @@ export function DashboardPage() {
         </summary>
 
         <div className="passport-drawer-body">
+          {/* Chapter-Level Travel Passport Achievements */}
+          <div style={{ marginBottom: '14px' }}>
+            <h3 style={{ fontSize: '0.88rem', marginBottom: '6px' }}>
+              {isMsUi ? 'Cop Penguasaan Bab (Sasaran CEFR)' : 'Chapter Mastery Seals (CEFR Targets)'}
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+              {progression.chapters.map((chStatus) => {
+                const copy = getLocalizedChapterCopy(chStatus.chapter, activeCourse.id);
+                return (
+                  <div
+                    key={chStatus.chapter.id}
+                    data-chapter-seal={chStatus.chapter.id}
+                    style={{
+                      padding: '10px',
+                      borderRadius: '10px',
+                      border: `1.5px solid ${chStatus.isCompleted ? chStatus.chapter.accentColor : 'var(--border-subtle)'}`,
+                      background: chStatus.isCompleted ? 'var(--brand-primary-soft)' : 'var(--bg-subtle)',
+                      opacity: chStatus.isPublished ? 1 : 0.72,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: chStatus.chapter.accentColor }}>
+                        {chStatus.chapter.passportAchievement.code}
+                      </span>
+                      <span className="badge badge-neutral" style={{ fontSize: '0.68rem' }}>
+                        {chStatus.chapter.cefrTarget}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>{copy.passportTitle}</div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {chStatus.isCompleted
+                        ? isMsUi
+                          ? 'Diperoleh!'
+                          : 'Earned!'
+                        : chStatus.isPublished
+                          ? `${chStatus.completedUnitsCount}/${chStatus.totalUnitsCount} ${isMsUi ? 'unit' : 'units'}`
+                          : isMsUi
+                            ? 'Akan Datang'
+                            : 'Coming Soon'}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+              {isMsUi ? CEFR_HONEST_DISCLAIMER_MS : CEFR_HONEST_DISCLAIMER_EN}
+            </p>
+          </div>
+
           <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
             {isMsUi
-              ? 'Lengkapkan kesemua 5 hentian dalam mana-mana unit untuk membuka cop destinasi berwarna.'
-              : 'Complete all 5 stops inside any unit to collect its colorful LearnMalayLah travel stamp locally.'}
+              ? 'Lengkapkan semua hentian dalam mana-mana unit untuk membuka cop destinasi berwarna.'
+              : 'Complete all stops inside any unit to collect its colorful LearnMalayLah travel stamp locally.'}
           </p>
           <div className="passport-stamps-grid">
             {activeCourse.units.map((unit) => {
