@@ -51,17 +51,64 @@ export async function apiFetchJson<T>(
   }
 }
 
-export async function fetchPublicRuntimeConfig(): Promise<RuntimeConfig | null> {
-  const res = await apiFetchJson<{ config: RuntimeConfig }>('/api/config/public');
-  return res.ok && res.data ? res.data.config : null;
+const CONFIG_CACHE_TTL_MS = 5 * 60 * 1000;
+let cachedRuntimeConfig: { value: RuntimeConfig | null; fetchedAt: number } | null = null;
+let inflightConfigPromise: Promise<RuntimeConfig | null> | null = null;
+
+export async function fetchPublicRuntimeConfig(forceRefresh = false): Promise<RuntimeConfig | null> {
+  const now = Date.now();
+  if (!forceRefresh && cachedRuntimeConfig && now - cachedRuntimeConfig.fetchedAt < CONFIG_CACHE_TTL_MS) {
+    return cachedRuntimeConfig.value;
+  }
+  if (!forceRefresh && inflightConfigPromise) {
+    return inflightConfigPromise;
+  }
+  inflightConfigPromise = apiFetchJson<{ config: RuntimeConfig }>('/api/config/public')
+    .then((res) => {
+      const value = res.ok && res.data ? res.data.config : null;
+      cachedRuntimeConfig = { value, fetchedAt: Date.now() };
+      return value;
+    })
+    .finally(() => {
+      inflightConfigPromise = null;
+    });
+  return inflightConfigPromise;
 }
+
+export interface PublishedCurriculumRelease {
+  version: number;
+  label: string;
+  publishedAt: number | null;
+  payload: { rows?: unknown[] };
+}
+
+export async function fetchPublishedCurriculumRelease(): Promise<PublishedCurriculumRelease | null> {
+  const res = await apiFetchJson<{ release: PublishedCurriculumRelease | null }>(
+    '/api/curriculum/published',
+  );
+  return res.ok && res.data ? res.data.release : null;
+}
+
+export async function fetchAudioOverridesMap(): Promise<Record<string, number>> {
+  const res = await apiFetchJson<{ overrides: Record<string, number> }>('/api/audio/overrides');
+  return res.ok && res.data && res.data.overrides ? res.data.overrides : {};
+}
+
+const ANALYTICS_DEDUP_MS = 60_000;
+const recentAnalyticsMap = new Map<string, number>();
 
 /**
  * Privacy-conscious, fire-and-forget aggregated analytics counter.
+ * Deduplicates identical (event, dimension) pings within 60s to preserve D1 free-tier writes.
  * Never collects PII, raw audio, or transcripts, and NEVER blocks or disrupts learning.
  */
 export function trackAnalyticsEvent(event: string, dimension: string = 'all'): void {
   if (typeof window === 'undefined' || !navigator.onLine) return;
+  const key = `${event}::${dimension}`;
+  const now = Date.now();
+  const prev = recentAnalyticsMap.get(key) ?? 0;
+  if (now - prev < ANALYTICS_DEDUP_MS) return;
+  recentAnalyticsMap.set(key, now);
   void apiFetchJson('/api/analytics/event', {
     method: 'POST',
     body: { event, dimension },

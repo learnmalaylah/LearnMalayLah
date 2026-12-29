@@ -22,30 +22,62 @@ This manual enables you to operate, update, deploy, and recover LearnMalayLah in
 
 ## 2. Managing the App Without Code via `/#/admin`
 
-### One-Time Owner Authorization
-1. Sign in at `https://learnmalaylah.learnmalaylah.workers.dev/#/auth` and visit `/#/admin`.
-2. Copy your Firebase UID from the fail-closed `403` screen.
-3. Run once:
+### Step-by-Step: Authorizing Your Owner UID Tomorrow (2 Minutes)
+1. Open `https://learnmalaylah.learnmalaylah.workers.dev/#/auth` and sign in with your permanent LearnMalayLah owner account.
+2. Navigate to `https://learnmalaylah.learnmalaylah.workers.dev/#/admin`.
+3. Copy your exact **Firebase UID** shown on the fail-closed `403` screen.
+4. In any terminal (MacBook or cloud agent) with a scoped `CLOUDFLARE_API_TOKEN`, run:
    ```bash
    CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put OWNER_ADMIN_UIDS
    ```
+   Paste your UID and press Enter. Refresh `/#/admin` — full owner controls unlock immediately.
 
-### What You Can Control Live in `/#/admin`
-- **Curriculum Editor (CSV)**: Download the CSV template, add/edit lessons or vocabulary, click **Validate (Dry Run)**, save a versioned draft, **Publish** live, or **Rollback** to any earlier release — no code deploy needed.
-- **Audio Review**: Track human review status of the 351 audio clips (`unreviewed` → `approved` / `needs-fix`).
-- **Hearts & Ads**: Adjust max hearts, refill interval, practice reward (`+2`), emergency kill switch, and ad settings. *(Note: live rewarded ads remain server-blocked until cryptographic SSV is implemented — see Section 6.)*
+### How to Edit or Add Lessons Without an AI Coding Assistant
+1. Open **`/#/admin` → Curriculum**.
+2. Click **Export EN→MS CSV** or **Export MS→EN CSV** (or **CSV Template** for a brand-new unit/lesson).
+3. Open the `.csv` file in **Google Sheets** or **Microsoft Excel**. Edit prompts, answers, translations, hints, or duplicate rows with new `lessonId` / `exerciseId` values.
+4. Paste the updated CSV back into the editor, click **Validate CSV (Dry Run)** to confirm `0 errors`, give it a release label, and click **Save Versioned Draft**.
+5. Click **Publish** on your draft. Published lessons automatically merge into the live learner app (`PlatformRuntimeHydrator` → `applyPublishedCurriculumOverlay`) on next load — and you can click **Publish** on any earlier version to roll back instantly.
+
+### How to Upload Replacement Audio Recordings (No Gemini TTS Needed)
+1. Record a short, clear clip (e.g., on your phone Voice Memos or Audacity) and save/export as **MP3, M4A, WAV, WebM, or OGG** (`<= 128 KB`, typically 1–5 seconds).
+2. Open **`/#/admin` → Audio**. Check the top banner for any missing audio references, or search by `audioId`.
+3. Click **Replace (≤128KB)** next to the clip and select your recording.
+4. It uploads directly to Cloudflare D1 (`audio_overrides`), streams via `/api/audio/override/:audioId` (1-hour edge cache), and plays immediately in both Normal and Slow (`0.72×`) modes across the learner app. Click **Revert** anytime to restore the bundled default MP3.
+
+### Other Live `/#/admin` Controls
+- **Hearts & Ads**: Adjust max hearts, auto-refill minutes, practice reward (`+2`), emergency kill switch, and ad metadata. *(Live rewarded ads remain server-blocked by `REWARDED_AD_SSV_ENABLED` until cryptographic SSV is implemented.)*
 - **AI Speaking**: Toggle public speaking, adjust per-user cap (hard-clamped `<= 10/day`) and global Neuron cap (hard-clamped `<= 8,000/day`), or trigger **Emergency Disable**.
-- **Feedback Inbox & Users**: Triage tester bug reports, search learners, suspend/restore accounts, toggle `premium-preview` entitlements (zero billing), and inspect immutable `admin_audit_logs`.
-- **App Settings**: Maintenance mode, Private Beta mode, global announcement banner, leaderboards ON/OFF, friends ON/OFF.
+- **Users & Moderation**: Search learners by username/UID, suspend/restore abusive accounts (strictly enforced server-side with `HTTP 403` on learner mutations/social APIs while preserving progress & self-delete), toggle `premium-preview` entitlements (zero billing), and inspect `admin_audit_logs`.
+- **Feedback & Maintenance Mode**: Triage tester bug reports (`new` → `resolved`), post a global announcement banner, or enable **Maintenance Mode** (displays a clean maintenance screen to learners while keeping `/#/admin` and `/#/auth` open for you).
 
 ---
 
-## 3. Working With Free Antigravity or Another AI Coding Assistant
+## 3. Free Tools, Credential Renewal, MacBook Backup & Multi-Account Continuity
 
-When opening a fresh session (with no memory of previous chats), give the assistant this starter prompt:
-> *"Clone/open `learnmalaylah/LearnMalayLah` on `main`. Read `AGENTS.md`, `NEXT_TASK.md`, `docs/OWNER_MANUAL.md`, and `docs/AI_FINAL_HANDOFF.md` before making changes. Maintain AED 0 spend and run `npm run typecheck && npm run lint && npm run test && npm run curriculum:validate && npm run build && npm run audio:validate -- --check-dist` before committing."*
+### Managing With Free Development Tools (Zero Subscription Cost)
+- **Light edits (copy, docs, CSV)**: Edit directly in the GitHub web editor (`github.com/learnmalaylah/LearnMalayLah`) — pushing to `main` triggers Cloudflare Workers Builds automatically.
+- **Code edits with free AI**: Use **free Antigravity**, VS Code, or any free coding assistant with this starter prompt:
+  > *"Open `learnmalaylah/LearnMalayLah` on `main`. Read `AGENTS.md`, `NEXT_TASK.md`, `docs/OWNER_MANUAL.md`, `docs/FREE_TIER_OPTIMIZATION.md`, and `docs/AI_FINAL_HANDOFF.md`. Maintain AED 0 spend and run `npm run typecheck && npm run lint && npm run test && npm run curriculum:validate && npm run build && npm run audio:validate -- --check-dist` before committing."*
 
-Never paste API tokens, passwords, or private keys into chat or Git files. Provide a scoped `CLOUDFLARE_API_TOKEN` only via secure credential storage when deploying or applying D1 migrations.
+### Cloning & Backing Up the Entire Project on Your MacBook
+```bash
+git clone https://github.com/learnmalaylah/LearnMalayLah.git
+cd LearnMalayLah
+git fetch --all --tags
+# Optional: export a local D1 SQL backup whenever you want an offline copy
+CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler d1 export learnmalaylah-db --remote --output=backup-d1-$(date +%Y%m%d).sql
+```
+*(Never commit `.sql` backups, `.env` files, or API tokens to Git.)*
+
+### Securely Renewing Temporary Cloudflare API Tokens
+1. Go to **Cloudflare Dashboard → My Profile → API Tokens → Create Token**.
+2. Grant minimal scopes only: `Account → Workers Scripts: Edit`, `Account → D1: Edit`, `Account → Account Settings: Read`.
+3. Set an expiration date (e.g., 7–30 days), store it only in secure credential storage (never paste in chat or Git), and revoke it immediately when finished.
+
+### Continuing From Another Google Account Without Transferring Production Ownership
+- Keep **GitHub** (`learnmalaylah/LearnMalayLah`), **Firebase** (`learnmalaylah-85c6b`), and **Cloudflare** (`3ddb499a5adc63d83f23077e65f3fc05`) permanently under your primary LearnMalayLah owner account — do **not** transfer them.
+- From a new Google / Antigravity account, simply connect GitHub (or clone the repo) and push verified commits to `main`. Cloudflare Workers Builds will deploy automatically using your existing owner account's connection, and you only supply a short-lived Cloudflare token when running D1 migrations or Wrangler secrets.
 
 ---
 

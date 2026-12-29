@@ -25,11 +25,17 @@ import { COURSE_LIST } from '../curriculum';
 import { STATIC_AUDIO_MANIFEST } from '../curriculum/audioManifest';
 import { CHAPTER_DEFINITIONS } from '../curriculum/chapters';
 import {
+  exportLessonsToCsv,
   generateCurriculumCsvTemplate,
   validateCurriculumCsv,
   type CsvImportValidationResult,
 } from '../engine/curriculumImport';
-import { apiFetchJson, type RuntimeConfig } from '../engine/platformApi';
+import {
+  apiFetchJson,
+  fetchAudioOverridesMap,
+  type RuntimeConfig,
+} from '../engine/platformApi';
+import { setRuntimeAudioOverrides } from '../engine/speech';
 
 type AdminTab = 'overview' | 'users' | 'curriculum' | 'audio' | 'hearts-ads' | 'ai-settings' | 'feedback';
 
@@ -108,6 +114,7 @@ export default function AdminPage() {
   const [releases, setReleases] = useState<ReleaseRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditRow[]>([]);
   const [audioStatuses, setAudioStatuses] = useState<Record<string, string>>({});
+  const [audioOverrides, setAudioOverrides] = useState<Record<string, number>>({});
   const [audioSearch, setAudioSearch] = useState('');
 
   // Curriculum CSV editor state
@@ -169,13 +176,18 @@ export default function AdminPage() {
         const cRes = await apiFetchJson<{ releases: ReleaseRow[] }>('/api/admin/curriculum', { requireAuth: true });
         if (cRes.ok && cRes.data) setReleases(cRes.data.releases);
       } else if (tab === 'audio') {
-        const auRes = await apiFetchJson<{ statuses: Array<{ audio_id: string; status: string }> }>(
-          '/api/admin/audio',
-          { requireAuth: true },
-        );
+        const [auRes, ovMap] = await Promise.all([
+          apiFetchJson<{ statuses: Array<{ audio_id: string; status: string }> }>(
+            '/api/admin/audio',
+            { requireAuth: true },
+          ),
+          fetchAudioOverridesMap(),
+        ]);
         if (auRes.ok && auRes.data) {
           setAudioStatuses(Object.fromEntries(auRes.data.statuses.map((s) => [s.audio_id, s.status])));
         }
+        setAudioOverrides(ovMap);
+        setRuntimeAudioOverrides(ovMap);
       }
     },
     [authStatus, feedbackFilter, userQuery],
@@ -322,6 +334,126 @@ export default function AdminPage() {
     });
     if (res.ok) {
       setAudioStatuses((prev) => ({ ...prev, [audioId]: nextStatus }));
+    }
+  };
+
+  const missingAudioIds = useMemo(() => {
+    const missing = new Set<string>();
+    for (const course of COURSE_LIST) {
+      for (const unit of course.units) {
+        for (const lesson of unit.lessons) {
+          for (const v of lesson.vocabulary) {
+            if (v.audioId && !STATIC_AUDIO_MANIFEST[v.audioId] && !audioOverrides[v.audioId]) {
+              missing.add(v.audioId);
+            }
+          }
+          for (const ex of lesson.exercises) {
+            const aid = 'audioId' in ex ? ex.audioId : undefined;
+            if (aid && !STATIC_AUDIO_MANIFEST[aid] && !audioOverrides[aid]) {
+              missing.add(aid);
+            }
+          }
+        }
+      }
+    }
+    return Array.from(missing);
+  }, [audioOverrides]);
+
+  const handleExportCourseCsv = (courseIdx: 0 | 1) => {
+    const course = COURSE_LIST[courseIdx];
+    const exportRows = course.units.slice(0, 3).flatMap((unit) =>
+      unit.lessons.map((lesson) => ({
+        courseId: course.id,
+        unitId: unit.id,
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
+        objective: lesson.objective,
+        durationMinutes: lesson.estimatedMinutes,
+        chapterId: unit.order <= 10 ? 'chapter-1' : 'chapter-2',
+        exercises: lesson.exercises.map((ex) => ({
+          id: ex.id,
+          type: ex.type,
+          prompt: ex.prompt,
+          standardAnswer: 'standardAnswer' in ex ? ex.standardAnswer : undefined,
+          acceptedVariants: 'acceptedVariants' in ex ? ex.acceptedVariants : undefined,
+          correctOptionId: 'correctOptionId' in ex ? ex.correctOptionId : undefined,
+          options: 'options' in ex ? ex.options : undefined,
+          explanation: ex.explanation,
+          hint: 'hint' in ex && typeof ex.hint === 'string' ? ex.hint : undefined,
+          audioId: 'audioId' in ex && typeof ex.audioId === 'string' ? ex.audioId : undefined,
+          reviewStatus: ex.reviewStatus,
+        })),
+      })),
+    );
+    const csv = exportLessonsToCsv(exportRows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `learnmalaylah-${course.id}-units-1-3.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusBanner(`Exported ${course.id} Units 1–3 to CSV for spreadsheet editing.`);
+  };
+
+  const handleUploadAudioOverride = async (audioId: string, file: File | null) => {
+    if (!file) return;
+    setStatusBanner(null);
+    setErrorBanner(null);
+    if (file.size > 131_072) {
+      setErrorBanner(`"${file.name}" is ${(file.size / 1024).toFixed(1)} KB — max allowed is 128 KB.`);
+      return;
+    }
+    const allowedMimes = new Set([
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/wav',
+      'audio/webm',
+      'audio/ogg',
+    ]);
+    const mimeType = (file.type || 'audio/mpeg').toLowerCase();
+    if (!allowedMimes.has(mimeType)) {
+      setErrorBanner(`Unsupported audio type "${mimeType}". Use MP3, M4A, WAV, WebM, or OGG.`);
+      return;
+    }
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    const dataBase64 = btoa(binary);
+    const res = await apiFetchJson<{ ok: boolean; updatedAt: number }>(
+      `/api/admin/audio/${encodeURIComponent(audioId)}/override`,
+      {
+        method: 'PUT',
+        requireAuth: true,
+        body: { mimeType, dataBase64 },
+      },
+    );
+    if (res.ok && res.data) {
+      const next = { ...audioOverrides, [audioId]: res.data.updatedAt };
+      setAudioOverrides(next);
+      setRuntimeAudioOverrides(next);
+      setStatusBanner(`Uploaded replacement recording for "${audioId}" (${(file.size / 1024).toFixed(1)} KB). Live immediately.`);
+    } else {
+      setErrorBanner(res.error ?? 'Failed to upload replacement audio.');
+    }
+  };
+
+  const handleRevertAudioOverride = async (audioId: string) => {
+    const res = await apiFetchJson(`/api/admin/audio/${encodeURIComponent(audioId)}/override`, {
+      method: 'DELETE',
+      requireAuth: true,
+    });
+    if (res.ok) {
+      const next = { ...audioOverrides };
+      delete next[audioId];
+      setAudioOverrides(next);
+      setRuntimeAudioOverrides(next);
+      setStatusBanner(`Reverted "${audioId}" back to bundled default MP3.`);
     }
   };
 
@@ -620,9 +752,17 @@ export default function AdminPage() {
                     Create or update lessons by chapter without editing TypeScript. Dry-run validates every row before saving a versioned draft.
                   </p>
                 </div>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadTemplate}>
-                  <Download size={14} /> Download CSV Template
-                </button>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadTemplate}>
+                    <Download size={14} /> CSV Template
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleExportCourseCsv(0)}>
+                    <Download size={14} /> Export EN→MS CSV
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleExportCourseCsv(1)}>
+                    <Download size={14} /> Export MS→EN CSV
+                  </button>
+                </div>
               </div>
 
               <input
@@ -693,7 +833,14 @@ export default function AdminPage() {
         {activeTab === 'audio' && (
           <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Audio Quality &amp; Review Manager ({Object.keys(STATIC_AUDIO_MANIFEST).length} clips)</h2>
+              <div>
+                <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Audio Quality &amp; Replacement Manager ({Object.keys(STATIC_AUDIO_MANIFEST).length} clips)</h2>
+                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: missingAudioIds.length > 0 ? 'var(--accent-hibiscus-ink)' : 'var(--brand-primary-ink)' }}>
+                  {missingAudioIds.length === 0
+                    ? `0 missing audio references detected · ${Object.keys(audioOverrides).length} custom owner replacement(s) active`
+                    : `${missingAudioIds.length} missing audio reference(s): ${missingAudioIds.slice(0, 5).join(', ')}`}
+                </p>
+              </div>
               <input
                 type="search"
                 placeholder="Filter by audio ID or phrase…"
@@ -706,16 +853,40 @@ export default function AdminPage() {
             <div style={{ display: 'grid', gap: '8px' }}>
               {audioClipList.map((clip) => {
                 const review = audioStatuses[clip.audioId] ?? 'unreviewed';
+                const hasOverride = Boolean(audioOverrides[clip.audioId]);
                 return (
                   <div key={clip.audioId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
                     <div style={{ minWidth: '200px', flex: 1 }}>
-                      <strong>{clip.audioId}</strong>
+                      <strong>{clip.audioId}</strong>{' '}
+                      {hasOverride && <span className="badge badge-formal" style={{ fontSize: '0.68rem' }}>Custom Upload</span>}
                       <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                         {clip.lang} · {clip.speaker} · Status: <strong>{review}</strong>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <AudioButton audioId={clip.audioId} text={clip.audioId} lang={clip.lang} showSlow compact />
+                      <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer', margin: 0 }}>
+                        Replace (≤128KB)
+                        <input
+                          type="file"
+                          accept="audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg,.mp3,.m4a,.wav,.webm,.ogg"
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            void handleUploadAudioOverride(clip.audioId, f);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {hasOverride && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => void handleRevertAudioOverride(clip.audioId)}
+                        >
+                          Revert
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"

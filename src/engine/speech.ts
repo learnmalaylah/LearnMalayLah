@@ -53,6 +53,19 @@ const MAX_RAM_AUDIO_ENTRIES = 40;
 const decodedBufferCache = new Map<string, AudioBuffer>();
 const prefetchedArrayBufferCache = new Map<string, ArrayBuffer>();
 const inflightPrefetchMap = new Map<string, Promise<ArrayBuffer | null>>();
+let runtimeAudioOverrides: Record<string, number> = {};
+
+/** Registers owner-uploaded replacement audio clips from `/api/audio/overrides`. */
+export function setRuntimeAudioOverrides(overrides: Record<string, number>): void {
+  runtimeAudioOverrides = { ...overrides };
+}
+
+export function getRuntimeAudioOverrideUrl(audioId?: string): string | null {
+  if (!audioId) return null;
+  const ver = runtimeAudioOverrides[audioId];
+  if (!ver) return null;
+  return `/api/audio/override/${encodeURIComponent(audioId)}?v=${ver}`;
+}
 
 function setBoundedCache<T>(cache: Map<string, T>, key: string, value: T): void {
   if (cache.has(key)) {
@@ -735,10 +748,15 @@ export function playLessonAudio(options: PlayAudioOptions): AudioPlaybackResult 
   activeProgressCb = onProgress ?? null;
 
   const staticAsset = getStaticAudioAsset(audioId);
+  const overrideUrl = getRuntimeAudioOverrideUrl(audioId);
   if (staticAsset && (typeof Audio !== 'undefined' || ctx)) {
-    const rawSrc = slow && staticAsset.slowSrc ? staticAsset.slowSrc : staticAsset.src;
-    const resolvedUrl = resolveStaticAudioUrl(rawSrc);
-    const playbackRate = slow && !staticAsset.slowSrc ? 0.72 : 1.0;
+    const rawSrc = overrideUrl
+      ? overrideUrl
+      : slow && staticAsset.slowSrc
+        ? staticAsset.slowSrc
+        : staticAsset.src;
+    const resolvedUrl = overrideUrl ? overrideUrl : resolveStaticAudioUrl(rawSrc);
+    const playbackRate = slow && (overrideUrl || !staticAsset.slowSrc) ? 0.72 : 1.0;
     const isBlobPreview = typeof window !== 'undefined' && window.location?.protocol === 'blob:';
 
     const playWebAudioOrInlineFallback = () => {

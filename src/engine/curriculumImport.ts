@@ -95,6 +95,79 @@ function escapeCsvCell(value: string): string {
   return value;
 }
 
+export interface ExportableLessonInput {
+  courseId: 'en-to-ms' | 'ms-to-en';
+  unitId: string;
+  lessonId: string;
+  lessonTitle: string;
+  objective: string;
+  durationMinutes: number;
+  chapterId?: string;
+  exercises: Array<{
+    id: string;
+    type: string;
+    prompt: string;
+    standardAnswer?: string;
+    acceptedVariants?: string[];
+    correctOptionId?: string;
+    options?: Array<{ id: string; label: string }>;
+    explanation: string;
+    hint?: string;
+    audioId?: string;
+    reviewStatus?: string;
+  }>;
+}
+
+/**
+ * Exports existing lessons to the exact CSV template format so owners can edit,
+ * duplicate, or extend lessons in Excel / Google Sheets without touching TypeScript.
+ */
+export function exportLessonsToCsv(lessons: ExportableLessonInput[]): string {
+  const lines: string[] = [CSV_TEMPLATE_HEADERS.join(',')];
+  for (const lesson of lessons) {
+    for (const ex of lesson.exercises) {
+      const answer =
+        ex.standardAnswer ??
+        ex.options?.find((o) => o.id === ex.correctOptionId)?.label ??
+        '';
+      const mappedType =
+        ex.type === 'guided-listening'
+          ? 'listening'
+          : ex.type === 'reading-comprehension'
+            ? 'reading'
+            : ex.type === 'speaking-prompt'
+              ? 'speaking'
+              : ex.type === 'multiple-choice' ||
+                  ex.type === 'translation' ||
+                  ex.type === 'vocab-recall' ||
+                  ex.type === 'fill-blank' ||
+                  ex.type === 'sentence-builder'
+                ? ex.type
+                : 'translation';
+      const row = [
+        lesson.courseId,
+        lesson.chapterId ?? 'chapter-1',
+        lesson.unitId,
+        lesson.lessonId,
+        lesson.lessonTitle,
+        lesson.objective,
+        String(lesson.durationMinutes || 4),
+        ex.id,
+        mappedType,
+        ex.prompt,
+        answer,
+        (ex.acceptedVariants ?? []).join('|'),
+        ex.explanation,
+        ex.hint ?? '',
+        ex.audioId ?? '',
+        ex.reviewStatus === 'VERIFIED' ? 'VERIFIED' : 'REVIEW_REQUIRED',
+      ];
+      lines.push(row.map(escapeCsvCell).join(','));
+    }
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 function parseCsvLine(line: string): string[] {
   const cells: string[] = [];
   let cur = '';

@@ -137,6 +137,7 @@ export function AppRoutes() {
   );
 }
 
+import { PlatformRuntimeHydrator } from './components/PlatformRuntimeHydrator';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import { initPwaInstallCapture } from './engine/pwaInstall';
 
@@ -149,6 +150,7 @@ export default function App() {
         <AuthProvider>
           <HashRouter>
             <MobilePreviewShell>
+              <PlatformRuntimeHydrator />
               <AppRoutes />
               <PwaUpdateBanner />
             </MobilePreviewShell>

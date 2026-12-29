@@ -1,4 +1,4 @@
-import { handlePlatformAndAdminRoutes } from './admin';
+import { handlePlatformAndAdminRoutes, isUserSuspended } from './admin';
 import { extractBearerToken, verifyFirebaseIdToken } from './auth';
 import { checkRateLimit } from './rateLimit';
 import type { D1Database, TokenVerifier, VerifiedAuthUser, WorkerEnv } from './types';
@@ -251,6 +251,22 @@ export function createWorkerHandler(options?: {
       }
       if (!authUser) {
         return jsonResponse({ error: 'Invalid or expired authentication token.' }, 401, origin);
+      }
+
+      // Enforce server-side account suspension on learner mutations & social endpoints
+      // (Read-only GET /api/profile and self-service DELETE /api/account remain permitted)
+      const allowWhileSuspended =
+        (url.pathname === '/api/profile' && request.method === 'GET') ||
+        (url.pathname === '/api/account' && request.method === 'DELETE');
+      if (!allowWhileSuspended && (await isUserSuspended(env.DB, authUser.uid))) {
+        return jsonResponse(
+          {
+            error:
+              'This account is currently suspended. Your progress is preserved; you may view your profile or delete your account.',
+          },
+          403,
+          origin,
+        );
       }
 
       const userRow = await ensureUserRow(env.DB, authUser, nowMs);

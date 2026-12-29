@@ -206,9 +206,33 @@ export async function ensureAdminPlatformSchema(db: D1Database): Promise<void> {
       updated_by TEXT,
       updated_at INTEGER NOT NULL
     )`,
+    `CREATE TABLE IF NOT EXISTS audio_overrides (
+      audio_id TEXT PRIMARY KEY NOT NULL,
+      mime_type TEXT NOT NULL,
+      data_base64 TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      updated_by TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
   ];
   await db.batch(statements.map((sql) => db.prepare(sql)));
   schemaInitialized = true;
+}
+
+/**
+ * Checks server-side whether an authenticated learner account is suspended.
+ * Fail-open if the moderation table does not exist yet on an unmigrated DB.
+ */
+export async function isUserSuspended(db: D1Database, uid: string): Promise<boolean> {
+  try {
+    const row = await db
+      .prepare('SELECT status FROM user_moderation WHERE uid = ?')
+      .bind(uid)
+      .first<{ status: string }>();
+    return row?.status === 'suspended';
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -430,7 +454,14 @@ export async function handlePlatformAndAdminRoutes(params: {
   // 1. PUBLIC / LEARNER PLATFORM ROUTES (no admin privileges required)
   // =========================================================================
 
-  // GET /api/config/public
+  const cachedJson = (body: unknown, maxAgeSeconds: number = 60): Response => {
+    const res = json(body, 200);
+    const headers = new Headers(res.headers);
+    headers.set('Cache-Control', `public, max-age=${maxAgeSeconds}, stale-while-revalidate=300`);
+    return new Response(res.body, { status: 200, headers });
+  };
+
+  // GET /api/config/public (cached 60s to minimize D1 reads on free tier)
   if (url.pathname === '/api/config/public' && request.method === 'GET') {
     const config = await loadRuntimeConfig(db);
     const ssvVerified = env.REWARDED_AD_SSV_ENABLED === 'true';
@@ -443,10 +474,10 @@ export async function handlePlatformAndAdminRoutes(params: {
             liveRewardedAdsEnabled: false,
           },
         };
-    return json({ config: safeConfig, rewardedAdSsvConfigured: ssvVerified });
+    return cachedJson({ config: safeConfig, rewardedAdSsvConfigured: ssvVerified }, 60);
   }
 
-  // GET /api/curriculum/published
+  // GET /api/curriculum/published (cached 60s to minimize D1 reads)
   if (url.pathname === '/api/curriculum/published' && request.method === 'GET') {
     await ensureAdminPlatformSchema(db);
     const latest = await db
@@ -457,19 +488,61 @@ export async function handlePlatformAndAdminRoutes(params: {
          ORDER BY version DESC LIMIT 1`,
       )
       .first<{ version: number; label: string; payload_json: string; published_at: number }>();
-    if (!latest) return json({ release: null });
+    if (!latest) return cachedJson({ release: null }, 60);
     try {
-      return json({
-        release: {
-          version: latest.version,
-          label: latest.label,
-          publishedAt: latest.published_at,
-          payload: JSON.parse(latest.payload_json),
+      return cachedJson(
+        {
+          release: {
+            version: latest.version,
+            label: latest.label,
+            publishedAt: latest.published_at,
+            payload: JSON.parse(latest.payload_json),
+          },
         },
-      });
+        60,
+      );
     } catch {
-      return json({ release: null });
+      return cachedJson({ release: null }, 60);
     }
+  }
+
+  // GET /api/audio/overrides (public manifest of owner-uploaded audio replacements; cached 60s)
+  if (url.pathname === '/api/audio/overrides' && request.method === 'GET') {
+    await ensureAdminPlatformSchema(db);
+    const rows = await db
+      .prepare('SELECT audio_id, updated_at FROM audio_overrides ORDER BY updated_at DESC')
+      .all<{ audio_id: string; updated_at: number }>();
+    const overrides: Record<string, number> = {};
+    for (const r of rows.results) {
+      overrides[r.audio_id] = r.updated_at;
+    }
+    return cachedJson({ overrides }, 60);
+  }
+
+  // GET /api/audio/override/:audioId (public binary stream of owner-uploaded replacement clip; cached 1h)
+  const publicAudioOverrideMatch = url.pathname.match(/^\/api\/audio\/override\/([^/]+)$/);
+  if (publicAudioOverrideMatch && request.method === 'GET') {
+    await ensureAdminPlatformSchema(db);
+    const audioId = decodeURIComponent(publicAudioOverrideMatch[1]);
+    const row = await db
+      .prepare('SELECT mime_type, data_base64 FROM audio_overrides WHERE audio_id = ?')
+      .bind(audioId)
+      .first<{ mime_type: string; data_base64: string }>();
+    if (!row) return json({ error: 'Audio override not found.' }, 404);
+    const bin = atob(row.data_base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': row.mime_type,
+        'Cache-Control': 'public, max-age=3600',
+        'Access-Control-Allow-Origin': params.origin,
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   }
 
   // POST /api/feedback (authenticated or anonymous; XSS-safe plain text)
@@ -1069,6 +1142,55 @@ export async function handlePlatformAndAdminRoutes(params: {
   if (url.pathname === '/api/admin/audio' && request.method === 'GET') {
     const rows = await db.prepare('SELECT * FROM audio_review_status ORDER BY updated_at DESC').all();
     return json({ statuses: rows.results });
+  }
+
+  const audioOverrideMatch = url.pathname.match(/^\/api\/admin\/audio\/([^/]+)\/override$/);
+  if (audioOverrideMatch && request.method === 'PUT') {
+    const audioId = decodeURIComponent(audioOverrideMatch[1]).slice(0, 120);
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const mimeType = cleanText(body?.mimeType, 40).toLowerCase();
+    const dataBase64 = typeof body?.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+    const allowedMimes = new Set([
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/wav',
+      'audio/webm',
+      'audio/ogg',
+    ]);
+    if (!allowedMimes.has(mimeType)) {
+      return json({ error: 'Unsupported audio format. Use MP3, M4A, WAV, WebM, or OGG.' }, 400);
+    }
+    if (!dataBase64 || !/^[A-Za-z0-9+/=]+$/.test(dataBase64)) {
+      return json({ error: 'Invalid base64 audio payload.' }, 400);
+    }
+    const approxBytes = Math.floor((dataBase64.length * 3) / 4);
+    if (approxBytes < 128 || approxBytes > 131_072) {
+      return json({ error: 'Audio file must be between 128 bytes and 128 KB.' }, 413);
+    }
+    await db
+      .prepare(
+        `INSERT INTO audio_overrides (audio_id, mime_type, data_base64, size_bytes, updated_by, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(audio_id) DO UPDATE SET
+           mime_type = excluded.mime_type,
+           data_base64 = excluded.data_base64,
+           size_bytes = excluded.size_bytes,
+           updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`,
+      )
+      .bind(audioId, mimeType === 'audio/mp3' ? 'audio/mpeg' : mimeType, dataBase64, approxBytes, authUser.uid, nowMs)
+      .run();
+    await writeAuditLog(db, authUser.uid, 'upload_audio_override', audioId, { mimeType, sizeBytes: approxBytes }, nowMs);
+    return json({ ok: true, audioId, sizeBytes: approxBytes, updatedAt: nowMs });
+  }
+
+  if (audioOverrideMatch && request.method === 'DELETE') {
+    const audioId = decodeURIComponent(audioOverrideMatch[1]).slice(0, 120);
+    await db.prepare('DELETE FROM audio_overrides WHERE audio_id = ?').bind(audioId).run();
+    await writeAuditLog(db, authUser.uid, 'delete_audio_override', audioId, {}, nowMs);
+    return json({ ok: true, audioId });
   }
 
   const audioMatch = url.pathname.match(/^\/api\/admin\/audio\/([^/]+)$/);
