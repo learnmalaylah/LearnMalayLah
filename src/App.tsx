@@ -5,21 +5,32 @@ import { AppLayout } from './components/AppLayout';
 import { MobilePreviewShell } from './components/MobilePreviewShell';
 import { AppStateProvider } from './context/AppStateContext';
 import { AuthProvider } from './context/AuthContext';
-import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { HeartPracticePage } from './pages/HeartPracticePage';
 import { LandingPage } from './pages/LandingPage';
-import { LeaderboardPage } from './pages/LeaderboardPage';
-import { LessonPage } from './pages/LessonPage';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { ReferencePage } from './pages/ReferencePage';
-import { ReviewPage } from './pages/ReviewPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { TermsPage } from './pages/TermsPage';
 
 import { AI_LAB_ENABLED } from './ai/flags';
+
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const HeartPracticePage = lazy(() =>
+  import('./pages/HeartPracticePage').then((m) => ({ default: m.HeartPracticePage })),
+);
+const LeaderboardPage = lazy(() =>
+  import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })),
+);
+const LessonPage = lazy(() => import('./pages/LessonPage').then((m) => ({ default: m.LessonPage })));
+const OnboardingPage = lazy(() =>
+  import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const ReferencePage = lazy(() =>
+  import('./pages/ReferencePage').then((m) => ({ default: m.ReferencePage })),
+);
+const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })));
 
 const VoiceAuditionPage = lazy(() => import('./pages/VoiceAuditionPage'));
 const FeedbackLabPage = lazy(() => import('./pages/FeedbackLabPage'));
@@ -29,111 +40,44 @@ const AdminPage = lazy(() => import('./pages/AdminPage'));
 const FriendsPage = lazy(() => import('./pages/FriendsPage'));
 const PremiumPreviewPage = lazy(() => import('./pages/PremiumPreviewPage'));
 
+const RouteFallback = (
+  <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+    Loading…
+  </div>
+);
+
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/phone" element={<DashboardPage />} />
-      <Route path="/mobile" element={<DashboardPage />} />
-      <Route
-        path="/admin"
-        element={
-          <Suspense fallback={<div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>Loading Owner Administration...</div>}>
-            <AdminPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/friends"
-        element={
-          <Suspense fallback={<div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>Loading Friends &amp; Notifications...</div>}>
-            <FriendsPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/premium"
-        element={
-          <Suspense fallback={<div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>Loading Plans...</div>}>
-            <PremiumPreviewPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/audition"
-        element={
-          <Suspense
-            fallback={
-              <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
-                Loading voice audition samples...
-              </div>
-            }
-          >
-            <VoiceAuditionPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/lab"
-        element={
-          <Suspense
-            fallback={
-              <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
-                Loading Animation &amp; Feedback Lab...
-              </div>
-            }
-          >
-            <FeedbackLabPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/audio-review"
-        element={
-          <Suspense
-            fallback={
-              <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
-                Loading Audio Review Lab...
-              </div>
-            }
-          >
-            <AudioReviewPage />
-          </Suspense>
-        }
-      />
-      {AI_LAB_ENABLED ? (
-        <Route
-          path="/lab/speaking"
-          element={
-            <Suspense
-              fallback={
-                <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center' }}>
-                  Loading Speaking Lab…
-                </div>
-              }
-            >
-              <SpeakingLabPage />
-            </Suspense>
-          }
-        />
-      ) : null}
-      <Route path="/onboarding" element={<OnboardingPage />} />
-      <Route path="/auth" element={<AuthPage />} />
-      <Route path="/leaderboard" element={<LeaderboardPage />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/terms" element={<TermsPage />} />
-      <Route path="/practice-hearts" element={<HeartPracticePage />} />
-      <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
-      <Route element={<AppLayout />}>
-        <Route path="/learn" element={<DashboardPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/review" element={<ReviewPage />} />
-        <Route path="/vocabulary" element={<ReferencePage />} />
-        <Route path="/reference" element={<ReferencePage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Route>
-      <Route path="*" element={<LandingPage />} />
-    </Routes>
+    <Suspense fallback={RouteFallback}>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/phone" element={<DashboardPage />} />
+        <Route path="/mobile" element={<DashboardPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/premium" element={<PremiumPreviewPage />} />
+        <Route path="/audition" element={<VoiceAuditionPage />} />
+        <Route path="/lab" element={<FeedbackLabPage />} />
+        <Route path="/audio-review" element={<AudioReviewPage />} />
+        {AI_LAB_ENABLED ? <Route path="/lab/speaking" element={<SpeakingLabPage />} /> : null}
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/auth" element={<AuthPage />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/practice-hearts" element={<HeartPracticePage />} />
+        <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
+        <Route element={<AppLayout />}>
+          <Route path="/learn" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/review" element={<ReviewPage />} />
+          <Route path="/vocabulary" element={<ReferencePage />} />
+          <Route path="/reference" element={<ReferencePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
+        <Route path="*" element={<LandingPage />} />
+      </Routes>
+    </Suspense>
   );
 }
 

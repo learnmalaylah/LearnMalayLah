@@ -92,6 +92,56 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-firebase',
+              test: /[\\/]node_modules[\\/](firebase|@firebase)[\\/]/,
+              priority: 35,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'curriculum-en-ms-ch1',
+              test: /[\\/]src[\\/]curriculum[\\/]courses[\\/](en-ms-unit|en-ms-listening|chapter1-reading)/,
+              priority: 25,
+            },
+            {
+              name: 'curriculum-en-ms-ch2',
+              test: /[\\/]src[\\/]curriculum[\\/]courses[\\/]en-ms-chapter2/,
+              priority: 25,
+            },
+            {
+              name: 'curriculum-ms-en-ch1',
+              test: /[\\/]src[\\/]curriculum[\\/]courses[\\/](ms-en-unit|ms-en-listening)/,
+              priority: 25,
+            },
+            {
+              name: 'curriculum-ms-en-ch2',
+              test: /[\\/]src[\\/]curriculum[\\/]courses[\\/]ms-en-chapter2/,
+              priority: 25,
+            },
+            {
+              name: 'curriculum-meta',
+              test: /[\\/]src[\\/]curriculum[\\/](audioManifest|speakingExercises)/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

@@ -49,11 +49,11 @@ describe('LearnMalayLah user flows', () => {
     expect(screen.queryByRole('group', { name: /Course direction/i })).not.toBeInTheDocument();
 
     await user.click(screen.getAllByRole('link', { name: /Settings/i })[0]);
-    await user.click(await screen.findByRole('button', { name: /English \(BM\)/i }));
+    await user.click(await screen.findByRole('button', { name: /English \(BM\)/i }, { timeout: 4000 }));
     await user.click(screen.getAllByRole('link', { name: /Belajar/i })[0]);
 
     expect(
-      await screen.findByRole('heading', { name: /^Asas Bahasa Inggeris Harian$/i }),
+      await screen.findByRole('heading', { name: /^Asas Bahasa Inggeris Harian$/i }, { timeout: 4000 }),
     ).toBeInTheDocument();
   });
 
@@ -61,7 +61,7 @@ describe('LearnMalayLah user flows', () => {
     const user = userEvent.setup();
     renderAt('/lesson/en-to-ms/en-ms-u1-l1');
 
-    await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }));
+    await user.click(await screen.findByRole('button', { name: /Begin Lesson/i }, { timeout: 4000 }));
     await user.click(screen.getByRole('radio', { name: /Selamat pagi/i }));
     await user.click(screen.getByRole('button', { name: /Check Answer/i }));
 
