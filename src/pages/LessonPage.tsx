@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -799,6 +800,12 @@ function LessonSession({
                   <span>{lesson.courseId === 'ms-to-en' ? 'Dengar & Belajar' : 'Listen & Learn'}</span>
                 </span>
               )}
+              {lesson.lessonKind === 'reading' && (
+                <span className="lesson-listen-badge" data-reading-badge="true">
+                  <BookOpen size={14} aria-hidden="true" />
+                  <span>{lesson.courseId === 'ms-to-en' ? 'Baca & Faham' : 'Read & Understand'}</span>
+                </span>
+              )}
               <span
                 style={{
                   fontSize: '0.8rem',
@@ -816,6 +823,49 @@ function LessonSession({
               </p>
             </div>
 
+            {lesson.readingPassage && (
+              <div
+                className="card"
+                data-reading-passage-card="true"
+                style={{ padding: '12px 14px', display: 'grid', gap: '8px', background: 'var(--bg-subtle)' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: '0.9rem' }}>{lesson.readingPassage.title}</strong>
+                  <span className="badge badge-neutral" style={{ fontSize: '0.72rem', textTransform: 'capitalize' }}>
+                    {lesson.readingPassage.genre}
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.96rem', lineHeight: 1.55, color: 'var(--text-primary)' }}>
+                  {lesson.readingPassage.text}
+                </p>
+                {lesson.readingPassage.highlightedWords.length > 0 && (
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {lesson.readingPassage.highlightedWords.map((hw) => (
+                      <span key={hw.word} className="badge badge-neutral" style={{ fontSize: '0.75rem' }}>
+                        <strong>{hw.word}</strong>: {hw.meaning}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <details style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                      {lesson.courseId === 'ms-to-en' ? 'Lihat terjemahan (pilihan)' : 'Show translation (optional)'}
+                    </summary>
+                    <p style={{ margin: '6px 0 0', lineHeight: 1.45 }}>{lesson.readingPassage.translation}</p>
+                  </details>
+                  {lesson.readingPassage.audioId && lesson.readingPassage.audioText && (
+                    <AudioButton
+                      audioId={lesson.readingPassage.audioId}
+                      text={lesson.readingPassage.audioText}
+                      lang={lesson.readingPassage.audioLang ?? (lesson.courseId === 'ms-to-en' ? 'en-US' : 'ms-MY')}
+                      label={lesson.courseId === 'ms-to-en' ? 'Dengar (pilihan)' : 'Listen (optional)'}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+
             {lesson.grammarConcept && (
               <GrammarIntroPanel
                 concept={lesson.grammarConcept}
@@ -823,7 +873,7 @@ function LessonSession({
               />
             )}
 
-            {lesson.vocabulary.length > 0 && !lesson.grammarConcept && (
+            {lesson.vocabulary.length > 0 && !lesson.grammarConcept && !lesson.readingPassage && (
               <div style={{ display: 'grid', gap: '6px' }} aria-label="Lesson key phrases preview">
                 <h2 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   {lesson.courseId === 'ms-to-en' ? 'Frasa Utama' : 'Key Phrases'}

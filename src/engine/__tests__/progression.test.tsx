@@ -91,8 +91,8 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     const enProg = computeCourseProgression('en-to-ms', fresh.progress);
     const msProg = computeCourseProgression('ms-to-en', fresh.progress);
 
-    expect(enProg.totalPlayableCount).toBe(147);
-    expect(msProg.totalPlayableCount).toBe(145);
+    expect(enProg.totalPlayableCount).toBe(157);
+    expect(msProg.totalPlayableCount).toBe(155);
 
     for (const prog of [enProg, msProg]) {
       expect(prog.units.length).toBe(20);
@@ -235,8 +235,8 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     await user.click(screen.getByRole('button', { name: 'Complete All Unit 2' }));
 
     await waitFor(() => {
-      // 7 * 40 XP + 50 XP first-time Unit 2 bonus = 330 XP
-      expect(screen.getByTestId('xp').textContent).toBe(String(7 * 40 + UNIT_COMPLETION_BONUS_XP));
+      // 8 * 40 XP + 50 XP first-time Unit 2 bonus = 370 XP
+      expect(screen.getByTestId('xp').textContent).toBe(String(8 * 40 + UNIT_COMPLETION_BONUS_XP));
       expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-2');
       expect(screen.getByTestId('stamps').textContent).toBe('en-ms-unit-2');
     });
@@ -246,7 +246,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     await waitFor(() => {
       expect(screen.getByTestId('xp').textContent).toBe(
-        String(7 * 40 + UNIT_COMPLETION_BONUS_XP + 60),
+        String(8 * 40 + UNIT_COMPLETION_BONUS_XP + 60),
       );
       expect(screen.getByTestId('completed-units').textContent).toBe('en-ms-unit-2');
     });

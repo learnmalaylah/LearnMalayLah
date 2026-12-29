@@ -204,7 +204,18 @@ export type Exercise =
   | VocabRecallExercise
   | SpeakingExercise;
 
-export type LessonKind = 'standard' | 'grammar' | 'listening' | 'mastery';
+export type LessonKind = 'standard' | 'grammar' | 'listening' | 'reading' | 'mastery';
+
+export interface ReadingPassage {
+  title: string;
+  genre: 'sign' | 'menu' | 'message' | 'notice' | 'story' | 'dialogue' | 'instructions' | 'invitation';
+  text: string;
+  translation: string;
+  highlightedWords: Array<{ word: string; meaning: string }>;
+  audioId?: string;
+  audioText?: string;
+  audioLang?: 'ms-MY' | 'en-US';
+}
 
 export interface GrammarScenarioCard {
   title: string;
@@ -265,6 +276,7 @@ export interface Lesson {
   status: 'playable' | 'planned';
   registerFocus: RegisterFocus;
   grammarConcept?: GrammarConcept;
+  readingPassage?: ReadingPassage;
   culturalMicroNote: string;
   reviewTags: string[];
   reviewStatus: ReviewStatus;

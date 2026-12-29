@@ -11,8 +11,8 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
     const enMsLessons = getPlayableLessons('en-to-ms');
     const msEnLessons = getPlayableLessons('ms-to-en');
 
-    expect(enMsLessons.length).toBe(147);
-    expect(msEnLessons.length).toBe(145);
+    expect(enMsLessons.length).toBe(157);
+    expect(msEnLessons.length).toBe(155);
     expect(enMsLessons.map((l) => l.order)).toEqual(
       Array.from({ length: enMsLessons.length }, (_, i) => i + 1),
     );
@@ -20,7 +20,7 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
       Array.from({ length: msEnLessons.length }, (_, i) => i + 1),
     );
 
-    // Both courses include dedicated interactive grammar lessons & 22 Listen & Learn lessons across 20 units
+    // Both courses include dedicated interactive grammar, reading & Listen & Learn lessons across 20 units
     const enMsGrammar = enMsLessons.filter((l) => l.lessonKind === 'grammar');
     const msEnGrammar = msEnLessons.filter((l) => l.lessonKind === 'grammar');
     expect(enMsGrammar.length).toBeGreaterThanOrEqual(20);
@@ -28,6 +28,16 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
     for (const g of [...enMsGrammar, ...msEnGrammar]) {
       expect(g.grammarConcept?.memoryRule.length).toBeGreaterThan(10);
       expect(g.exercises.length).toBeGreaterThanOrEqual(5);
+    }
+
+    const enMsReading = enMsLessons.filter((l) => l.lessonKind === 'reading');
+    const msEnReading = msEnLessons.filter((l) => l.lessonKind === 'reading');
+    expect(enMsReading.length).toBe(20);
+    expect(msEnReading.length).toBe(20);
+    for (const r of [...enMsReading, ...msEnReading]) {
+      expect(r.readingPassage?.text.length).toBeGreaterThan(15);
+      expect(r.readingPassage?.translation.length).toBeGreaterThan(15);
+      expect(r.exercises.length).toBeGreaterThanOrEqual(5);
     }
 
     const enMsListening = enMsLessons.filter((l) => l.lessonKind === 'listening');

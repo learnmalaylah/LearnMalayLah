@@ -24,6 +24,7 @@ export interface ImportedLessonRow {
     | 'fill-blank'
     | 'sentence-builder'
     | 'listening'
+    | 'reading'
     | 'speaking';
   prompt: string;
   standardAnswer: string;
@@ -129,6 +130,7 @@ const VALID_EXERCISE_TYPES = new Set([
   'fill-blank',
   'sentence-builder',
   'listening',
+  'reading',
   'speaking',
 ]);
 

@@ -53,7 +53,7 @@ export function ReviewPage() {
 
   const completedSpecialLessons = useMemo(() => {
     const course = getCourse(state.profile.activeCourse);
-    const out: Array<{ id: string; title: string; kind: 'grammar' | 'listening'; unitOrder: number }> = [];
+    const out: Array<{ id: string; title: string; kind: 'grammar' | 'listening' | 'reading'; unitOrder: number }> = [];
     for (const unit of course.units) {
       if (!isAuthenticated && unit.order > 1) continue;
       for (const lesson of unit.lessons) {
@@ -61,13 +61,13 @@ export function ReviewPage() {
         if (
           rec &&
           (rec.status === 'completed' || rec.status === 'mastered') &&
-          (lesson.lessonKind === 'grammar' || lesson.lessonKind === 'listening')
+          (lesson.lessonKind === 'grammar' || lesson.lessonKind === 'listening' || lesson.lessonKind === 'reading')
         ) {
           out.push({ id: lesson.id, title: lesson.title, kind: lesson.lessonKind, unitOrder: unit.order });
         }
       }
     }
-    return out.slice(0, 6);
+    return out.slice(0, 9);
   }, [isAuthenticated, state.profile.activeCourse, state.progress.lessons]);
 
   const currentRecord = dueItems[0];
@@ -84,7 +84,7 @@ export function ReviewPage() {
       <div style={{ marginBottom: '16px' }}>
         <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.8rem)', marginBottom: '4px' }}>Review</h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-          Quick active recall, weak-word drills, and grammar/listening replay.
+          Quick active recall, weak-word drills, and grammar, reading &amp; listening replay.
         </p>
       </div>
 
@@ -105,8 +105,8 @@ export function ReviewPage() {
       )}
 
       {completedSpecialLessons.length > 0 && (
-        <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '8px' }} aria-label="Grammar and listening replay">
-          <h2 style={{ fontSize: '1rem', margin: 0 }}>Quick Grammar &amp; Listening Replay</h2>
+        <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '8px' }} aria-label="Grammar, reading and listening replay">
+          <h2 style={{ fontSize: '1rem', margin: 0 }}>Quick Grammar, Reading &amp; Listening Replay</h2>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {completedSpecialLessons.map((l) => (
               <Link
@@ -114,7 +114,7 @@ export function ReviewPage() {
                 to={`/lesson/${state.profile.activeCourse}/${l.id}`}
                 className="btn btn-secondary btn-sm"
               >
-                U{l.unitOrder} · {l.kind === 'grammar' ? 'Grammar' : 'Listen'}: {l.title}
+                U{l.unitOrder} · {l.kind === 'grammar' ? 'Grammar' : l.kind === 'reading' ? 'Read' : 'Listen'}: {l.title}
               </Link>
             ))}
           </div>

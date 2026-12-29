@@ -6,6 +6,7 @@ import { enMsUnit2 } from './en-ms-unit2';
 import { enMsUnit3 } from './en-ms-unit3';
 import { enMsUnits4To10 } from './en-ms-units-4-10';
 import { enMsChapter2Units } from './en-ms-chapter2';
+import { attachChapter1ReadingLessons } from './chapter1-reading';
 
 function assignSequentialLessonOrder(units: Unit[]): Unit[] {
   let seq = 1;
@@ -618,26 +619,28 @@ const enMsUnit3WithListening: Unit = {
   ],
 };
 
-const sequencedUnits = assignSequentialLessonOrder([
-  {
-    id: 'en-ms-unit-1',
-    courseId: 'en-to-ms',
-    order: 1,
-    stage: 'Starter',
-    title: 'First Week in Malaysia',
-    subtitle: 'Minggu Pertama di Malaysia',
-    objectives: [
-      'Greet locals warmly and introduce your name & city naturally',
-      'Master mahu vs nak, kita vs kami, and Malay noun-first word order',
-      'Use essential everyday words, yes/no replies, numbers 1–10, and guided listening',
-    ],
-    lessons: rawUnit1Lessons,
-  },
-  enMsUnit2WithListening,
-  enMsUnit3WithListening,
-  ...enMsUnits4To10,
-  ...enMsChapter2Units,
-]);
+const sequencedUnits = assignSequentialLessonOrder(
+  attachChapter1ReadingLessons('en-to-ms', [
+    {
+      id: 'en-ms-unit-1',
+      courseId: 'en-to-ms',
+      order: 1,
+      stage: 'Starter',
+      title: 'First Week in Malaysia',
+      subtitle: 'Minggu Pertama di Malaysia',
+      objectives: [
+        'Greet locals warmly and introduce your name & city naturally',
+        'Master mahu vs nak, kita vs kami, and Malay noun-first word order',
+        'Use essential everyday words, yes/no replies, numbers 1–10, and guided listening',
+      ],
+      lessons: rawUnit1Lessons,
+    },
+    enMsUnit2WithListening,
+    enMsUnit3WithListening,
+    ...enMsUnits4To10,
+    ...enMsChapter2Units,
+  ]),
+);
 
 export const enToMsCourse: Course = {
   id: 'en-to-ms',

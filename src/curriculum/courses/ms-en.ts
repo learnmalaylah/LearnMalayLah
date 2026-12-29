@@ -6,6 +6,7 @@ import { msEnUnit2 } from './ms-en-unit2';
 import { msEnUnit3 } from './ms-en-unit3';
 import { msEnUnits4To10 } from './ms-en-units-4-10';
 import { msEnChapter2Units } from './ms-en-chapter2';
+import { attachChapter1ReadingLessons } from './chapter1-reading';
 
 export const msToEnCourse: Course = {
   id: 'ms-to-en',
@@ -502,7 +503,8 @@ export const msToEnCourse: Course = {
   ],
 };
 
-// Keep sequential order 1..N dynamically across all units
+// Inject Chapter 1 Read & Understand lessons (Units 1-10) and keep sequential order 1..N dynamically
+msToEnCourse.units = attachChapter1ReadingLessons('ms-to-en', msToEnCourse.units);
 let msEnSeq = 1;
 for (const unit of msToEnCourse.units) {
   unit.lessons = unit.lessons.map((lesson) => {
