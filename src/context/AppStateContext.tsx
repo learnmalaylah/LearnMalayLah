@@ -23,7 +23,7 @@ import {
   deductHeartForIncorrectAnswer,
   type HeartMutationResult,
 } from '../engine/hearts';
-import { isLessonCompletedRecord, UNIT_COMPLETION_BONUS_XP } from '../engine/progression';
+import { startChapterTwo, isLessonCompletedRecord, UNIT_COMPLETION_BONUS_XP } from '../engine/progression';
 import { getRoadmapWorldForUnit } from '../engine/roadmapWorlds';
 import {
   createInitialReviewItem,
@@ -92,6 +92,7 @@ interface AppStateContextValue {
   refreshHearts: () => void;
   markSyncEventsSynced: (eventIds: string[], syncedAt?: number) => void;
   switchStorageScope: (nextScope: string, overrideState?: GuestAppState) => Promise<GuestAppState>;
+  skipToChapterTwo: (courseId: CourseDirection, accountId: string) => void;
   replaceAppState: (nextState: GuestAppState) => void;
   importStateJson: (rawJson: string, mode?: 'replace' | 'merge') => boolean;
   resetAllProgress: () => Promise<void>;
@@ -672,6 +673,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const skipToChapterTwo = useCallback((courseId: CourseDirection, accountId: string) => {
+    if (!accountId || accountId === 'guest' || scopeRef.current !== accountId) return;
+    const updatedAt = Date.now();
+    commitState((prev) => {
+      if (scopeRef.current !== accountId || prev.profile.activeCourse !== courseId) return prev;
+      const progress = startChapterTwo(courseId, prev.progress, true);
+      return progress === prev.progress ? prev : { ...prev, progress, updatedAt };
+    });
+  }, [commitState]);
+
   const replaceAppState = useCallback((nextState: GuestAppState) => {
     setState(nextState);
     void saveGuestState(nextState, scopeRef.current);
@@ -713,6 +724,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       refreshHearts,
       markSyncEventsSynced,
       switchStorageScope,
+      skipToChapterTwo,
       replaceAppState,
       importStateJson,
       resetAllProgress,
@@ -735,6 +747,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       refreshHearts,
       markSyncEventsSynced,
       switchStorageScope,
+      skipToChapterTwo,
       replaceAppState,
       importStateJson,
       resetAllProgress,

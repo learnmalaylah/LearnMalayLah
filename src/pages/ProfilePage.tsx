@@ -27,6 +27,11 @@ import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import { useAuth } from '../context/AuthContext';
 import { getCourse, getPlayableLessons } from '../curriculum';
+import {
+  CEFR_HONEST_DISCLAIMER_EN,
+  CEFR_HONEST_DISCLAIMER_MS,
+  getLocalizedChapterCopy,
+} from '../curriculum/chapters';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { computeCourseProgression } from '../engine/progression';
 import { ACTIVE_ROADMAP_WORLDS, getLocalizedWorldCopy } from '../engine/roadmapWorlds';
@@ -50,7 +55,7 @@ export function ProfilePage() {
 
   const isMsUi = state.profile.activeCourse === 'ms-to-en';
   const activeCourse = getCourse(state.profile.activeCourse);
-  const progression = computeCourseProgression(activeCourse.id, state.progress);
+  const progression = computeCourseProgression(activeCourse.id, state.progress, { isAuthenticated: Boolean(user) });
   const vocabCollection = getUnlockedVocabularyCollection(activeCourse.id, state.progress.lessons);
   const weekly = getMalaysiaWeeklyWindow();
   const weeklyXp =
@@ -207,7 +212,7 @@ export function ProfilePage() {
         )}
 
         {/* Quick Action Buttons */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 125px), 1fr))', gap: '8px' }}>
           <button
             type="button"
             className="btn btn-secondary"
@@ -225,6 +230,10 @@ export function ProfilePage() {
             <span>{isMsUi ? 'Sunting Profil' : 'Edit Profile'}</span>
           </button>
 
+          <Link to="/settings" className="btn btn-secondary" style={{ minHeight: '44px' }}>
+            <Settings size={16} aria-hidden="true" />
+            <span>{isMsUi ? 'Tetapan Umum' : 'Settings'}</span>
+          </Link>
           {featureFlags.publicLeaderboardEnabled && (
             <Link to="/leaderboard" className="btn btn-primary" style={{ minHeight: '44px' }} id="profile-leaderboard-link">
               <Trophy size={16} aria-hidden="true" />
@@ -365,7 +374,7 @@ export function ProfilePage() {
       {/* Stats Grid */}
       <section
         aria-label="Learner statistics"
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '10px' }}
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 125px), 1fr))', gap: '10px' }}
       >
         <div className="card card-padded" style={{ display: 'grid', gap: '4px', minWidth: 0 }}>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -419,10 +428,11 @@ export function ProfilePage() {
             <span>{isMsUi ? 'Pasport Kembara Malaysia' : 'Malaysian Travel Passport'}</span>
           </h2>
           <span className="badge badge-neutral">
-            {Object.keys(state.progress.passportStamps ?? {}).length} earned
+            {activeCourse.units.filter((unit) => state.progress.passportStamps?.[unit.id]).length}/{activeCourse.units.length} {isMsUi ? 'cop' : 'stamps'}
           </span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' }}>
+        <p>{isMsUi ? 'Lengkapkan semua pelajaran dalam satu unit untuk mendapatkan cop destinasi dan 50 XP.' : 'Finish every lesson in a unit to earn its destination stamp and 50 XP.'}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(120px, 100%), 1fr))', gap: '10px' }}>
           {ACTIVE_ROADMAP_WORLDS.map((world) => {
             const unit = activeCourse.units.find((u) => u.order === world.unitOrder);
             const stamp = unit ? state.progress.passportStamps?.[unit.id] : undefined;
@@ -455,6 +465,58 @@ export function ProfilePage() {
         </div>
       </section>
 
+      <section className="card card-padded" id="mastery-seals">
+          {/* Chapter-Level Travel Passport Achievements */}
+          <div style={{ marginBottom: '14px' }}>
+            <h2 style={{ fontSize: '1.05rem', marginBottom: '6px' }}>
+              {isMsUi ? 'Cop Penguasaan Bab (Sasaran CEFR)' : 'Chapter mastery seals'}
+            </h2>
+            <p>{isMsUi ? 'Lengkapkan semua pelajaran dalam bab, termasuk cabaran terakhir, untuk memperoleh meterai.' : 'Finish every lesson in a chapter, including its final challenge, to earn its seal.'}</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '8px' }}>
+              {progression.chapters.map((chStatus) => {
+                const copy = getLocalizedChapterCopy(chStatus.chapter, activeCourse.id);
+                return (
+                  <div
+                    key={chStatus.chapter.id}
+                    data-chapter-seal={chStatus.chapter.id}
+                    style={{
+                      padding: '10px',
+                      borderRadius: '10px',
+                      border: `1.5px solid ${chStatus.isCompleted ? chStatus.chapter.accentColor : 'var(--border-subtle)'}`,
+                      background: chStatus.isCompleted ? 'var(--brand-primary-soft)' : 'var(--bg-subtle)',
+                      opacity: chStatus.isPublished ? 1 : 0.72,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: "var(--brand-primary-ink)" }}>
+                        {chStatus.chapter.passportAchievement.code}
+                      </span>
+                      <span className="badge badge-neutral" style={{ fontSize: '0.68rem' }}>
+                        {chStatus.chapter.cefrTarget}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>{copy.passportTitle}</div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {chStatus.isCompleted
+                        ? isMsUi
+                          ? 'Diperoleh!'
+                          : 'Earned!'
+                        : chStatus.isPublished
+                          ? `${chStatus.completedUnitsCount}/${chStatus.totalUnitsCount} ${isMsUi ? 'unit' : 'units'}`
+                          : isMsUi
+                            ? 'Akan Datang'
+                            : 'Coming Soon'}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+              {isMsUi ? CEFR_HONEST_DISCLAIMER_MS : CEFR_HONEST_DISCLAIMER_EN}
+            </p>
+          </div>
+      </section>
+
       {/* Achievements Summary */}
       <section className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -466,22 +528,20 @@ export function ProfilePage() {
             {state.progress.achievements.length}/{ACHIEVEMENTS.length}
           </span>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <ul className="profile-rewards">
           {ACHIEVEMENTS.map((ach) => {
-            const unlocked = state.progress.achievements.includes(ach.id);
+            const earned = state.progress.achievements.includes(ach.id);
             return (
-              <span
-                key={ach.id}
-                className={`badge ${unlocked ? 'badge-formal' : 'badge-neutral'}`}
-                style={{ opacity: unlocked ? 1 : 0.55 }}
-                title={ach.description}
-              >
-                {unlocked ? '✓ ' : ''}
-                {ach.title}
-              </span>
+              <li key={ach.id}>
+                <Award size={22} aria-hidden="true" />
+                <div><strong>{isMsUi ? ach.malaySubtitle : ach.title}</strong>
+                  <p>{isMsUi ? ach.descriptionMs : ach.description}</p>
+                </div>
+                <span>{earned ? (isMsUi ? 'Diperoleh' : 'Earned') : (isMsUi ? 'Belum lagi' : 'In progress')}</span>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
 
       {/* Account & Data Management */}
@@ -490,10 +550,6 @@ export function ProfilePage() {
           {isMsUi ? 'Akaun, Privasi & Data' : 'Account, Privacy & Data'}
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
-          <Link to="/settings" className="btn btn-secondary" style={{ minHeight: '44px' }}>
-            <Settings size={16} aria-hidden="true" />
-            <span>{isMsUi ? 'Tetapan Umum' : 'General Settings'}</span>
-          </Link>
           <Link to="/privacy" className="btn btn-secondary" style={{ minHeight: '44px' }}>
             <Shield size={16} aria-hidden="true" />
             <span>{isMsUi ? 'Privasi & Terma' : 'Privacy & Terms'}</span>

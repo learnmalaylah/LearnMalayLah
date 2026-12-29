@@ -1,6 +1,6 @@
 # LearnMalayLah — Public Launch Readiness Checklist (`docs/PUBLIC_LAUNCH_CHECKLIST.md`)
 
-> **Current Stage**: Private Beta (`v0.9.0-beta.1`) on `https://learnmalaylah.learnmalaylah.workers.dev` (AED 0).
+> **Current Stage**: Private Beta (`v0.9.1-beta`) on `https://learnmalaylah.learnmalaylah.workers.dev` (AED 0).
 > Items marked `[x]` are verified via automated tests, builds, or live API checks. Items marked `[ ]` require owner action, physical smartphone testing, human linguistic/legal review, or external provider approval.
 
 ## 1. Curriculum & Audio Quality

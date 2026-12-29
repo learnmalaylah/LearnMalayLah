@@ -8,7 +8,7 @@
 ## 1. Project Snapshot & Live Infrastructure (AED 0 / Free Tier)
 
 - **What LearnMalayLah Is**: A mobile-first, gamified Malaysian Malay (`ms-MY`) and English (`en-US`) language-learning Progressive Web App (PWA) featuring **Rimau** (original Malayan tiger mascot), the Malaysian Adventure Roadmap, Travel Passport, spaced repetition, dedicated grammar/reading/listening/speaking lessons, optional Firebase accounts, Cloudflare D1 cloud sync, friends, weekly leaderboards, hearts, and a fail-closed Owner Admin Dashboard.
-- **Release State**: Stable Private Beta (`v0.9.0-beta.1`)
+- **Release State**: Stable Private Beta (`v0.9.1-beta`)
 - **Zero-Dependency Production Continuity**: The live production site does **not** depend on any Antigravity subscription, Gemini Pro subscription, or active remote VM.
 
 | Component | Identifier / URL | Notes |

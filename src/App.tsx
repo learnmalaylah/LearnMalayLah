@@ -62,12 +62,12 @@ export function AppRoutes() {
         {AI_LAB_ENABLED ? <Route path="/lab/speaking" element={<SpeakingLabPage />} /> : null}
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/auth" element={<AuthPage />} />
-        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/practice-hearts" element={<HeartPracticePage />} />
         <Route path="/lesson/:courseId/:lessonId" element={<LessonPage />} />
         <Route element={<AppLayout />}>
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/learn" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/review" element={<ReviewPage />} />

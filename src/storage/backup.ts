@@ -319,6 +319,16 @@ export function mergeGuestStates(current: GuestAppState, incoming: GuestAppState
           ...(incoming.progress.recentMistakeVocabIds ?? []),
         ]),
       ).slice(-60),
+      unlockedOverrides: {
+        'en-to-ms': Array.from(new Set([
+          ...(incoming.progress.unlockedOverrides?.['en-to-ms'] ?? []),
+          ...(current.progress.unlockedOverrides?.['en-to-ms'] ?? []),
+        ])),
+        'ms-to-en': Array.from(new Set([
+          ...(incoming.progress.unlockedOverrides?.['ms-to-en'] ?? []),
+          ...(current.progress.unlockedOverrides?.['ms-to-en'] ?? []),
+        ])),
+      },
       lastStudiedUnitByCourse: {
         ...(incoming.progress.lastStudiedUnitByCourse ?? {}),
         ...(current.progress.lastStudiedUnitByCourse ?? {}),

@@ -1,3 +1,4 @@
+import { mergeGuestStates } from '../../storage/backup';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -14,6 +15,7 @@ import {
   validateGuestState,
 } from '../../storage/db';
 import {
+  startChapterTwo,
   computeCourseProgression,
   getLessonAccessStatus,
   UNIT_COMPLETION_BONUS_XP,
@@ -332,7 +334,7 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     expect(partialProg.lessonsById['en-ms-u1-l5'].isUnlocked).toBe(true);
   });
 
-  it('enforces direct URL route restrictions for locked Lessons 2–5, allows Unit 2/3 Lesson 1, renders continuous SVG trails, and shows colorful locked passport stamps', async () => {
+  it('keeps guest gates and trail connections when units expand and collapse', async () => {
     const user = userEvent.setup();
 
     // Direct navigation to Unit 2 Lesson 2 (en-ms-u2-l7) as a guest -> blocked with Free Account Required!
@@ -370,11 +372,22 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     // Abandoning Lesson 1 does NOT unlock Lesson 2!
     await user.click(screen.getByRole('link', { name: /Exit lesson/i }));
 
-    // Verify continuous SVG trails, inter-unit bridges, and friendly guest invite render on Dashboard
-    expect(await screen.findByText(/Unlock Unit 2 & beyond with a free account!/i)).toBeInTheDocument();
-    expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(10);
-    expect(document.querySelectorAll('[data-unit-bridge]').length).toBe(9);
+    await waitFor(() => expect(document.getElementById('unit-toggle-1')).toBeInTheDocument());
+    const first = document.getElementById('unit-toggle-1')!;
+    const second = document.getElementById('unit-toggle-2')!;
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelectorAll('[data-unit-trail]')).toHaveLength(10);
+    expect(document.querySelectorAll('details[open]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-unit-bridge]')).toHaveLength(0);
+    await user.click(second);
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    expect(document.querySelectorAll('[data-unit-bridge]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-stamp-id]').length).toBeGreaterThanOrEqual(10);
+    expect(screen.getByText(/Unlock Unit 2 & beyond with a free account!/i)).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: /Choose chapter/i }), '2');
+    expect(screen.queryByRole('button', { name: /skip ahead/i })).toBeNull();
+    expect(document.querySelector('[data-unit-trail]')).toBeNull();
 
     const stored = await loadGuestState();
     expect(stored.progress.xp).toBe(0);
@@ -383,6 +396,37 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
         .allowed,
     ).toBe(false);
     unmount();
+  });
+
+  it('keeps confirmed access separate from completion, guest access and the other course', () => {
+    const fresh = createDefaultGuestState();
+    const course = 'en-to-ms';
+    const before = structuredClone(fresh.progress);
+    expect(startChapterTwo(course, fresh.progress, false)).toBe(fresh.progress);
+    const changed = startChapterTwo(course, fresh.progress, true);
+    expect(fresh.progress).toEqual(before);
+    expect(changed).toEqual({
+      ...before,
+      unlockedOverrides: changed.unlockedOverrides,
+      lastStudiedUnitByCourse: changed.lastStudiedUnitByCourse,
+    });
+    expect(startChapterTwo(course, changed, true)).toBe(changed);
+    const saved = validateGuestState({ ...fresh, progress: changed })!;
+    const restored = mergeGuestStates(createDefaultGuestState(), saved);
+    const roadmap = computeCourseProgression(course, restored.progress, { isAuthenticated: true });
+    expect(roadmap.chapters[0].isCompleted).toBe(false);
+    expect(roadmap.chapters[1].isUnlocked).toBe(true);
+    expect(roadmap.chapters[1].completedLessonsCount).toBe(0);
+    expect(roadmap.activeChapterOrder).toBe(2);
+    expect(roadmap.chapters[0].completedLessonsCount).toBe(0);
+    expect(roadmap.currentLesson?.id).toBe(roadmap.chapters[1].units[0].lessons[0].lesson.id);
+    for (const unit of roadmap.chapters[1].units) {
+      expect(unit.lessons[0].isUnlocked).toBe(true);
+      expect(unit.lessons[1].isUnlocked).toBe(false);
+    }
+    expect(roadmap.chapters.slice(2).every((c) => !c.isUnlocked)).toBe(true);
+    expect(computeCourseProgression('ms-to-en', restored.progress).chapters[1].isUnlocked).toBe(false);
+    expect(computeCourseProgression(course, restored.progress, { isAuthenticated: false }).chapters[1].isUnlocked).toBe(false);
   });
 
   it('preserves placement-test unlockedOverrides extensibility cleanly', () => {
