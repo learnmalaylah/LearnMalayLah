@@ -34,10 +34,14 @@ This manual enables you to operate, update, deploy, and recover LearnMalayLah in
 
 ### How to Edit or Add Lessons Without an AI Coding Assistant
 1. Open **`/#/admin` → Curriculum**.
-2. Click **Export EN→MS CSV** or **Export MS→EN CSV** (or **CSV Template** for a brand-new unit/lesson).
-3. Open the `.csv` file in **Google Sheets** or **Microsoft Excel**. Edit prompts, answers, translations, hints, or duplicate rows with new `lessonId` / `exerciseId` values.
-4. Paste the updated CSV back into the editor, click **Validate CSV (Dry Run)** to confirm `0 errors`, give it a release label, and click **Save Versioned Draft**.
-5. Click **Publish** on your draft. Published lessons automatically merge into the live learner app (`PlatformRuntimeHydrator` → `applyPublishedCurriculumOverlay`) on next load — and you can click **Publish** on any earlier version to roll back instantly.
+2. Use the **Course**, **Chapter** (automatically includes all 20 published units plus future Chapters 3–5), and **Unit** filters to pick your scope:
+   - Click **Lossless JSON Backup** to download a complete `.json` snapshot preserving every lesson ID, vocabulary item, translation, exercise type, audio reference, reading passage, listening transcript, and speaking exercise (`speakingExercisesByLesson`).
+   - Click **Export CSV** (or **CSV Template** for a brand-new unit/lesson) to download a spreadsheet-ready `.csv`.
+3. Open the `.csv` file in **Google Sheets** or **Microsoft Excel**.
+   - Rows tagged `editSupport = csv-editable` (`translation`, `fill-blank`) can be freely edited or added as new exercises.
+   - Advanced exercises (`multiple-choice`, `guided-listening`, `word-match`, `picture-choice`, `audio-to-picture`, `dialogue-choice`, `sentence-builder`, `speaking`, etc.) are tagged `editSupport = code-managed-preserved`. They are **never** silently converted or removed during CSV import — existing IDs keep their full structure (only safe `prompt`, `explanation`, and `audioId` text updates apply), while structural edits to those types remain code-managed in TypeScript.
+4. Paste the updated CSV back into the editor, click **Dry-Run Validate** to confirm `0 errors` and review any code-managed notices, give it a release label, and click **Save Versioned Draft**.
+5. Click **Publish** on your draft. Published lessons merge non-destructively into the live learner app (`PlatformRuntimeHydrator` → `applyPublishedCurriculumOverlay`) without affecting existing learner XP, streaks, completed lessons, or passport stamps — and you can click **Publish** on any earlier version to roll back instantly.
 
 ### How to Upload Replacement Audio Recordings (No Gemini TTS Needed)
 1. Record a short, clear clip (e.g., on your phone Voice Memos or Audacity) and save/export as **MP3, M4A, WAV, WebM, or OGG** (`<= 128 KB`, typically 1–5 seconds).

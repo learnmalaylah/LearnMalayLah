@@ -1,4 +1,7 @@
-import type { ImportedLessonRow } from '../engine/curriculumImport';
+import {
+  isCsvEditableExerciseType,
+  type ImportedLessonRow,
+} from '../engine/curriculumImport';
 import { enToMsCourse } from './courses/en-ms';
 import { msToEnCourse } from './courses/ms-en';
 import type { Course, CourseDirection, Exercise, Lesson, Unit, VocabularyEntry } from './types';
@@ -28,7 +31,10 @@ export const COURSES: Record<CourseDirection, Course> = activeCourses;
 
 export const COURSE_LIST: Course[] = [enToMsCourse, msToEnCourse];
 
-function rowToExercise(row: ImportedLessonRow): Exercise {
+function rowToEditableExercise(row: ImportedLessonRow): Exercise | null {
+  if (!isCsvEditableExerciseType(row.exerciseType)) {
+    return null;
+  }
   const audioLang: 'ms-MY' | 'en-US' = row.courseId === 'en-to-ms' ? 'ms-MY' : 'en-US';
   if (row.exerciseType === 'fill-blank') {
     const [before, after = ''] = row.prompt.split('_____');
@@ -70,20 +76,23 @@ function rowToExercise(row: ImportedLessonRow): Exercise {
 
 /**
  * Merges a published owner curriculum release from `/api/curriculum/published`
- * non-destructively into the live learner courses (updates existing lessons by ID
- * or appends new lessons/units). Calling with empty rows restores bundled courses.
+ * non-destructively into the live learner courses:
+ * - Preserves ALL unmentioned existing lessons & exercises intact.
+ * - NEVER silently converts or removes advanced/code-managed exercise types
+ *   (guided-listening, multiple-choice, word-match, picture-choice, speaking, etc.).
+ * - Calling with empty rows cleanly restores bundled courses without affecting learner progress.
  */
 export function applyPublishedCurriculumOverlay(
   rows: ImportedLessonRow[],
   version: number | null = null,
-): { appliedLessons: number; version: number | null } {
+): { appliedLessons: number; preservedCodeManaged: number; version: number | null } {
   if (!Array.isArray(rows) || rows.length === 0) {
     activeCourses = {
       'en-to-ms': enToMsCourse,
       'ms-to-en': msToEnCourse,
     };
     activeOverlayVersion = null;
-    return { appliedLessons: 0, version: null };
+    return { appliedLessons: 0, preservedCodeManaged: 0, version: null };
   }
 
   const next: Record<CourseDirection, Course> = {
@@ -101,6 +110,8 @@ export function applyPublishedCurriculumOverlay(
   }
 
   let appliedLessons = 0;
+  let preservedCodeManaged = 0;
+
   for (const lessonRows of byLesson.values()) {
     const first = lessonRows[0];
     const course = next[first.courseId];
@@ -125,19 +136,56 @@ export function applyPublishedCurriculumOverlay(
       course.units.push(targetUnit);
     }
 
-    const exercises = lessonRows.map(rowToExercise);
     const existingIdx = targetUnit.lessons.findIndex((l) => l.id === first.lessonId);
     if (existingIdx >= 0) {
       const prev = targetUnit.lessons[existingIdx];
+      // Merge by exerciseId so unmentioned & code-managed exercises are NEVER dropped or converted
+      const mergedExercises = [...prev.exercises];
+      for (const row of lessonRows) {
+        const exIdx = mergedExercises.findIndex((e) => e.id === row.exerciseId);
+        if (exIdx >= 0) {
+          const existingEx = mergedExercises[exIdx];
+          if (isCsvEditableExerciseType(existingEx.type) && isCsvEditableExerciseType(row.exerciseType)) {
+            const replacement = rowToEditableExercise(row);
+            if (replacement) {
+              mergedExercises[exIdx] = replacement;
+            }
+          } else {
+            // Code-managed exercise: preserve original type & structure verbatim,
+            // safely allowing non-structural explanation/prompt text polish only
+            preservedCodeManaged += 1;
+            mergedExercises[exIdx] = {
+              ...existingEx,
+              prompt: row.prompt || existingEx.prompt,
+              explanation: row.explanation || existingEx.explanation,
+              audioId: row.audioId || existingEx.audioId,
+            };
+          }
+        } else {
+          const created = rowToEditableExercise(row);
+          if (created) {
+            mergedExercises.push(created);
+          } else {
+            preservedCodeManaged += 1;
+          }
+        }
+      }
+
       targetUnit.lessons[existingIdx] = {
         ...prev,
         title: first.lessonTitle || prev.title,
         objective: first.objective || prev.objective,
         estimatedMinutes: first.durationMinutes || prev.estimatedMinutes,
-        exercises,
+        exercises: mergedExercises,
         reviewStatus: 'REVIEW_REQUIRED',
       };
     } else {
+      const editableExercises = lessonRows
+        .map(rowToEditableExercise)
+        .filter((e): e is Exercise => e !== null);
+      preservedCodeManaged += lessonRows.length - editableExercises.length;
+      if (editableExercises.length === 0) continue;
+
       const nextLessonOrder = targetUnit.lessons.reduce((max, l) => Math.max(max, l.order), 0) + 1;
       const newLesson: Lesson = {
         id: first.lessonId,
@@ -159,7 +207,7 @@ export function applyPublishedCurriculumOverlay(
         status: 'playable',
         reviewStatus: 'REVIEW_REQUIRED',
         vocabulary: [],
-        exercises,
+        exercises: editableExercises,
       };
       targetUnit.lessons.push(newLesson);
     }
@@ -168,7 +216,7 @@ export function applyPublishedCurriculumOverlay(
 
   activeCourses = next;
   activeOverlayVersion = version;
-  return { appliedLessons, version };
+  return { appliedLessons, preservedCodeManaged, version };
 }
 
 export function getPublishedCurriculumVersion(): number | null {

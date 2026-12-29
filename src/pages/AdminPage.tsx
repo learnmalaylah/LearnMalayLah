@@ -23,10 +23,13 @@ import { APP_BUILD_TIME, APP_VERSION_DISPLAY } from '../config/appMeta';
 import { useAuth } from '../context/AuthContext';
 import { COURSE_LIST } from '../curriculum';
 import { STATIC_AUDIO_MANIFEST } from '../curriculum/audioManifest';
-import { CHAPTER_DEFINITIONS } from '../curriculum/chapters';
+import { CHAPTER_DEFINITIONS, type ChapterId } from '../curriculum/chapters';
+import type { CourseDirection } from '../curriculum/types';
 import {
-  exportLessonsToCsv,
+  exportCoursesToCsv,
+  exportCurriculumJsonBackup,
   generateCurriculumCsvTemplate,
+  getChapterIdForUnitOrder,
   validateCurriculumCsv,
   type CsvImportValidationResult,
 } from '../engine/curriculumImport';
@@ -117,10 +120,13 @@ export default function AdminPage() {
   const [audioOverrides, setAudioOverrides] = useState<Record<string, number>>({});
   const [audioSearch, setAudioSearch] = useState('');
 
-  // Curriculum CSV editor state
+  // Curriculum CSV editor & export filter state
   const [csvText, setCsvText] = useState(() => generateCurriculumCsvTemplate());
   const [draftLabel, setDraftLabel] = useState('Custom Release Draft');
   const [csvValidation, setCsvValidation] = useState<CsvImportValidationResult | null>(null);
+  const [exportCourseFilter, setExportCourseFilter] = useState<'all' | CourseDirection>('all');
+  const [exportChapterFilter, setExportChapterFilter] = useState<'all' | ChapterId>('all');
+  const [exportUnitFilter, setExportUnitFilter] = useState<'all' | string>('all');
 
   const loadAdminOverview = useCallback(async () => {
     if (!user) {
@@ -359,41 +365,73 @@ export default function AdminPage() {
     return Array.from(missing);
   }, [audioOverrides]);
 
-  const handleExportCourseCsv = (courseIdx: 0 | 1) => {
-    const course = COURSE_LIST[courseIdx];
-    const exportRows = course.units.slice(0, 3).flatMap((unit) =>
-      unit.lessons.map((lesson) => ({
-        courseId: course.id,
-        unitId: unit.id,
-        lessonId: lesson.id,
-        lessonTitle: lesson.title,
-        objective: lesson.objective,
-        durationMinutes: lesson.estimatedMinutes,
-        chapterId: unit.order <= 10 ? 'chapter-1' : 'chapter-2',
-        exercises: lesson.exercises.map((ex) => ({
-          id: ex.id,
-          type: ex.type,
-          prompt: ex.prompt,
-          standardAnswer: 'standardAnswer' in ex ? ex.standardAnswer : undefined,
-          acceptedVariants: 'acceptedVariants' in ex ? ex.acceptedVariants : undefined,
-          correctOptionId: 'correctOptionId' in ex ? ex.correctOptionId : undefined,
-          options: 'options' in ex ? ex.options : undefined,
-          explanation: ex.explanation,
-          hint: 'hint' in ex && typeof ex.hint === 'string' ? ex.hint : undefined,
-          audioId: 'audioId' in ex && typeof ex.audioId === 'string' ? ex.audioId : undefined,
-          reviewStatus: ex.reviewStatus,
-        })),
-      })),
-    );
-    const csv = exportLessonsToCsv(exportRows);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const availableExportUnits = useMemo(() => {
+    const list: Array<{ id: string; label: string }> = [];
+    for (const course of COURSE_LIST) {
+      if (exportCourseFilter !== 'all' && course.id !== exportCourseFilter) continue;
+      for (const unit of course.units) {
+        const ch = getChapterIdForUnitOrder(unit.order);
+        if (exportChapterFilter !== 'all' && ch !== exportChapterFilter) continue;
+        list.push({
+          id: unit.id,
+          label: `[${course.id}] Unit ${unit.order}: ${unit.title}`,
+        });
+      }
+    }
+    return list;
+  }, [exportCourseFilter, exportChapterFilter]);
+
+  const effectiveUnitFilter = useMemo(() => {
+    if (exportUnitFilter === 'all') return 'all';
+    return availableExportUnits.some((u) => u.id === exportUnitFilter) ? exportUnitFilter : 'all';
+  }, [availableExportUnits, exportUnitFilter]);
+
+  const handleExportFilteredCsv = () => {
+    const result = exportCoursesToCsv(COURSE_LIST, {
+      courseId: exportCourseFilter,
+      chapterId: exportChapterFilter,
+      unitId: effectiveUnitFilter,
+    });
+    const scopeSlug = [
+      exportCourseFilter === 'all' ? 'all-courses' : exportCourseFilter,
+      exportChapterFilter === 'all' ? 'all-chapters' : exportChapterFilter,
+      effectiveUnitFilter === 'all' ? 'all-units' : effectiveUnitFilter,
+    ].join('_');
+    const blob = new Blob([result.csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `learnmalaylah-${course.id}-units-1-3.csv`;
+    a.download = `learnmalaylah-curriculum_${scopeSlug}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatusBanner(`Exported ${course.id} Units 1–3 to CSV for spreadsheet editing.`);
+    setStatusBanner(
+      `Exported ${result.exerciseCount} exercises across ${result.lessonCount} lessons (${result.unitCount} unit entries) to CSV.`,
+    );
+  };
+
+  const handleExportJsonBackup = () => {
+    const backup = exportCurriculumJsonBackup(COURSE_LIST, {
+      courseId: exportCourseFilter,
+      chapterId: exportChapterFilter,
+      unitId: effectiveUnitFilter,
+    });
+    const scopeSlug = [
+      exportCourseFilter === 'all' ? 'all-courses' : exportCourseFilter,
+      exportChapterFilter === 'all' ? 'all-chapters' : exportChapterFilter,
+      effectiveUnitFilter === 'all' ? 'all-units' : effectiveUnitFilter,
+    ].join('_');
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `learnmalaylah-curriculum-backup_${scopeSlug}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusBanner(
+      `Downloaded lossless JSON backup (${backup.summary.lessons} lessons, ${backup.summary.exercises} exercises, ${backup.summary.vocabulary} vocab, ${backup.summary.readingLessons} reading, ${backup.summary.listeningLessons} listening, ${backup.summary.speakingExercises} speaking).`,
+    );
   };
 
   const handleUploadAudioOverride = async (audioId: string, file: File | null) => {
@@ -745,22 +783,83 @@ export default function AdminPage() {
             </div>
 
             <div className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                 <div>
-                  <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Spreadsheet / CSV Curriculum Importer &amp; Draft Builder</h2>
-                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
-                    Create or update lessons by chapter without editing TypeScript. Dry-run validates every row before saving a versioned draft.
+                  <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Curriculum Export, Lossless JSON Backup &amp; CSV Importer</h2>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
+                    Export all 20 published units (and future Chapters 3–5 automatically) by course, chapter, or unit.
+                    Advanced exercises (<code>multiple-choice</code>, <code>guided-listening</code>, <code>word-match</code>, <code>picture-choice</code>, <code>speaking</code>, etc.) are tagged <code>code-managed-preserved</code> and never silently converted or deleted on CSV import.
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadTemplate}>
-                    <Download size={14} /> CSV Template
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadTemplate}>
+                  <Download size={14} /> CSV Template
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', padding: '10px', borderRadius: '10px', background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                  Course
+                  <select
+                    aria-label="Filter export by course"
+                    value={exportCourseFilter}
+                    onChange={(e) => {
+                      setExportCourseFilter(e.target.value as 'all' | CourseDirection);
+                      setExportUnitFilter('all');
+                    }}
+                    className="auth-input"
+                    style={{ minHeight: '38px', fontSize: '0.82rem' }}
+                  >
+                    <option value="all">All Courses (EN→MS + MS→EN)</option>
+                    <option value="en-to-ms">English → Malay (en-to-ms)</option>
+                    <option value="ms-to-en">Malay → English (ms-to-en)</option>
+                  </select>
+                </label>
+
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                  Chapter
+                  <select
+                    aria-label="Filter export by chapter"
+                    value={exportChapterFilter}
+                    onChange={(e) => {
+                      setExportChapterFilter(e.target.value as 'all' | ChapterId);
+                      setExportUnitFilter('all');
+                    }}
+                    className="auth-input"
+                    style={{ minHeight: '38px', fontSize: '0.82rem' }}
+                  >
+                    <option value="all">All Chapters (Auto Ch 1–5)</option>
+                    {CHAPTER_DEFINITIONS.map((ch) => (
+                      <option key={ch.id} value={ch.id}>
+                        Ch {ch.order}: {ch.titleEn} (Units {ch.unitStart}–{ch.unitEnd})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.76rem', color: 'var(--text-secondary)', minWidth: '200px', flex: '1 1 200px' }}>
+                  Unit
+                  <select
+                    aria-label="Filter export by unit"
+                    value={effectiveUnitFilter}
+                    onChange={(e) => setExportUnitFilter(e.target.value)}
+                    className="auth-input"
+                    style={{ minHeight: '38px', fontSize: '0.82rem' }}
+                  >
+                    <option value="all">All matching units ({availableExportUnits.length})</option>
+                    {availableExportUnits.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignSelf: 'flex-end' }}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportFilteredCsv}>
+                    <Download size={14} /> Export CSV
                   </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleExportCourseCsv(0)}>
-                    <Download size={14} /> Export EN→MS CSV
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleExportCourseCsv(1)}>
-                    <Download size={14} /> Export MS→EN CSV
+                  <button type="button" className="btn btn-primary btn-sm" onClick={handleExportJsonBackup}>
+                    <Download size={14} /> Lossless JSON Backup
                   </button>
                 </div>
               </div>
@@ -789,17 +888,35 @@ export default function AdminPage() {
               </div>
 
               {csvValidation && (
-                <div className="card" style={{ padding: '12px', background: csvValidation.valid ? 'var(--success-soft)' : 'var(--error-soft)' }}>
+                <div className="card" style={{ padding: '12px', background: csvValidation.valid ? 'var(--success-soft)' : 'var(--error-soft)', display: 'grid', gap: '6px' }}>
                   <strong>
                     {csvValidation.valid
-                      ? `Valid: ${csvValidation.summary.totalRows} exercise(s) across ${csvValidation.summary.uniqueLessons} lesson(s).`
+                      ? `Valid: ${csvValidation.summary.totalRows} exercise(s) across ${csvValidation.summary.uniqueLessons} lesson(s) (${csvValidation.summary.csvEditableRows} CSV-editable, ${csvValidation.summary.codeManagedRows} code-managed preserved).`
                       : `Found ${csvValidation.errors.length} validation error(s):`}
                   </strong>
                   {csvValidation.errors.map((e, i) => (
-                    <div key={i} style={{ fontSize: '0.82rem', marginTop: '4px' }}>
+                    <div key={i} style={{ fontSize: '0.82rem' }}>
                       Row {e.rowNumber}: {e.message}
                     </div>
                   ))}
+                  {csvValidation.codeManagedWarnings.length > 0 && (
+                    <div style={{ fontSize: '0.8rem', padding: '8px', borderRadius: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+                      <strong>Code-Managed Exercises Preserved ({csvValidation.codeManagedWarnings.length}):</strong>
+                      <div style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        These advanced exercise types keep their exact structure and require TypeScript code edits for structural changes (options, pairs, transcripts, audio-to-picture, or speaking rules). Only prompt/explanation/audioId text updates apply to existing IDs.
+                      </div>
+                      {csvValidation.codeManagedWarnings.slice(0, 5).map((w, i) => (
+                        <div key={i} style={{ marginTop: '3px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
+                          Row {w.rowNumber} ({w.exerciseId} · {w.exerciseType})
+                        </div>
+                      ))}
+                      {csvValidation.codeManagedWarnings.length > 5 && (
+                        <div style={{ marginTop: '3px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          …and {csvValidation.codeManagedWarnings.length - 5} more code-managed row(s).
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
