@@ -43,10 +43,11 @@ Verify responsive mobile and desktop layouts in a real browser when UI changes a
 ## 4. Post-Subscription Continuity & Production Security Guardrails
 
 A new AI assistant (free Antigravity, Codex, Claude, Cursor, etc.) starting fresh without prior chat history should read these files in order:
-1. `NEXT_TASK.md` — Live URLs, current counts (**312 lessons, 20 units, 2 chapters, 1,614 exercises, 623 vocab, 351 MP3s**), rollback tags, and immediate owner actions.
-2. `docs/OWNER_MANUAL.md` — How to operate `/#/admin`, Firebase (`learnmalaylah-85c6b`), Cloudflare Workers/D1 (`learnmalaylah` + `learnmalaylah-speaking-lab-api`), deploy, rollback, and monitor AED 0 quotas.
-3. `docs/AI_FINAL_HANDOFF.md` — Complete AI speaking architecture (`@cf/openai/whisper-large-v3-turbo`), Durable Object quota guard (`10/user/day`, `8,000 Neurons/day`), and preserved research branches.
-4. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Rewarded-ad security gates and public launch prerequisites.
+1. `docs/START_HERE.md` — Single onboarding entry point covering architecture, live infrastructure, env vars, commands, and known limitations.
+2. `NEXT_TASK.md` — Live URLs, current counts (**312 lessons, 20 units, 2 chapters, 1,614 exercises, 623 vocab, 351 MP3s**), rollback tags, and immediate owner actions.
+3. `docs/OWNER_MANUAL.md` — How to operate `/#/admin`, Firebase (`learnmalaylah-85c6b`), Cloudflare Workers/D1 (`learnmalaylah` + `learnmalaylah-speaking-lab-api`), deploy, rollback, and monitor AED 0 quotas.
+4. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — Free-tier capacity guide, AI speaking architecture (`@cf/openai/whisper-large-v3-turbo`), Durable Object quota guard (`10/user/day`, `8,000 Neurons/day`), and preserved research branches.
+5. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Rewarded-ad security gates and public launch prerequisites.
 
 **Rewarded Ad Security Rule**: Replay protection (`claimId`) alone does NOT prove ad completion because web clients can forge HTTP requests. Live rewarded ads (`liveRewardedAdsEnabled`) and `/api/hearts/reward` (`source: "rewarded-ad"`) are hard-blocked on the server unless `REWARDED_AD_SSV_ENABLED="true"` is deployed alongside cryptographic provider Server-Side Verification (SSV). Never bypass or remove this guard.
 

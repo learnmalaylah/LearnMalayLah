@@ -1,0 +1,140 @@
+# LearnMalayLah — Start Here (`docs/START_HERE.md`)
+
+> **Single entry point for any new AI coding assistant (Antigravity, ChatGPT Codex, Claude, Cursor) or local developer.**
+> You do **not** need access to any prior conversation or previous remote VM to work on LearnMalayLah. Everything required to understand, verify, modify, and deploy the project lives in this GitHub repository (`learnmalaylah/LearnMalayLah`, branch `main`).
+
+---
+
+## 1. Project Snapshot & Live Infrastructure (AED 0 / Free Tier)
+
+- **What LearnMalayLah Is**: A mobile-first, gamified Malaysian Malay (`ms-MY`) and English (`en-US`) language-learning Progressive Web App (PWA) featuring **Rimau** (original Malayan tiger mascot), the Malaysian Adventure Roadmap, Travel Passport, spaced repetition, dedicated grammar/reading/listening/speaking lessons, optional Firebase accounts, Cloudflare D1 cloud sync, friends, weekly leaderboards, hearts, and a fail-closed Owner Admin Dashboard.
+- **Release State**: Stable Private Beta (`v0.9.0-beta.1`)
+- **Zero-Dependency Production Continuity**: The live production site does **not** depend on any Antigravity subscription, Gemini Pro subscription, or active remote VM.
+
+| Component | Identifier / URL | Notes |
+| :--- | :--- | :--- |
+| **GitHub Repository** | `https://github.com/learnmalaylah/LearnMalayLah` | Canonical branch: `main` |
+| **Production Website & API** | `https://learnmalaylah.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah` (auto-deploys from `main` via Cloudflare Workers Builds) |
+| **Owner Admin Dashboard** | `https://learnmalaylah.learnmalaylah.workers.dev/#/admin` | Fail-closed (`OWNER_ADMIN_UIDS` Wrangler secret) |
+| **Cloudflare D1 Database** | `learnmalaylah-db` (`34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`, APAC) | Accounts, sync, hearts, leaderboards, friends, feedback, runtime config, audio overrides |
+| **AI Speaking API Worker** | `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` | Isolated Workers AI (`@cf/openai/whisper-large-v3-turbo`) + Durable Object `QuotaGuardDO` |
+| **Firebase Auth Project** | `learnmalaylah-85c6b` (Spark Free Plan) | Google Sign-In & Email/Password (zero billing) |
+| **Cloudflare Account ID** | `3ddb499a5adc63d83f23077e65f3fc05` | Workers Free, D1 Free, Durable Objects Free, Workers AI Free |
+
+### Preserved Git Branches & Rollback Tags
+- **`main`**: Production private beta codebase (all curriculum, audio, auth, D1, admin, speaking integration).
+- **`feature/ai-speaking-integration`** (`cde75e7`): Preserved AI speaking integration research branch — do not delete.
+- **`feature/ai-speech-experiments`** (`23231d2`): Preserved offline/experimental ASR research branch — do not merge or delete.
+- **Recovery Tags**: `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
+
+---
+
+## 2. Non-Negotiable Rules (Read `AGENTS.md` First)
+
+1. **AED 0 Budget**: Never add paid APIs, enable billing, or introduce paid SDKs.
+2. **Never Commit Secrets**: No API keys, tokens, `.env` files, `.sql` dumps, or user PII in Git.
+3. **Authentic Malaysian Malay (`ms-MY`) Only**: Anchor to DBP standard + natural Malaysian everyday speech. **Never** include Indonesian (*Bahasa Indonesia*) comparisons in learner-facing content.
+4. **Provisional Content Honesty**: All AI-generated curriculum carries `reviewStatus: 'REVIEW_REQUIRED'` until native Malaysian educator review. Never claim unreviewed content is native-certified.
+5. **No Fake AI**: Never disguise deterministic logic or browser `speechSynthesis` as AI.
+6. **Curriculum Separate from UI**: All lessons/exercises/vocab live under `src/curriculum/`.
+7. **Rewarded Ad Security Gate**: Live rewarded ads (`liveRewardedAdsEnabled`) and `/api/hearts/reward` (`source: "rewarded-ad"`) are hard-blocked server-side unless `REWARDED_AD_SSV_ENABLED="true"` is deployed alongside cryptographic provider Server-Side Verification (SSV). Never bypass or remove this guard.
+
+---
+
+## 3. Complete Feature & Content Inventory
+
+- **Navigation (Preserved)**: 4 primary tabs — `Learn`, `Review`, `Vocabulary` (`My Words`), `Settings` (plus Profile, Friends, Leaderboard, Speaking Lab, Privacy, Terms, and `/#/admin`).
+- **Curriculum**:
+  - **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; Chapters 3–5 prepared as Coming Soon).
+  - **312 playable lessons** (`157` English → Malay, `155` Malay → English), **1,614 exercises**, **623 vocabulary items** (`REVIEW_REQUIRED`).
+  - **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **44 AI Speaking exercises** (`src/curriculum/speakingExercises.ts`).
+- **Audio**: **351 verified MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 100.0% coverage across 352 references, `0` corrupt, `0` silent, `5,557.7 KB` total, `public/audio/` → `dist/audio/`).
+- **Owner Admin (`/#/admin`)**:
+  - **Curriculum**: Full 20-unit filtered CSV export (Course / Chapter / Unit filters, auto-supporting future Chapters 3–5), complete lossless JSON backup (`exportCurriculumJsonBackup`), non-destructive CSV draft/publish/rollback (`applyPublishedCurriculumOverlay` preserves `code-managed-preserved` advanced exercises verbatim without corrupting learner progress).
+  - **Audio**: Play Normal/Slow, detect missing refs, upload `<= 128 KB` replacement recordings directly to D1 (`audio_overrides`) without Gemini TTS, and revert anytime.
+  - **Users / Hearts / Ads / AI / Feedback / Maintenance Mode**: Search users, server-enforced suspension (`403`), preview tier toggles, heart rules, AI quota sliders (hard-clamped `<= 10/user/day` and `<= 8,000 Neurons/day`), emergency kill switches, feedback triage, and maintenance mode.
+
+---
+
+## 4. Architecture Map & Key Files
+
+| Area | Primary Paths |
+| :--- | :--- |
+| **Frontend Entry & Routing** | `src/App.tsx`, `src/main.tsx`, `src/context/AppContext.tsx`, `src/context/AuthContext.tsx` |
+| **Curriculum Data & Overlay** | `src/curriculum/index.ts`, `src/curriculum/chapters.ts`, `src/curriculum/speakingExercises.ts`, `src/curriculum/audioManifest.ts` |
+| **Learning & Admin Engines** | `src/engine/progression.ts`, `src/engine/evaluator.ts`, `src/engine/srs.ts`, `src/engine/curriculumImport.ts`, `src/engine/speech.ts`, `src/engine/platformApi.ts` |
+| **Local-First Storage** | `src/storage/db.ts` (IndexedDB + pre-migration backups + conflict-safe sync queue) |
+| **Main Cloudflare Worker + D1** | `worker/index.ts`, `worker/admin.ts`, `worker/auth.ts`, `migrations/0001..0005*.sql`, `wrangler.toml` |
+| **Isolated AI Speaking Worker** | `workers/speaking-api/src/index.ts`, `workers/speaking-api/wrangler.toml` |
+| **Scripts & Validators** | `scripts/curriculum/validate.mjs`, `scripts/audio/validate.mjs`, `scripts/audio/generate.mjs` |
+
+---
+
+## 5. Environment Variables & Credentials (Names Only — Never Commit Values)
+
+### Public Frontend Build Variables (`.env.example`)
+- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` — Public Firebase web config (`learnmalaylah-85c6b`; browser key restricted in Google Cloud Console to `learnmalaylah.learnmalaylah.workers.dev/*`).
+- `VITE_API_BASE_URL` — Leave blank in production (same-origin Worker).
+- `VITE_ENABLE_SPEAKING_LESSONS` (`true`), `VITE_SPEAKING_API_URL` (`https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev`).
+- Feature flags: `VITE_FLAG_ACCOUNTS`, `VITE_FLAG_GOOGLE_AUTH`, `VITE_FLAG_EMAIL_AUTH`, `VITE_FLAG_CLOUD_SYNC`, `VITE_FLAG_LEADERBOARD`, `VITE_FLAG_HEARTS`, `VITE_FLAG_SIMULATED_ADS`, `VITE_FLAG_LIVE_ADS=false`, `VITE_FLAG_PREMIUM_UI=false`.
+
+### Server-Side / CLI Credentials (Re-Provision in Any New Dev Environment Only When Needed)
+| Variable / Secret | Where It Lives | Purpose |
+| :--- | :--- | :--- |
+| `CLOUDFLARE_API_TOKEN` | Dev terminal / secret manager (never Git) | Only needed for manual `wrangler deploy`, D1 SQL migrations, or setting Wrangler secrets. Create scoped token (`Workers Scripts: Edit`, `D1: Edit`, `Account Settings: Read`) in Cloudflare Dashboard. |
+| `CLOUDFLARE_ACCOUNT_ID` | `3ddb499a5adc63d83f23077e65f3fc05` | Targets the existing Cloudflare account. |
+| `OWNER_ADMIN_UIDS` | Cloudflare Worker secret (`learnmalaylah`) | Comma-separated Firebase UIDs authorized for `/api/admin/*` and `/#/admin`. |
+| `REWARDED_AD_SSV_ENABLED` | Cloudflare Worker secret (unset / `false`) | Hard-blocks live rewarded ads until cryptographic SSV is built. |
+| `BETA_ALLOWLIST_EMAILS` | Cloudflare Worker secret (`speaking-api`) | Comma-separated beta tester emails allowed to call AI Speaking. |
+| `GEMINI_API_KEY` | Cloud CLI only (optional) | Only needed if generating brand-new Kore/Aoede TTS MP3s via `scripts/audio/generate.mjs`. Not needed for running or deploying the app. |
+
+---
+
+## 6. Local Setup, Verification & Deployment Commands
+
+### Fresh Checkout Setup (macOS / Linux / New Cloud VM)
+Requires **Node.js 22+** and **npm**.
+```bash
+git clone https://github.com/learnmalaylah/LearnMalayLah.git
+cd LearnMalayLah
+npm ci
+```
+
+### Mandatory Verification Suite (Run Before Every Commit)
+```bash
+npm run typecheck
+npm run lint
+npm run test
+npm run curriculum:validate
+VITE_ENABLE_SPEAKING_LESSONS=true \
+VITE_SPEAKING_API_URL=https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev \
+npm run build
+npm run audio:validate -- --check-dist
+```
+
+### Deploy & Rollback
+- **Automatic Deploy**: Pushing verified commits to `origin/main` triggers Cloudflare Workers Builds automatically.
+- **Manual Deploy / Migrations**: See `docs/OWNER_MANUAL.md` Section 4.
+- **Instant Rollback**: `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler rollback`.
+
+---
+
+## 7. Known Limitations & Outstanding Owner-Only Tasks
+
+1. **Authorize Owner UID**: Sign in at `/#/admin`, copy your UID from the `403` screen, and set `OWNER_ADMIN_UIDS` via `wrangler secret put OWNER_ADMIN_UIDS`.
+2. **Physical Smartphone Testing**: Not yet verified on physical iPhone Safari / installed PWA or physical Android Chrome (`docs/MOBILE_TESTING_CHECKLIST.md`). Keep `REQUIRE_BETA_ALLOWLIST="true"` on `workers/speaking-api` until physical mic/audio tests pass.
+3. **Native Malaysian Linguistic & Audio Review**: All 312 lessons / 623 vocab items remain `REVIEW_REQUIRED` (`docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`).
+4. **Advertising Activation Gate**: Client-side replay protection cannot prove ad completion. Keep `liveRewardedAdsEnabled=false` until custom domain + Google Ad Manager approval + cryptographic SSV are implemented (`docs/ADVERTISING_SETUP.md`).
+5. **Legal Review**: Draft Privacy Policy (`src/pages/PrivacyPage.tsx`) and Terms (`src/pages/TermsPage.tsx`) require owner review before public launch (`docs/PUBLIC_LAUNCH_CHECKLIST.md`).
+
+---
+
+## 8. Documentation Reading Order
+
+1. `AGENTS.md` — Mandatory rules & guardrails
+2. `docs/START_HERE.md` — This file (single onboarding entry point)
+3. `NEXT_TASK.md` — Latest checkpoint counts & immediate owner actions
+4. `docs/OWNER_MANUAL.md` — Operating `/#/admin`, Firebase, Cloudflare, backups, deploy & rollback
+5. `docs/FREE_TIER_OPTIMIZATION.md` — AED 0 quota ceilings & caching guide
+6. `docs/AI_FINAL_HANDOFF.md` — AI Speaking architecture & research branches
+7. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Monetization security & launch gates
