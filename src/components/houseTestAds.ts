@@ -1,5 +1,4 @@
-import type { ComponentProps } from 'react';
-import type { RimauMascot } from './RimauMascot';
+import type { SoundEffectId } from '../engine/soundEffects';
 
 export type HouseTestAdId =
   | 'heart-rescue'
@@ -10,58 +9,57 @@ export type HouseTestAdId =
 export interface HouseTestAdCreative {
   id: HouseTestAdId;
   title: string;
-  tagline: string;
-  subline: string;
+  finalMessage: string;
   badgeText: string;
-  rimauMood: NonNullable<ComponentProps<typeof RimauMascot>['mood']>;
+  beatCaptions: readonly [string, string, string];
   themeClass: string;
-  accentIcon: 'heart' | 'compass' | 'mic' | 'flame';
+  accentCue: SoundEffectId;
 }
 
 export const HOUSE_TEST_ADS: readonly HouseTestAdCreative[] = [
   {
     id: 'heart-rescue',
     title: 'Heart Rescue',
-    tagline: 'Rimau has fresh hearts ready for your next lesson!',
-    subline: 'Mistakes help you remember — keep learning with zero pressure.',
-    badgeText: 'TEST AD · HOUSE PREVIEW',
-    rimauMood: 'thumbs-up',
-    themeClass: 'house-ad-stage--rescue',
-    accentIcon: 'heart',
+    finalMessage: 'More hearts. More learning!',
+    badgeText: 'TEST AD · LearnMalayLah',
+    beatCaptions: ['Catching fresh hearts…', 'Energy restored!', 'More hearts. More learning!'],
+    themeClass: 'house-ad-theme--rescue',
+    accentCue: 'comboMilestone',
   },
   {
     id: 'discover-malaysia',
     title: 'Discover Malaysia',
-    tagline: 'Journey through 20 authentic Malaysian units!',
-    subline: 'From KL Arrival and Mamak stalls to Pasar Malam & Travel Passport stamps.',
-    badgeText: 'TEST AD · HOUSE PREVIEW',
-    rimauMood: 'waving',
-    themeClass: 'house-ad-stage--malaysia',
-    accentIcon: 'compass',
+    finalMessage: 'Explore Malaysia through language.',
+    badgeText: 'TEST AD · LearnMalayLah',
+    beatCaptions: ['Kuala Lumpur', 'Mamak & Pasar Malam', 'Explore Malaysia through language.'],
+    themeClass: 'house-ad-theme--malaysia',
+    accentCue: 'comboIncrease',
   },
   {
     id: 'speak-with-confidence',
     title: 'Speak With Confidence',
-    tagline: 'Hear real Malaysian Malay & natural English.',
-    subline: 'Practice 351 studio-clear Kore & Aoede recordings at normal or slow speed.',
-    badgeText: 'TEST AD · HOUSE PREVIEW',
-    rimauMood: 'cheering',
-    themeClass: 'house-ad-stage--speak',
-    accentIcon: 'mic',
+    finalMessage: 'Find your voice in Malay.',
+    badgeText: 'TEST AD · LearnMalayLah',
+    beatCaptions: ['Start with one phrase…', 'Say it loud & clear!', 'Find your voice in Malay.'],
+    themeClass: 'house-ad-theme--speak',
+    accentCue: 'tigerCelebrate',
   },
   {
     id: 'streak-celebration',
     title: 'Streak Celebration',
-    tagline: '5 minutes a day builds lasting fluency!',
-    subline: 'Keep your daily Malaysian learning flame glowing with Rimau.',
-    badgeText: 'TEST AD · HOUSE PREVIEW',
-    rimauMood: 'jumping',
-    themeClass: 'house-ad-stage--streak',
-    accentIcon: 'flame',
+    finalMessage: 'A little progress every day.',
+    badgeText: 'TEST AD · LearnMalayLah',
+    beatCaptions: ['Keep the flame alive!', 'Milestone unlocked!', 'A little progress every day.'],
+    themeClass: 'house-ad-theme--streak',
+    accentCue: 'streakIncreased',
   },
 ] as const;
 
 let lastShownAdId: HouseTestAdId | null = null;
+
+export function getHouseTestAdById(id: HouseTestAdId): HouseTestAdCreative {
+  return HOUSE_TEST_ADS.find((ad) => ad.id === id) ?? HOUSE_TEST_ADS[0];
+}
 
 /**
  * Picks a randomized house test advertisement while avoiding back-to-back repeats.

@@ -30,12 +30,15 @@ import {
   type LessonOverlayEvent,
 } from '../components/LessonOverlayEffects';
 import { setPhonePreviewMode } from '../components/MobilePreviewShell';
+import { RewardedAdModal } from '../components/RewardedAdModal';
 import { RimauMascot } from '../components/RimauMascot';
+import { HOUSE_TEST_ADS, type HouseTestAdId } from '../components/houseTestAds';
 import { RIMAU_ANIMATION_STATES, type RimauAnimationState } from '../components/rimauStates';
 import { useAppState } from '../context/AppStateContext';
 import { getLessonById } from '../curriculum';
 import { DEFAULT_COMBO_MILESTONES, type ComboMilestoneConfig } from '../engine/combo';
 import { getHapticSupport, triggerHaptic, type HapticPattern } from '../engine/haptics';
+import { SimulatedRewardedAdProvider, type RewardedAdSession } from '../engine/rewardedAds';
 import { SOUND_EFFECT_CATALOG, type SoundEffectId } from '../engine/soundEffects';
 import { useFeedback } from '../hooks/useFeedback';
 
@@ -78,6 +81,13 @@ export default function FeedbackLabPage() {
 
   const [lastSfxPlayed, setLastSfxPlayed] = useState<string>('None yet');
   const [lastHapticResult, setLastHapticResult] = useState<string>('Tap a pattern to test');
+  const [previewAd, setPreviewAd] = useState<{ id: HouseTestAdId; session: RewardedAdSession } | null>(null);
+  const [lastAdPreviewStatus, setLastAdPreviewStatus] = useState<string>('Tap any creative to preview full-screen');
+
+  const launchLabHouseAd = (id: HouseTestAdId) => {
+    const provider = new SimulatedRewardedAdProvider(3);
+    setPreviewAd({ id, session: provider.createSession() });
+  };
 
   const sampleLesson = getLessonById('en-to-ms', 'en-ms-u1-l1');
   const sampleMissed = sampleLesson ? sampleLesson.exercises.slice(0, 2) : [];
@@ -325,6 +335,50 @@ export default function FeedbackLabPage() {
             </button>
           </div>
         </section>
+
+        {/* 0. Full-Screen Animated House Test Ads Showcase */}
+        <section className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <h2 style={{ fontSize: '1.12rem', margin: 0 }}>0. Full-Screen Animated House Test Ads (5s)</h2>
+            <span className="badge badge-conversational">4 Original Rimau Creatives</span>
+          </div>
+          <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+            Preview all 4 Private Beta house test advertisements full-screen without altering real heart balances or loading commercial ad SDKs.
+          </p>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {HOUSE_TEST_ADS.map((ad) => (
+              <button
+                key={ad.id}
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => launchLabHouseAd(ad.id)}
+              >
+                <Play size={14} aria-hidden="true" />
+                <span>{ad.title}</span>
+              </button>
+            ))}
+          </div>
+          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }} role="status">
+            {lastAdPreviewStatus}
+          </p>
+        </section>
+
+        {previewAd && (
+          <RewardedAdModal
+            session={previewAd.session}
+            forcedAdId={previewAd.id}
+            reducedMotion={effectiveReducedMotion}
+            onPlaySfx={playSfx}
+            onComplete={(txId) => {
+              setPreviewAd(null);
+              setLastAdPreviewStatus(`Completed "${previewAd.id}" preview (demo tx ${txId}, +3 demo hearts verified).`);
+            }}
+            onCancel={(reason) => {
+              setPreviewAd(null);
+              setLastAdPreviewStatus(reason ?? `Skipped "${previewAd.id}" early (0 hearts awarded).`);
+            }}
+          />
+        )}
 
         {/* 1. Correct & Incorrect Answer Feedback */}
         <section

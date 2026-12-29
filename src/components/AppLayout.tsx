@@ -1,4 +1,5 @@
 import { BookMarked, Compass, Moon, RefreshCw, Trophy, UserRound, Smartphone, Sun } from 'lucide-react';
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { getDueReviewItems } from '../engine/srs';
@@ -92,7 +93,15 @@ export function AppLayout() {
       </header>
 
       <main id="main-content" className="main-with-tabs">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+              Loading…
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
 
       {renderNavigation(true)}

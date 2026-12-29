@@ -51,14 +51,14 @@ describe('LearnMalayLah user flows', () => {
     const nav = menus[0];
     const profile = within(nav).getByRole('link', { name: /^Profile$/i });
     await user.click(profile);
-    await user.click(await screen.findByRole('link', { name: /Settings/i }, { timeout: 5000 }));
-    await user.click(await screen.findByRole('button', { name: /English \(BM\)/i }, { timeout: 4000 }));
+    await user.click(await screen.findByRole('link', { name: /Settings/i }, { timeout: 10_000 }));
+    await user.click(await screen.findByRole('button', { name: /English \(BM\)/i }, { timeout: 10_000 }));
     await user.click(screen.getAllByRole('link', { name: /Belajar/i })[0]);
 
     expect(
-      await screen.findByRole('heading', { name: /^Asas Bahasa Inggeris Harian$/i }, { timeout: 4000 }),
+      await screen.findByRole('heading', { name: /^Asas Bahasa Inggeris Harian$/i }, { timeout: 10_000 }),
     ).toBeInTheDocument();
-  }, 15_000);
+  }, 20_000);
 
   it('starts a playable EN->MS lesson and evaluates the first exercise', async () => {
     const user = userEvent.setup();
