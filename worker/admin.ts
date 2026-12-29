@@ -26,6 +26,11 @@ export interface RuntimeConfig {
     eligiblePlacements: string[];
     approvalStatus: 'not-submitted' | 'pending-review' | 'approved' | 'domain-blocked';
     emergencyDisable: boolean;
+    gamNetworkCode: string;
+    gamRewardedAdUnitPath: string;
+    publisherVerificationTag: string;
+    nonPersonalizedAdsDefault: boolean;
+    underAgeRestricted: boolean;
   };
   appSettings: {
     maintenanceMode: boolean;
@@ -63,6 +68,11 @@ export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
     eligiblePlacements: ['hearts-modal', 'post-lesson'],
     approvalStatus: 'not-submitted',
     emergencyDisable: false,
+    gamNetworkCode: '',
+    gamRewardedAdUnitPath: '',
+    publisherVerificationTag: '',
+    nonPersonalizedAdsDefault: true,
+    underAgeRestricted: true,
   },
   appSettings: {
     maintenanceMode: false,
@@ -281,24 +291,56 @@ export function sanitizeRuntimeConfig(
           : current.aiSpeaking.emergencyDisable,
       maintenanceMessage: cleanText(ai.maintenanceMessage ?? current.aiSpeaking.maintenanceMessage, 240),
     },
-    advertising: {
-      liveRewardedAdsEnabled:
-        typeof ads.liveRewardedAdsEnabled === 'boolean'
-          ? ads.liveRewardedAdsEnabled
-          : current.advertising.liveRewardedAdsEnabled,
-      testAdsEnabled:
-        typeof ads.testAdsEnabled === 'boolean'
-          ? ads.testAdsEnabled
-          : current.advertising.testAdsEnabled,
-      heartsPerReward: clampInt(ads.heartsPerReward, 1, 5, current.advertising.heartsPerReward),
-      dailyRewardLimit: clampInt(ads.dailyRewardLimit, 0, 10, current.advertising.dailyRewardLimit),
-      eligiblePlacements: placements.length > 0 ? placements : ['hearts-modal'],
-      approvalStatus,
-      emergencyDisable:
+    advertising: (() => {
+      const emergencyDisable =
         typeof ads.emergencyDisable === 'boolean'
           ? ads.emergencyDisable
-          : current.advertising.emergencyDisable,
-    },
+          : current.advertising.emergencyDisable;
+      const requestedLive =
+        typeof ads.liveRewardedAdsEnabled === 'boolean'
+          ? ads.liveRewardedAdsEnabled
+          : current.advertising.liveRewardedAdsEnabled;
+      const rawNetworkCode =
+        typeof ads.gamNetworkCode === 'string'
+          ? ads.gamNetworkCode.replace(/[^0-9]/g, '').slice(0, 20)
+          : current.advertising.gamNetworkCode;
+      const rawAdUnitPath =
+        typeof ads.gamRewardedAdUnitPath === 'string'
+          ? ads.gamRewardedAdUnitPath.trim().slice(0, 120)
+          : current.advertising.gamRewardedAdUnitPath;
+      const gamRewardedAdUnitPath =
+        rawAdUnitPath === '' || /^\/[0-9]+\/[a-zA-Z0-9_./-]+$/.test(rawAdUnitPath)
+          ? rawAdUnitPath
+          : current.advertising.gamRewardedAdUnitPath;
+      const publisherVerificationTag =
+        typeof ads.publisherVerificationTag === 'string'
+          ? ads.publisherVerificationTag.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100)
+          : current.advertising.publisherVerificationTag;
+      return {
+        // Emergency kill switch always overrides liveRewardedAdsEnabled
+        liveRewardedAdsEnabled: emergencyDisable ? false : requestedLive,
+        testAdsEnabled:
+          typeof ads.testAdsEnabled === 'boolean'
+            ? ads.testAdsEnabled
+            : current.advertising.testAdsEnabled,
+        heartsPerReward: clampInt(ads.heartsPerReward, 1, 5, current.advertising.heartsPerReward),
+        dailyRewardLimit: clampInt(ads.dailyRewardLimit, 0, 10, current.advertising.dailyRewardLimit),
+        eligiblePlacements: placements.length > 0 ? placements : ['hearts-modal'],
+        approvalStatus,
+        emergencyDisable,
+        gamNetworkCode: rawNetworkCode,
+        gamRewardedAdUnitPath,
+        publisherVerificationTag,
+        nonPersonalizedAdsDefault:
+          typeof ads.nonPersonalizedAdsDefault === 'boolean'
+            ? ads.nonPersonalizedAdsDefault
+            : current.advertising.nonPersonalizedAdsDefault,
+        underAgeRestricted:
+          typeof ads.underAgeRestricted === 'boolean'
+            ? ads.underAgeRestricted
+            : current.advertising.underAgeRestricted,
+      };
+    })(),
     appSettings: {
       maintenanceMode:
         typeof app.maintenanceMode === 'boolean'
@@ -332,8 +374,14 @@ export async function loadRuntimeConfig(db: D1Database): Promise<RuntimeConfig> 
     .first<{ version: number; config_json: string }>();
   if (!row) return DEFAULT_RUNTIME_CONFIG;
   try {
-    const parsed = JSON.parse(row.config_json) as RuntimeConfig;
-    return { ...DEFAULT_RUNTIME_CONFIG, ...parsed, version: row.version };
+    const parsed = JSON.parse(row.config_json) as Partial<RuntimeConfig>;
+    return {
+      version: row.version,
+      hearts: { ...DEFAULT_RUNTIME_CONFIG.hearts, ...(parsed.hearts ?? {}) },
+      aiSpeaking: { ...DEFAULT_RUNTIME_CONFIG.aiSpeaking, ...(parsed.aiSpeaking ?? {}) },
+      advertising: { ...DEFAULT_RUNTIME_CONFIG.advertising, ...(parsed.advertising ?? {}) },
+      appSettings: { ...DEFAULT_RUNTIME_CONFIG.appSettings, ...(parsed.appSettings ?? {}) },
+    };
   } catch {
     return DEFAULT_RUNTIME_CONFIG;
   }

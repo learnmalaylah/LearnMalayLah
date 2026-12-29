@@ -4,7 +4,13 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { HEARTS_CONFIG } from '../config/heartsConfig';
 import { useAppState } from '../context/AppStateContext';
+import { getCurrentAuthIdToken } from '../engine/auth';
 import { getHeartsSnapshot } from '../engine/hearts';
+import {
+  claimServerRewardedAd,
+  fetchPublicRuntimeConfig,
+  type RuntimeConfig,
+} from '../engine/platformApi';
 import { getActiveRewardedAdProvider, type RewardedAdSession } from '../engine/rewardedAds';
 import { useFeedback } from '../hooks/useFeedback';
 import { RewardedAdModal } from './RewardedAdModal';
@@ -23,6 +29,7 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
   const { playSfx, vibrate } = useFeedback();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [adSession, setAdSession] = useState<RewardedAdSession | null>(null);
+  const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -30,12 +37,21 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
 
   useEffect(() => {
     if (!open) return;
+    let mounted = true;
     const interval = window.setInterval(() => setNowMs(Date.now()), 1000);
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      void fetchPublicRuntimeConfig().then((cfg) => {
+        if (mounted && cfg) setRuntimeConfig(cfg);
+      });
+    }
+
     return () => {
+      mounted = false;
       window.clearInterval(interval);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
@@ -51,7 +67,7 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     heartsEnabled: featureFlags.heartsEnabled,
   });
 
-  const adProvider = getActiveRewardedAdProvider();
+  const adProvider = getActiveRewardedAdProvider(runtimeConfig?.advertising ?? null);
   const adAvailability = adProvider.checkAvailability(isOnline);
   const showAdOption =
     !snapshot.isFull &&
@@ -72,7 +88,26 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     setAdSession(adProvider.createSession());
   };
 
-  const handleAdComplete = (transactionId: string) => {
+  const handleAdComplete = async (transactionId: string) => {
+    const mode: 'live' | 'demo' =
+      adSession?.mode === 'google-ad-manager' ? 'live' : 'demo';
+
+    // Server-side verification & replay/daily-cap protection for signed-in users
+    const authToken = isOnline ? await getCurrentAuthIdToken().catch(() => null) : null;
+    if (authToken) {
+      const serverClaim = await claimServerRewardedAd(transactionId, mode);
+      if (!serverClaim.ok) {
+        setAdSession(null);
+        setFeedbackMsg(
+          serverClaim.error ??
+            (isMsUi
+              ? 'Ganjaran tidak dapat disahkan. Cuba Latihan Percuma!'
+              : 'Reward could not be verified. Free Practice is always available!'),
+        );
+        return;
+      }
+    }
+
     const result = recoverHearts('rewarded-ad', transactionId);
     setAdSession(null);
     if (result.changed) {
@@ -90,12 +125,13 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     }
   };
 
-  const handleAdCancel = () => {
+  const handleAdCancel = (reason?: string) => {
     setAdSession(null);
     setFeedbackMsg(
-      isMsUi
-        ? 'Iklan dibatalkan — tiada nyawa ditambah. Cuba Latihan Percuma!'
-        : 'Ad cancelled — 0 hearts added. Free Practice is always available!',
+      reason ??
+        (isMsUi
+          ? 'Iklan dibatalkan — tiada nyawa ditambah. Cuba Latihan Percuma!'
+          : 'Ad cancelled — 0 hearts added. Free Practice is always available!'),
     );
   };
 
@@ -103,6 +139,7 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     const adOverlay = (
       <RewardedAdModal
         session={adSession}
+        provider={adProvider}
         onComplete={handleAdComplete}
         onCancel={handleAdCancel}
       />

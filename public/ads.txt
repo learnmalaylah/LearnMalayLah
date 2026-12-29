@@ -1,0 +1,12 @@
+# LearnMalayLah — Authorized Digital Sellers (ads.txt)
+#
+# STATUS: PRIVATE BETA — LIVE ADVERTISING IS DISABLED.
+# Do NOT commit fabricated publisher IDs.
+#
+# Once LearnMalayLah is connected to a custom domain and approved by
+# Google Ad Manager / Google AdSense, add your official publisher line below
+# (replacing the placeholder ID with your real Google Publisher ID):
+#
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+#
+# See docs/ADVERTISING_SETUP.md for the full post-beta activation checklist.

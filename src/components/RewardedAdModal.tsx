@@ -1,33 +1,76 @@
-import { AlertTriangle, CheckCircle2, Heart, PlayCircle, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Heart, PlayCircle, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { RewardedAdSession } from '../engine/rewardedAds';
+import type { RewardedAdProvider, RewardedAdSession } from '../engine/rewardedAds';
 import './Hearts.css';
 
 interface RewardedAdModalProps {
   session: RewardedAdSession;
-  onComplete: (transactionId: string) => void;
-  onCancel: () => void;
+  provider?: RewardedAdProvider;
+  onComplete: (transactionId: string) => void | Promise<void>;
+  onCancel: (reason?: string) => void;
 }
 
-export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdModalProps) {
+export function RewardedAdModal({ session, provider, onComplete, onCancel }: RewardedAdModalProps) {
   const [stage, setStage] = useState<'loading' | 'playing' | 'completed' | 'failed'>('loading');
   const [secondsLeft, setSecondsLeft] = useState<number>(session.durationSeconds);
+  const [statusMessage, setStatusMessage] = useState<string>(
+    'You can still earn +2 hearts offline with Free Practice!',
+  );
+  const [claiming, setClaiming] = useState(false);
   const completedRef = useRef(false);
 
   useEffect(() => {
+    let active = true;
+
+    // Live Google Ad Manager (GPT) rewarded web flow
+    if (session.mode === 'google-ad-manager' && provider?.showRewardedAd) {
+      void provider
+        .showRewardedAd(session, {
+          consentGranted: true,
+          nonPersonalizedOnly: session.nonPersonalizedOnly,
+          underAgeRestricted: session.underAgeRestricted,
+        })
+        .then((outcome) => {
+          if (!active) return;
+          if (outcome.status === 'completed') {
+            completedRef.current = true;
+            setStage('completed');
+          } else if (outcome.status === 'cancelled') {
+            onCancel(outcome.message);
+          } else {
+            setStatusMessage(outcome.message);
+            setStage('failed');
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          setStatusMessage('Ad could not be loaded. Earn +2 hearts anytime with Free Practice!');
+          setStage('failed');
+        });
+      return () => {
+        active = false;
+      };
+    }
+
+    // Simulated Private Beta test flow (never loads third-party ad scripts)
     const loadTimer = window.setTimeout(() => {
+      if (!active) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setStatusMessage('You are offline. Free Practice restores +2 hearts offline!');
         setStage('failed');
         return;
       }
       setStage('playing');
     }, 450);
 
-    return () => window.clearTimeout(loadTimer);
-  }, []);
+    return () => {
+      active = false;
+      window.clearTimeout(loadTimer);
+    };
+  }, [session, provider, onCancel]);
 
   useEffect(() => {
-    if (stage !== 'playing') return;
+    if (session.mode !== 'simulated' || stage !== 'playing') return;
     if (secondsLeft <= 0) {
       if (!completedRef.current) {
         completedRef.current = true;
@@ -39,7 +82,17 @@ export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdMod
       setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearTimeout(tick);
-  }, [stage, secondsLeft]);
+  }, [session.mode, stage, secondsLeft]);
+
+  const handleClaim = async () => {
+    if (claiming) return;
+    setClaiming(true);
+    try {
+      await onComplete(session.transactionId);
+    } finally {
+      setClaiming(false);
+    }
+  };
 
   return (
     <div
@@ -51,14 +104,14 @@ export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdMod
       <div className="ad-overlay-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="badge badge-conversational" style={{ fontSize: '0.72rem' }}>
-            {session.mode === 'simulated' ? 'Test Ad Preview (Private Beta)' : 'Sponsored Reward'}
+            {session.mode === 'simulated' ? 'Test Ad Preview (Private Beta)' : 'Optional Sponsored Reward'}
           </span>
           {stage !== 'completed' && (
             <button
               type="button"
               className="icon-btn"
-              onClick={onCancel}
-              aria-label="Cancel test ad"
+              onClick={() => onCancel()}
+              aria-label="Cancel rewarded ad"
               title="Close without earning hearts"
             >
               <X size={18} aria-hidden="true" />
@@ -67,16 +120,38 @@ export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdMod
         </div>
 
         <h2 id="rewarded-ad-title" style={{ fontSize: '1.15rem', margin: 0 }}>
-          {stage === 'loading' && 'Preparing test rewarded ad...'}
+          {stage === 'loading' &&
+            (session.mode === 'google-ad-manager'
+              ? 'Loading optional rewarded ad…'
+              : 'Preparing test rewarded ad…')}
           {stage === 'playing' && 'Simulated Rewarded Ad in Progress'}
           {stage === 'completed' && `+${session.rewardHearts} Hearts Ready!`}
           {stage === 'failed' && 'Ad Unavailable Right Now'}
         </h2>
 
         {stage === 'loading' && (
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
-            Checking connection and verifying test reward session...
-          </p>
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+              {session.mode === 'google-ad-manager'
+                ? 'Requesting an opt-in rewarded ad from Google Ad Manager…'
+                : 'Checking connection and verifying test reward session…'}
+            </p>
+            {(session.nonPersonalizedOnly || session.underAgeRestricted) && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  fontSize: '0.76rem',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>Non-personalized &amp; age-safe ad settings enforced.</span>
+              </div>
+            )}
+          </div>
         )}
 
         {stage === 'playing' && (
@@ -101,7 +176,7 @@ export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdMod
               </p>
             </div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-              <button type="button" className="btn btn-secondary" onClick={onCancel}>
+              <button type="button" className="btn btn-secondary" onClick={() => onCancel()}>
                 Skip (0 Hearts)
               </button>
             </div>
@@ -127,9 +202,10 @@ export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdMod
             <button
               type="button"
               className="btn btn-primary btn-lg"
-              onClick={() => onComplete(session.transactionId)}
+              disabled={claiming}
+              onClick={() => void handleClaim()}
             >
-              Claim +{session.rewardHearts} Hearts
+              {claiming ? 'Verifying reward…' : `Claim +${session.rewardHearts} Hearts`}
             </button>
           </>
         )}
@@ -142,11 +218,9 @@ export function RewardedAdModal({ session, onComplete, onCancel }: RewardedAdMod
               ) : (
                 <AlertTriangle size={20} aria-hidden="true" />
               )}
-              <span style={{ fontSize: '0.88rem' }}>
-                You can still earn +2 hearts offline with Free Practice!
-              </span>
+              <span style={{ fontSize: '0.88rem' }}>{statusMessage}</span>
             </div>
-            <button type="button" className="btn btn-secondary" onClick={onCancel}>
+            <button type="button" className="btn btn-secondary" onClick={() => onCancel(statusMessage)}>
               Close
             </button>
           </>

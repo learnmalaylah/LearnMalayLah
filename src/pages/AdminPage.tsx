@@ -771,11 +771,62 @@ export default function AdminPage() {
                   <option value="approved">Approved</option>
                 </select>
               </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>GAM Network Code (digits only)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={20}
+                  placeholder="e.g. 22639388115"
+                  className="auth-input"
+                  value={configDraft.advertising.gamNetworkCode ?? ''}
+                  onChange={(e) =>
+                    setConfigDraft({
+                      ...configDraft,
+                      advertising: { ...configDraft.advertising, gamNetworkCode: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>GAM Rewarded Ad Unit Path</span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  placeholder="/12345678/learnmalaylah_hearts_rewarded"
+                  className="auth-input"
+                  value={configDraft.advertising.gamRewardedAdUnitPath ?? ''}
+                  onChange={(e) =>
+                    setConfigDraft({
+                      ...configDraft,
+                      advertising: { ...configDraft.advertising, gamRewardedAdUnitPath: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                <span>Publisher Verification Tag (optional)</span>
+                <input
+                  type="text"
+                  maxLength={100}
+                  placeholder="pub-0000000000000000"
+                  className="auth-input"
+                  value={configDraft.advertising.publisherVerificationTag ?? ''}
+                  onChange={(e) =>
+                    setConfigDraft({
+                      ...configDraft,
+                      advertising: { ...configDraft.advertising, publisherVerificationTag: e.target.value },
+                    })
+                  }
+                />
+              </label>
             </div>
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.9rem' }}>
               <label><input type="checkbox" checked={configDraft.hearts.enabled} onChange={(e) => setConfigDraft({ ...configDraft, hearts: { ...configDraft.hearts, enabled: e.target.checked } })} /> Hearts System Enabled</label>
               <label><input type="checkbox" checked={configDraft.advertising.testAdsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, testAdsEnabled: e.target.checked } })} /> Demo/Test Ads Enabled</label>
               <label><input type="checkbox" checked={configDraft.advertising.liveRewardedAdsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, liveRewardedAdsEnabled: e.target.checked } })} /> Live Rewarded Ads (Keep OFF in Private Beta)</label>
+              <label><input type="checkbox" checked={configDraft.advertising.nonPersonalizedAdsDefault ?? true} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, nonPersonalizedAdsDefault: e.target.checked } })} /> Non-Personalized Ads Default</label>
+              <label><input type="checkbox" checked={configDraft.advertising.underAgeRestricted ?? true} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, underAgeRestricted: e.target.checked } })} /> Under-Age / Child-Directed Safe Treatment</label>
               <label><input type="checkbox" checked={configDraft.advertising.emergencyDisable} onChange={(e) => setConfigDraft({ ...configDraft, advertising: { ...configDraft.advertising, emergencyDisable: e.target.checked } })} /> Emergency Kill Switch (Ads)</label>
             </div>
             <div>
