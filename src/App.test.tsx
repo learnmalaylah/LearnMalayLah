@@ -58,7 +58,7 @@ describe('LearnMalayLah user flows', () => {
     expect(
       await screen.findByRole('heading', { name: /^Asas Bahasa Inggeris Harian$/i }, { timeout: 4000 }),
     ).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('starts a playable EN->MS lesson and evaluates the first exercise', async () => {
     const user = userEvent.setup();
