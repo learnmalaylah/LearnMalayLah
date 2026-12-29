@@ -69,6 +69,15 @@ describe('evaluateTextAnswer — typo tolerance & meaning protection', () => {
     expect(evaluateTextAnswer('manis', 'Masin').isCorrect).toBe(false);
     expect(evaluateTextAnswer('good food', 'Good mood').isCorrect).toBe(false);
     expect(evaluateTextAnswer('she is here', 'He is here').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('saya tahu', 'Saya mahu').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('kamu', 'Kami').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('kota', 'Kita').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('kaya', 'Saya').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('hati', 'Hari').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('topi', 'Kopi').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('timur', 'Tidur').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('think', 'Thank').isCorrect).toBe(false);
+    expect(evaluateTextAnswer('rain', 'Train').isCorrect).toBe(false);
   });
 
   it('applies strict rules to very short words (<=3 chars) and genuinely wrong answers', () => {

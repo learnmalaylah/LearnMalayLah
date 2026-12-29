@@ -134,6 +134,8 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
         ) {
           const ids = new Set(ex.options.map((o) => o.id));
           expect(ids.has(ex.correctOptionId), `${ex.id} missing correctOptionId in options`).toBe(true);
+          const labels = ex.options.map((o) => o.label.trim().toLowerCase());
+          expect(new Set(labels).size, `${ex.id} has duplicate option labels`).toBe(labels.length);
           expect(evaluateExerciseResponse(ex, ex.correctOptionId).isCorrect, `${ex.id} correctOptionId failed eval`).toBe(true);
         } else if (ex.type === 'fill-blank') {
           expect(ex.choices, `${ex.id} choices missing standardAnswer`).toContain(ex.standardAnswer);
@@ -147,6 +149,10 @@ describe('curriculum data integrity (expanded microlearning & grammar suite)', (
           }
         } else if (ex.type === 'word-match') {
           expect(ex.pairs.length).toBeGreaterThanOrEqual(3);
+          const lefts = ex.pairs.map((p) => p.left.trim().toLowerCase());
+          const rights = ex.pairs.map((p) => p.right.trim().toLowerCase());
+          expect(new Set(lefts).size, `${ex.id} has duplicate left values in word-match`).toBe(lefts.length);
+          expect(new Set(rights).size, `${ex.id} has duplicate right values in word-match`).toBe(rights.length);
           const solved = Object.fromEntries(ex.pairs.map((p) => [p.id, p.right]));
           expect(evaluateExerciseResponse(ex, solved).isCorrect, `${ex.id} word-match failed eval`).toBe(true);
         }

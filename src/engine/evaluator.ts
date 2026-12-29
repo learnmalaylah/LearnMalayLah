@@ -111,6 +111,19 @@ const PROTECTED_CONFUSABLE_TUPLES: ReadonlyArray<readonly [string, string]> = [
   ['siapa', 'siap'],
   ['pedas', 'penat'],
   ['manis', 'masin'],
+  ['bapa', 'bawa'],
+  ['kopi', 'topi'],
+  ['kaki', 'kami'],
+  ['kami', 'kamu'],
+  ['kita', 'kota'],
+  ['saya', 'kaya'],
+  ['hari', 'hati'],
+  ['mahu', 'tahu'],
+  ['tidur', 'timur'],
+  ['makan', 'makam'],
+  ['minum', 'minat'],
+  ['lima', 'lama'],
+  ['kiri', 'kari'],
   // English meaning-critical pairs (Malay -> English course)
   ['he', 'she'],
   ['his', 'her'],
@@ -134,6 +147,8 @@ const PROTECTED_CONFUSABLE_TUPLES: ReadonlyArray<readonly [string, string]> = [
   ['come', 'some'],
   ['live', 'love'],
   ['work', 'word'],
+  ['thank', 'think'],
+  ['train', 'rain'],
 ];
 
 const PROTECTED_PAIR_KEYS = new Set<string>(
