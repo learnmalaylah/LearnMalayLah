@@ -1,0 +1,806 @@
+/* Full-Screen Immersive Animated House Test Advertisements (Private Beta) */
+
+.house-ad-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  color: #ffffff;
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.house-ad-theme--rescue {
+  background: radial-gradient(circle at 50% 24%, #e11d48 0%, #881337 46%, #064e3b 100%);
+}
+
+.house-ad-theme--malaysia {
+  background: linear-gradient(170deg, #0f766e 0%, #065f46 48%, #1e3a5f 100%);
+}
+
+.house-ad-theme--speak {
+  background: radial-gradient(circle at 50% 30%, #2563eb 0%, #0f4c81 52%, #064e3b 100%);
+}
+
+.house-ad-theme--streak {
+  background: radial-gradient(circle at 50% 25%, #d97706 0%, #9a3412 44%, #064e3b 100%);
+}
+
+.house-ad-theme--neutral {
+  background: linear-gradient(160deg, #0f6b4f 0%, #064e3b 60%, #0f172a 100%);
+}
+
+/* Discreet top HUD bar */
+.house-ad-topbar {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.house-ad-label-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fef9c3;
+  backdrop-filter: blur(6px);
+}
+
+.house-ad-topbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.house-ad-countdown-ring {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.house-ad-countdown-ring svg {
+  width: 38px;
+  height: 38px;
+  transform: rotate(-90deg);
+}
+
+.house-ad-countdown-num {
+  position: absolute;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.house-ad-close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.42);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.house-ad-close-btn:hover {
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.house-ad-close-btn:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+
+/* Main stage area */
+.house-ad-main {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.house-ad-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vh, 26px);
+}
+
+.house-ad-visual {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 230px;
+  max-height: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+.house-ad-rimau-actor {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.house-ad-rimau-img {
+  width: clamp(148px, 38vw, 224px);
+  height: clamp(148px, 38vw, 224px);
+  object-fit: contain;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.34));
+  border-radius: 999px;
+}
+
+/* Minimal bold storytelling typography */
+.house-ad-copy-block {
+  position: relative;
+  z-index: 6;
+  text-align: center;
+  display: grid;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.house-ad-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.house-ad-headline {
+  margin: 0;
+  font-size: clamp(1.45rem, 5.4vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.35);
+  animation: houseAdHeadlinePop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Bottom bar */
+.house-ad-footer {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.house-ad-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.house-ad-progress-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fde047, #34d399);
+  transition: width 120ms linear;
+}
+
+.house-ad-footer-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.house-ad-skip-link {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.36);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.house-ad-skip-link:hover {
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.house-ad-paused-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid #fde047;
+  color: #fef9c3;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+/* ========================================================
+   SCENE 1: HEART RESCUE ANIMATIONS
+   ======================================================== */
+.house-ad-sky-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(251, 113, 133, 0.26), transparent 62%);
+}
+
+.house-ad-hearts-rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.house-ad-falling-heart {
+  position: absolute;
+  top: -36px;
+  animation: houseAdHeartFall 1.9s ease-in infinite;
+}
+
+.house-ad-energy-meter {
+  position: absolute;
+  top: 12px;
+  z-index: 6;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.house-ad-energy-hearts {
+  display: flex;
+  gap: 8px;
+}
+
+.house-ad-meter-heart--lit {
+  animation: houseAdHeartPop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.house-ad-energy-track {
+  width: 140px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.house-ad-energy-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #fb7185, #fde047, #34d399);
+  border-radius: 999px;
+  transition: width 160ms linear;
+}
+
+.house-ad-rimau--rescue {
+  animation: houseAdRescueDash 4.8s ease-in-out forwards;
+}
+
+.house-ad-aura-ring {
+  position: absolute;
+  width: clamp(180px, 46vw, 260px);
+  height: clamp(180px, 46vw, 260px);
+  border-radius: 999px;
+  border: 3px solid rgba(253, 224, 71, 0.55);
+  box-shadow: 0 0 32px rgba(251, 113, 133, 0.45);
+  animation: houseAdRingPulse 1.5s ease-in-out infinite;
+}
+
+.house-ad-aura-ring--gold {
+  border-color: rgba(253, 224, 71, 0.75);
+  box-shadow: 0 0 40px rgba(250, 204, 21, 0.55);
+}
+
+.house-ad-caught-badge {
+  position: absolute;
+  top: 4px;
+  right: -12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f43f5e;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.9rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  animation: houseAdBadgeBounce 1.1s ease-in-out infinite;
+}
+
+.house-ad-meadow {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 92px;
+  z-index: 2;
+}
+
+/* ========================================================
+   SCENE 2: DISCOVER MALAYSIA PANORAMA
+   ======================================================== */
+.house-ad-sun-orb {
+  position: absolute;
+  top: 18px;
+  right: 26px;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fef08a 0%, #f59e0b 70%, transparent 100%);
+  opacity: 0.85;
+}
+
+.house-ad-panorama-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.house-ad-panorama-track {
+  display: flex;
+  width: 300%;
+  height: 100%;
+  animation: houseAdPanoramaPan 5s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+
+.house-ad-landmark-panel {
+  position: relative;
+  width: 33.3333%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 24px;
+}
+
+.house-ad-landmark-svg {
+  width: min(92%, 420px);
+  height: auto;
+  max-height: 240px;
+}
+
+.house-ad-landmark-pill {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.48);
+  border: 1px solid rgba(254, 240, 138, 0.45);
+  color: #fef9c3;
+  font-weight: 800;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.house-ad-rimau--travel {
+  position: absolute;
+  bottom: 16px;
+  z-index: 5;
+  animation: houseAdTravelTrot 0.75s ease-in-out infinite;
+}
+
+.house-ad-rimau--travel .house-ad-rimau-img {
+  width: clamp(118px, 30vw, 170px);
+  height: clamp(118px, 30vw, 170px);
+}
+
+.house-ad-road-strip {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.55) 0 36px,
+    rgba(253, 224, 71, 0.75) 36px 56px
+  );
+  z-index: 3;
+  animation: houseAdRoadScroll 0.8s linear infinite;
+}
+
+/* ========================================================
+   SCENE 3: SPEAK WITH CONFIDENCE
+   ======================================================== */
+.house-ad-soundwave {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(147, 197, 253, 0.55);
+  animation: houseAdWaveExpand 2.2s ease-out infinite;
+}
+
+.house-ad-soundwave--2 {
+  animation-delay: 0.7s;
+}
+
+.house-ad-soundwave--3 {
+  animation-delay: 1.4s;
+}
+
+.house-ad-bubbles-stage {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 10px;
+}
+
+.house-ad-speech-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: 18px 18px 18px 4px;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: clamp(0.84rem, 2.8vw, 1.02rem);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  transform: scale(0.7) translateY(10px);
+}
+
+.house-ad-bubble--1 {
+  border: 2px dashed #93c5fd;
+  animation: houseAdBubblePop 450ms 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.house-ad-bubble--2 {
+  background: #dcfce7;
+  color: #065f46;
+  animation: houseAdBubblePop 450ms 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.house-ad-bubble--3 {
+  background: #fef08a;
+  color: #713f12;
+  animation: houseAdBubblePop 450ms 2.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.house-ad-rimau--speak {
+  animation: houseAdSpeakConfidence 4.8s ease-in-out forwards;
+}
+
+.house-ad-mic-pill {
+  margin-top: -10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #1e293b;
+  font-weight: 900;
+  font-size: 0.82rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+/* ========================================================
+   SCENE 4: STREAK CELEBRATION
+   ======================================================== */
+.house-ad-confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.house-ad-confetti-piece {
+  position: absolute;
+  top: -18px;
+  width: 10px;
+  height: 18px;
+  border-radius: 3px;
+  animation: houseAdConfettiFall 2.3s linear infinite;
+}
+
+.house-ad-streak-emblem {
+  position: relative;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+
+.house-ad-flame-orb {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #f59e0b 0%, #ea580c 68%, rgba(234, 88, 12, 0.2) 100%);
+  box-shadow: 0 0 36px rgba(250, 204, 21, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: houseAdFlameGlow 1.1s ease-in-out infinite;
+}
+
+.house-ad-streak-num {
+  position: absolute;
+  bottom: 10px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #7c2d12;
+  background: #fef9c3;
+  padding: 0 7px;
+  border-radius: 999px;
+}
+
+.house-ad-twinkle {
+  animation: houseAdTwinkle 1.2s ease-in-out infinite;
+}
+
+.house-ad-twinkle--r {
+  animation-delay: 0.4s;
+}
+
+.house-ad-rimau--streak {
+  animation: houseAdCelebrateJump 1.15s ease-in-out infinite;
+}
+
+/* ========================================================
+   COMPLETION & LOADING / FAILED STATES (FULL-SCREEN)
+   ======================================================== */
+.house-ad-reward-screen {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+  max-width: 440px;
+  width: 100%;
+  padding: 24px 18px;
+  border-radius: 28px;
+  background: rgba(15, 23, 42, 0.48);
+  border: 1.5px solid rgba(253, 224, 71, 0.48);
+  backdrop-filter: blur(10px);
+  animation: houseAdHeadlinePop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.house-ad-reward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 1rem;
+}
+
+.house-ad-claim-btn {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 1.06rem;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.42);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.house-ad-claim-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.house-ad-claim-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+/* ========================================================
+   KEYFRAMES
+   ======================================================== */
+@keyframes houseAdHeadlinePop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes houseAdHeartFall {
+  0% { transform: translateY(0) scale(0.85) rotate(-8deg); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(290px) scale(1.1) rotate(12deg); opacity: 0; }
+}
+
+@keyframes houseAdHeartPop {
+  0% { transform: scale(0.6); }
+  65% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@keyframes houseAdRescueDash {
+  0% { transform: translateX(-44px) translateY(8px) rotate(-4deg); }
+  30% { transform: translateX(44px) translateY(-6px) rotate(4deg); }
+  62% { transform: translateX(0) translateY(-18px) scale(1.08); }
+  80% { transform: translateX(0) translateY(0) scale(1); }
+  100% { transform: translateX(0) translateY(-6px) scale(1.04); }
+}
+
+@keyframes houseAdRingPulse {
+  0%, 100% { transform: scale(0.94); opacity: 0.65; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes houseAdBadgeBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.08); }
+}
+
+@keyframes houseAdPanoramaPan {
+  0%, 18% { transform: translateX(0%); }
+  42%, 58% { transform: translateX(-33.3333%); }
+  82%, 100% { transform: translateX(-66.6666%); }
+}
+
+@keyframes houseAdTravelTrot {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+
+@keyframes houseAdRoadScroll {
+  from { background-position: 0 0; }
+  to { background-position: -56px 0; }
+}
+
+@keyframes houseAdWaveExpand {
+  0% { transform: scale(0.65); opacity: 0.75; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes houseAdBubblePop {
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes houseAdSpeakConfidence {
+  0% { transform: scale(0.92) rotate(-3deg); }
+  35% { transform: scale(0.98) rotate(2deg); }
+  70% { transform: scale(1.08) translateY(-10px) rotate(0deg); }
+  100% { transform: scale(1.04) translateY(-4px); }
+}
+
+@keyframes houseAdConfettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(340px) rotate(220deg); opacity: 0; }
+}
+
+@keyframes houseAdFlameGlow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+@keyframes houseAdTwinkle {
+  0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.7; }
+  50% { transform: scale(1.2) rotate(18deg); opacity: 1; }
+}
+
+@keyframes houseAdCelebrateJump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-18px) scale(1.06); }
+}
+
+/* ========================================================
+   PAUSED STATE & REDUCED MOTION ACCESSIBILITY
+   ======================================================== */
+.house-ad-fullscreen--paused *,
+.house-ad-fullscreen--paused *::before,
+.house-ad-fullscreen--paused *::after {
+  animation-play-state: paused !important;
+}
+
+.house-ad-scene[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] .house-ad-fullscreen * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.house-ad-scene[data-reduced-motion='true'] .house-ad-speech-bubble {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.house-ad-scene[data-reduced-motion='true'].house-ad-beat-2 .house-ad-panorama-track {
+  transform: translateX(-33.3333%);
+}
+
+.house-ad-scene[data-reduced-motion='true'].house-ad-beat-3 .house-ad-panorama-track {
+  transform: translateX(-66.6666%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-ad-fullscreen * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .house-ad-speech-bubble {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Small-screen 320px compact adjustments */
+@media (max-width: 360px) {
+  .house-ad-visual {
+    min-height: 200px;
+  }
+  .house-ad-rimau-img {
+    width: 132px;
+    height: 132px;
+  }
+  .house-ad-headline {
+    font-size: 1.3rem;
+  }
+}

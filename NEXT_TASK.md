@@ -4,7 +4,8 @@
 **Release State**: Stable Private Beta (`v0.9.1-beta`)
 **Canonical Branch**: `main`  
 **Recovery Rollback Tags**:
-- `stable-private-beta-2026-12-29` (Final Private Beta stable checkpoint)
+- `post-ui-redesign-2026-12-29` (`b9d4dd9`, after PR #1 UI redesign merge)
+- `stable-private-beta-2026-12-29` (`4d42735`, pre-UI-redesign stable checkpoint)
 - `pre-final-beta-release-2026-12-29` (`3a9a1f7`)
 - `pre-sprint-main-backup-2026-12-28` (`4b607dc`)  
 **Canonical Production Website**: `https://learnmalaylah.learnmalaylah.workers.dev`  
@@ -17,10 +18,11 @@
 
 ## 1. Verified Production Inventory (2026-12-29)
 
-- **Chapters & Units**: **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; 3 Coming Soon Chapters 3–5), **20 Units per course**.
+- **Chapters & Units**: **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; 3 Coming Soon Chapters 3–5), **20 Units per course**, signed-in Chapter 2 placement confirmation (zero XP/stamps/seals granted for skipped lessons), and collapsible roadmap units.
 - **Curriculum**: **312 playable lessons** (**157** English → Malay, **155** Malay → English), **1,614 exercises**, **623 vocabulary items** (all `REVIEW_REQUIRED`), **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **44 AI Speaking exercises**.
 - **Audio**: **351 verified MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; `100.0%` coverage across 352 references, `0` corrupt, `0` silent, `0` clipped, `5,557.7 KB` total, all present in `dist/audio/`).
-- **Automated Verification**: `typecheck` (0 errors), `lint` (0 errors), **27/27 Vitest suites (149/149 tests passed)** (including isolated SQLite D1 admin dashboard QA in `worker/__tests__/adminDashboardQa.test.ts` and 4 animated Rimau house test ads), `curriculum:validate` (0 errors), `audio:validate -- --check-dist` (100% pass), production `vite build` (0 `.onnx`/`.wasm`/`.bin` weights in `dist/`).
+- **Full-Screen Animated House Test Ads**: 4 original 5-second full-screen Rimau promotional animations (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `HouseAdStage.tsx` / `RewardedAdModal.tsx` with foreground-only countdown, automatic background pause, instant completion transition (zero `0s + Skip` bug), single-claim protection, reduced-motion + SFX support, and zero commercial ad SDKs (previewable in `/#/lab`).
+- **Automated Verification**: `typecheck` (0 errors), `lint` (0 errors), **28/28 Vitest suites (157/157 tests passed)**, `curriculum:validate` (0 errors), `audio:validate -- --check-dist` (100% pass), production `vite build` (0 `.onnx`/`.wasm`/`.bin` weights in `dist/`).
 - **Launch & Governance Kits Ready**: `docs/CURRICULUM_AND_QA_AUDIT_2026_12_29.md`, `docs/PRIVACY_AND_LEGAL_READINESS.md`, `docs/MARKETING_LAUNCH_KIT.md`, `docs/PRIVATE_BETA_TESTER_GUIDE.md`, `docs/MOBILE_TESTING_CHECKLIST.md`, `docs/ADVERTISING_SETUP.md`, and `docs/PUBLIC_LAUNCH_CHECKLIST.md`.
 - **Performance & Bundle Splitting**: Route-level `React.lazy` + Rolldown `codeSplitting` reduced the main entry JS chunk by **96.0%** (`1,600.08 kB` → `63.36 kB`, gzip `424.43 kB` → `17.22 kB`) and initial CSS by **53.4%** (`81.73 kB` → `38.08 kB`). Every vendor, route, and curriculum chapter chunk is `< 290 kB` while Workbox precaches `66 entries (1,930 KiB)` with `skipWaiting: true` + `cleanupOutdatedCaches: true` and `/sw.js` served with `no-cache, no-store, must-revalidate`.
 - **Dependency Security (`npm audit`)**: **0 production vulnerabilities** (`npm audit --omit=dev`). The 4 moderate advisories are strictly dev-only build-time dependencies in `vite-plugin-pwa@2.0.0` → `workbox-build@7.4.1` → `glob@11.1.0` / `minimatch@10.2.6` (zero runtime exposure; `npm audit fix --force` is intentionally avoided because it would downgrade `vite-plugin-pwa` to `1.1.0`, breaking Vite 8).

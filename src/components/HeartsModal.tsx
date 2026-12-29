@@ -1,5 +1,5 @@
 import { Clock, Heart, PlayCircle, Sparkles, WifiOff, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { HEARTS_CONFIG } from '../config/heartsConfig';
@@ -25,7 +25,7 @@ interface HeartsModalProps {
 
 export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps) {
   const navigate = useNavigate();
-  const { state, featureFlags, recoverHearts } = useAppState();
+  const { state, featureFlags, effectiveReducedMotion, recoverHearts } = useAppState();
   const { playSfx, vibrate } = useFeedback();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [adSession, setAdSession] = useState<RewardedAdSession | null>(null);
@@ -34,6 +34,7 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
+  const inFlightTxRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!open) return;
@@ -89,39 +90,46 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
   };
 
   const handleAdComplete = async (transactionId: string) => {
-    const mode: 'live' | 'demo' =
-      adSession?.mode === 'google-ad-manager' ? 'live' : 'demo';
+    if (inFlightTxRef.current.has(transactionId)) return;
+    inFlightTxRef.current.add(transactionId);
 
-    // Server-side verification & replay/daily-cap protection for signed-in users
-    const authToken = isOnline ? await getCurrentAuthIdToken().catch(() => null) : null;
-    if (authToken) {
-      const serverClaim = await claimServerRewardedAd(transactionId, mode);
-      if (!serverClaim.ok) {
-        setAdSession(null);
-        setFeedbackMsg(
-          serverClaim.error ??
-            (isMsUi
-              ? 'Ganjaran tidak dapat disahkan. Cuba Latihan Percuma!'
-              : 'Reward could not be verified. Free Practice is always available!'),
-        );
-        return;
+    try {
+      const mode: 'live' | 'demo' =
+        adSession?.mode === 'google-ad-manager' ? 'live' : 'demo';
+
+      // Server-side verification & replay/daily-cap protection for signed-in users
+      const authToken = isOnline ? await getCurrentAuthIdToken().catch(() => null) : null;
+      if (authToken) {
+        const serverClaim = await claimServerRewardedAd(transactionId, mode);
+        if (!serverClaim.ok) {
+          setAdSession(null);
+          setFeedbackMsg(
+            serverClaim.error ??
+              (isMsUi
+                ? 'Ganjaran tidak dapat disahkan. Cuba Latihan Percuma!'
+                : 'Reward could not be verified. Free Practice is always available!'),
+          );
+          return;
+        }
       }
-    }
 
-    const result = recoverHearts('rewarded-ad', transactionId);
-    setAdSession(null);
-    if (result.changed) {
-      playSfx('xpEarned');
-      vibrate('correct');
-      setFeedbackMsg(
-        isMsUi
-          ? `+${result.delta} nyawa ditambah! Jom teruskan belajar.`
-          : `+${result.delta} hearts restored! Ready to keep learning.`,
-      );
-    } else {
-      setFeedbackMsg(
-        isMsUi ? 'Nyawa anda sudah penuh.' : 'Your hearts are already full.',
-      );
+      const result = recoverHearts('rewarded-ad', transactionId);
+      setAdSession(null);
+      if (result.changed) {
+        playSfx('xpEarned');
+        vibrate('correct');
+        setFeedbackMsg(
+          isMsUi
+            ? `+${result.delta} nyawa ditambah! Jom teruskan belajar.`
+            : `+${result.delta} hearts restored! Ready to keep learning.`,
+        );
+      } else {
+        setFeedbackMsg(
+          isMsUi ? 'Nyawa anda sudah penuh.' : 'Your hearts are already full.',
+        );
+      }
+    } finally {
+      inFlightTxRef.current.delete(transactionId);
     }
   };
 
@@ -140,6 +148,8 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
       <RewardedAdModal
         session={adSession}
         provider={adProvider}
+        reducedMotion={effectiveReducedMotion}
+        onPlaySfx={playSfx}
         onComplete={handleAdComplete}
         onCancel={handleAdCancel}
       />

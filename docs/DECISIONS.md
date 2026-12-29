@@ -177,3 +177,15 @@
 The beta UI uses the progression engine for access, completion and the active unit. Each course can resume in Chapter 2 after a signed-in learner confirms the consequences. This stores the entry lesson in the existing per-course unlock overrides and sets the resume unit. The normal unit sequence and reward checks still read lesson records. Backup merges combine overrides per direction so a learner can restore the choice. IndexedDB uses its existing version and fields.
 
 Chapter seals require all playable lessons in that chapter. Destination stamps use unit completion. Profile lists these separately from achievements and contains the Settings shortcut. Local browser QA uses isolated sessions, mock APIs and free tooling.
+
+## ADR-021 · Full-Screen Animated House Test Advertisements & Reward Lifecycle Safety
+
+- **Date**: 2026-12-29
+- **Status**: Accepted
+- **Context**: The initial Private Beta rewarded test ad used a small pop-up card and a 1-second tick loop that could briefly display `0s` alongside `"Skip (0 Hearts)"` or continue ticking in background tabs.
+- **Decision**:
+  1. Replace the card preview with four original, full-screen (`100vw × 100dvh`, safe-area aware, scroll-locked) animated Rimau promotional scenes (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `src/components/HouseAdStage.tsx`, `src/components/houseTestAds.ts`, and `src/components/HouseAdOverlay.css` using lightweight inline SVG + GPU-composited CSS animations (zero paid services, zero commercial ad SDKs).
+  2. Drive the 5-second countdown with a monotonic foreground-only active-time accumulator (`50ms` interval) with synchronous `document.visibilityState === 'hidden'` pausing (`visibilitychange` / `pagehide`), transitioning atomically to `'completed'` the instant `remainingMs <= 0` so `0s` + `"Skip (0 Hearts)"` can never appear.
+  3. Enforce single-claim protection (`claimedRef` + `claiming` + `HeartsModal` in-flight transaction `Set`), respect `reducedMotion` and `sfxEnabled`, and preserve `liveRewardedAdsEnabled: false` and the server-side `REWARDED_AD_SSV_ENABLED` guard.
+- **Consequences**: Immersive, responsive (`320px–1440px`) house test ads with deterministic completion, safe background pausing, and full unit/browser verification at AED 0.
+
