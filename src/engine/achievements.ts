@@ -5,6 +5,7 @@ export interface AchievementDefinition {
   title: string;
   malaySubtitle: string;
   description: string;
+  descriptionMs: string;
   check: (progress: ProgressState) => boolean;
 }
 
@@ -14,6 +15,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     title: 'First Step',
     malaySubtitle: 'Langkah Pertama',
     description: 'Complete your first interactive lesson in LearnMalayLah.',
+    descriptionMs: 'Lengkapkan pelajaran pertama anda.',
     check: (p) =>
       Object.values(p.lessons).some((l) => l.status === 'completed' || l.status === 'mastered'),
   },
@@ -21,7 +23,8 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'register-detective',
     title: 'Register Detective',
     malaySubtitle: 'Pakar Laras Bahasa',
-    description: 'Complete 2 lessons exploring Standard ↔ Conversational Malay.',
+    description: 'Complete two different lessons in either course.',
+    descriptionMs: 'Lengkapkan dua pelajaran yang berbeza.',
     check: (p) =>
       Object.values(p.lessons).filter((l) => l.status === 'completed' || l.status === 'mastered')
         .length >= 2,
@@ -31,6 +34,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     title: 'Bilingual Explorer',
     malaySubtitle: 'Penjelajah Dwibahasa',
     description: 'Complete at least one lesson in both English → Malay and Malay → English.',
+    descriptionMs: 'Lengkapkan satu pelajaran bagi setiap arah kursus.',
     check: (p) => {
       const completed = Object.values(p.lessons).filter(
         (l) => l.status === 'completed' || l.status === 'mastered',
@@ -45,13 +49,15 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     title: 'Sharp Focus',
     malaySubtitle: 'Fokus Hebat',
     description: 'Achieve 90% or higher mastery score on any lesson.',
+    descriptionMs: 'Dapatkan sekurang-kurangnya 90% dalam satu pelajaran.',
     check: (p) => Object.values(p.lessons).some((l) => l.bestScore >= 90),
   },
   {
     id: 'review-keeper',
     title: 'Memory Keeper',
     malaySubtitle: 'Ingatan Mantap',
-    description: 'Practice at least 3 cards in your spaced-repetition Review Queue.',
+    description: 'Complete three card reviews.',
+    descriptionMs: 'Ulang kaji tiga kad.',
     check: (p) => p.totalReviewsCompleted >= 3,
   },
 ];

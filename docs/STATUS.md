@@ -69,7 +69,6 @@
 3. **Physical Phone Verification (iPhone & Android)**: Test Add to Home Screen, audio playback, offline mode, hearts, and (once provisioned) live Google/Email sign-in on real phones.
 4. **Human Linguistic & Legal Review**: Review `docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`, and draft Privacy/Terms pages before public launch.
 
+## Private beta UI refinement · feature branch
 
-
-
-
+The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding, the public course preview, five navigation destinations, compact chapters, collapsible units and Profile collections. Authenticated learners can confirm Chapter 2 placement separately for each course. Guests retain Unit 1. Review uses synthetic accounts and local storage. Owner review is pending.

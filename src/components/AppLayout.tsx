@@ -1,4 +1,4 @@
-import { BookMarked, Compass, Moon, RefreshCw, Settings, Smartphone, Sun } from 'lucide-react';
+import { BookMarked, Compass, Moon, RefreshCw, Trophy, UserRound, Smartphone, Sun } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { getDueReviewItems } from '../engine/srs';
@@ -10,12 +10,33 @@ export function AppLayout() {
   const isMsUi = state.profile.activeCourse === 'ms-to-en';
   const dueCount = getDueReviewItems(state.progress.reviewItems, state.profile.activeCourse).length;
 
-  const navLabels = {
-    learn: isMsUi ? 'Belajar' : 'Learn',
-    review: isMsUi ? 'Ulang Kaji' : 'Review',
-    vocabulary: isMsUi ? 'Kosa Kata' : 'Vocabulary',
-    settings: isMsUi ? 'Tetapan' : 'Settings',
-  };
+  const destinations = [
+    { to: '/learn', label: isMsUi ? 'Belajar' : 'Learn', icon: Compass },
+    { to: '/review', label: isMsUi ? 'Ulang kaji' : 'Review', icon: RefreshCw },
+    { to: '/vocabulary', label: isMsUi ? 'Kata' : 'Words', icon: BookMarked },
+    { to: '/leaderboard', label: isMsUi ? 'Carta' : 'Ranks', icon: Trophy },
+    { to: '/profile', label: isMsUi ? 'Profil' : 'Profile', icon: UserRound },
+  ];
+
+  const renderNavigation = (mobile: boolean) => (
+    <nav className={mobile ? 'mobile-tabs' : 'desktop-nav'}
+      aria-label={isMsUi ? 'Navigasi utama' : 'Primary navigation'}>
+      {destinations.map(({ to, label, icon: Icon }) => (
+        <NavLink key={to} to={to} className={({ isActive }) =>
+          `${mobile ? 'mobile-tab' : 'nav-link'}${isActive ? ' active' : ''}`}>
+          <span className="mobile-tab-icon-wrap">
+            <Icon size={mobile ? 20 : 17} aria-hidden="true" />
+            {to === '/review' && dueCount > 0 && (
+              <span className="mobile-tab-badge" aria-label={isMsUi ? `${dueCount} perlu diulang` : `${dueCount} due`}>
+                {dueCount}
+              </span>
+            )}
+          </span>
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
 
   const toggleTheme = () => {
     updateProfile({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' });
@@ -34,38 +55,7 @@ export function AppLayout() {
             <span>LearnMalayLah</span>
           </Link>
 
-          <nav className="desktop-nav" aria-label="Primary navigation">
-            <NavLink to="/learn" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <Compass size={17} aria-hidden="true" />
-              <span>{navLabels.learn}</span>
-            </NavLink>
-            <NavLink
-              to="/review"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <RefreshCw size={17} aria-hidden="true" />
-              <span>{navLabels.review}</span>
-              {dueCount > 0 && (
-                <span className="badge badge-conversational" style={{ padding: '2px 7px' }}>
-                  {dueCount}
-                </span>
-              )}
-            </NavLink>
-            <NavLink
-              to="/vocabulary"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <BookMarked size={17} aria-hidden="true" />
-              <span>{navLabels.vocabulary}</span>
-            </NavLink>
-            <NavLink
-              to="/settings"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <Settings size={17} aria-hidden="true" />
-              <span>{navLabels.settings}</span>
-            </NavLink>
-          </nav>
+          {renderNavigation(false)}
 
           <div className="header-actions">
             <span
@@ -105,46 +95,7 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      <nav className="mobile-tabs" aria-label="Mobile navigation">
-        <NavLink to="/learn" className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}>
-          <span className="mobile-tab-icon-wrap">
-            <Compass size={20} aria-hidden="true" />
-          </span>
-          <span>{navLabels.learn}</span>
-        </NavLink>
-        <NavLink
-          to="/review"
-          className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
-        >
-          <span className="mobile-tab-icon-wrap">
-            <RefreshCw size={20} aria-hidden="true" />
-            {dueCount > 0 && (
-              <span className="mobile-tab-badge" aria-label={`${dueCount} due`}>
-                {dueCount}
-              </span>
-            )}
-          </span>
-          <span>{navLabels.review}</span>
-        </NavLink>
-        <NavLink
-          to="/vocabulary"
-          className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
-        >
-          <span className="mobile-tab-icon-wrap">
-            <BookMarked size={20} aria-hidden="true" />
-          </span>
-          <span>{navLabels.vocabulary}</span>
-        </NavLink>
-        <NavLink
-          to="/settings"
-          className={({ isActive }) => `mobile-tab ${isActive ? 'active' : ''}`}
-        >
-          <span className="mobile-tab-icon-wrap">
-            <Settings size={20} aria-hidden="true" />
-          </span>
-          <span>{navLabels.settings}</span>
-        </NavLink>
-      </nav>
+      {renderNavigation(true)}
     </>
   );
 }

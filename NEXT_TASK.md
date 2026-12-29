@@ -1,7 +1,7 @@
 # LearnMalayLah — Next Task & Post-Subscription Checkpoint (`NEXT_TASK.md`)
 
 **Last Updated**: 2026-12-29  
-**Release State**: Stable Private Beta (`v0.9.0-beta.1`)  
+**Release State**: Stable Private Beta (`v0.9.1-beta`)
 **Canonical Branch**: `main`  
 **Recovery Rollback Tags**:
 - `stable-private-beta-2026-12-29` (Final Private Beta stable checkpoint)

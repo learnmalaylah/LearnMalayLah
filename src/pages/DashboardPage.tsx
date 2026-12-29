@@ -17,9 +17,9 @@ import {
   Sparkles,
   Stamp,
   Target,
-  User,
 } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { HeartsIndicator } from '../components/HeartsIndicator';
 import { PassportStamp } from '../components/PassportStamp';
@@ -29,14 +29,11 @@ import { useAppState } from '../context/AppStateContext';
 import { useOptionalAuth } from '../context/AuthContext';
 import { getCourse, getPlayableLessons } from '../curriculum';
 import {
-  CEFR_HONEST_DISCLAIMER_EN,
-  CEFR_HONEST_DISCLAIMER_MS,
   getLocalizedChapterCopy,
 } from '../curriculum/chapters';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { computeCourseProgression, type LessonRoadmapStatus } from '../engine/progression';
 import {
-  ACTIVE_ROADMAP_WORLDS,
   FUTURE_MALAYSIAN_DESTINATIONS,
   getLocalizedWorldCopy,
   getRoadmapWorldForUnit,
@@ -63,9 +60,14 @@ function buildCurvePath(x1: number, y1: number, x2: number, y2: number): string 
 }
 
 export function DashboardPage() {
-  const { state, resolvedTheme, effectiveReducedMotion } = useAppState();
+  const { state, storageScope } = useAppState();
+  return <CourseRoadmap key={JSON.stringify([storageScope, state.profile.activeCourse])} />;
+}
+
+function CourseRoadmap() {
+  const { state, skipToChapterTwo, storageScope, resolvedTheme, effectiveReducedMotion } = useAppState();
   const auth = useOptionalAuth();
-  const isAuthenticated = Boolean(auth?.user);
+  const isAuthenticated = Boolean(auth?.user && auth.user.uid === storageScope);
   const activeCourse = getCourse(state.profile.activeCourse);
   const isMsUi = activeCourse.id === 'ms-to-en';
   const isDark = resolvedTheme === 'dark';
@@ -81,13 +83,45 @@ export function DashboardPage() {
   const progression = computeCourseProgression(activeCourse.id, state.progress, {
     isAuthenticated,
   });
-  const [selectedChapterOrder, setSelectedChapterOrder] = useState<number>(
-    () => progression.activeChapterOrder,
-  );
+  const [chapterChoice, setChapterChoice] = useState<number | null>(null);
+  const selectedChapterOrder = chapterChoice ?? progression.activeChapterOrder;
   const selectedChapterStatus =
-    progression.chapters.find((c) => c.chapter.order === selectedChapterOrder) ??
-    progression.chapters[0];
-  const visibleUnits = selectedChapterStatus?.units ?? progression.units;
+    progression.chapters.find((c) => c.chapter.order === selectedChapterOrder) ?? progression.chapters[0];
+  const visibleUnits = selectedChapterStatus.units;
+  const defaultUnitId = visibleUnits.find((item) => item.isActiveUnit)?.unit.id ?? visibleUnits[0]?.unit.id;
+  const [expandedUnits, setExpandedUnits] = useState<Partial<Record<string, boolean>>>({});
+  const isUnitExpanded = (entry: (typeof visibleUnits)[number]) =>
+    expandedUnits[entry.unit.id] ?? entry.unit.id === defaultUnitId;
+  const [confirmingSkip, setConfirmingSkip] = useState(false);
+  const canSkip = selectedChapterOrder === 2 && selectedChapterStatus.isPublished &&
+    !selectedChapterStatus.isUnlocked && isAuthenticated;
+  const chapterLabel = isMsUi ? 'Bab' : 'Chapter';
+
+  function selectChapter(order: number) {
+    setChapterChoice(order);
+    setExpandedUnits({});
+    setConfirmingSkip(false);
+    setLockedNotice(null);
+  }
+
+  function handleConfirmSkip() {
+    if (!canSkip || !confirmingSkip) return;
+    skipToChapterTwo(activeCourse.id, storageScope);
+    setConfirmingSkip(false);
+    setChapterChoice(null);
+    setExpandedUnits({});
+    document.getElementById('chapter-select')?.focus();
+    document.getElementById('chapter-select')?.scrollIntoView?.({ block: 'center' });
+  }
+
+  function jumpToUnit(order: number) {
+    const entry = visibleUnits.find(({ unit }) => unit.order === order);
+    if (!entry) return;
+    flushSync(() => setExpandedUnits((prev) => ({ ...prev, [entry.unit.id]: true })));
+    const heading = document.getElementById(`unit-toggle-${order}`);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView?.({ block: 'start', behavior: effectiveReducedMotion ? 'auto' : 'smooth' });
+  }
 
   const currentLesson = progression.currentLesson;
   const currentLessonStatus = currentLesson ? progression.lessonsById[currentLesson.id] : null;
@@ -113,7 +147,14 @@ export function DashboardPage() {
   );
 
   const scrollToCurrentStop = () => {
-    primaryStopRef.current?.scrollIntoView({
+    flushSync(() => {
+      selectChapter(progression.activeChapterOrder);
+      if (progression.activeUnitId) {
+        const unitId = progression.activeUnitId;
+        setExpandedUnits((prev) => ({ ...prev, [unitId]: true }));
+      }
+    });
+    primaryStopRef.current?.scrollIntoView?.({
       behavior: effectiveReducedMotion ? 'auto' : 'smooth',
       block: 'center',
     });
@@ -145,17 +186,6 @@ export function DashboardPage() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           <HeartsIndicator compact />
-          <Link
-            to="/profile"
-            className="btn btn-secondary btn-sm"
-            aria-label={isMsUi ? 'Buka profil dan akaun' : 'Open profile and account'}
-            title={isMsUi ? 'Profil & Akaun' : 'Profile & Account'}
-            id="dashboard-profile-btn"
-            style={{ minHeight: '44px', padding: '0 12px', gap: '6px' }}
-          >
-            <User size={16} aria-hidden="true" />
-            <span>{state.profile.username || (isMsUi ? 'Profil' : 'Profile')}</span>
-          </Link>
         </div>
       </div>
 
@@ -199,7 +229,7 @@ export function DashboardPage() {
       </section>
 
       {/* Primary Action Card: Continue Most Recently Studied Destination */}
-      {currentLesson && (
+      {currentLesson && selectedChapterOrder === progression.activeChapterOrder && (
         <section className="card-elevated next-lesson-card" aria-label="Next lesson">
           <div className="next-lesson-header">
             <div style={{ minWidth: 0 }}>
@@ -266,84 +296,38 @@ export function DashboardPage() {
         </Link>
       )}
 
-      {/* Chapter Selector (5-Chapter A1 -> A2 -> B1 Architecture) */}
-      <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '10px' }} aria-label="Course chapters">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <h2 style={{ fontSize: '0.96rem', margin: 0 }}>
-            {isMsUi ? 'Bab Kursus' : 'Course Chapters'}
-          </h2>
-          <span className="badge badge-standard" style={{ fontSize: '0.75rem' }}>
-            {selectedChapterStatus.chapter.cefrTarget}
-          </span>
+      <section className="chapter-picker" aria-label={isMsUi ? 'Bab kursus' : 'Course chapters'}>
+        <select id="chapter-select" aria-label={isMsUi ? 'Pilih bab' : 'Choose chapter'}
+          value={selectedChapterOrder} onChange={(event) => selectChapter(Number(event.target.value))}>
+          {progression.chapters.map((entry) => (
+            <option key={entry.chapter.id} value={entry.chapter.order}>
+              {chapterLabel} {entry.chapter.order} · {getLocalizedChapterCopy(entry.chapter, activeCourse.id).title}
+              {!entry.isPublished ? (isMsUi ? ' · Akan datang' : ' · Coming Soon') : ''}
+            </option>
+          ))}
+        </select>
+        <div className="chapter-metrics" aria-live="polite">
+          <span>{isMsUi ? 'Sasaran' : 'Target'} {selectedChapterStatus.chapter.cefrTarget}</span>
+          {selectedChapterStatus.isPublished && (
+            <span>{selectedChapterStatus.completedLessonsCount}/{selectedChapterStatus.totalPlayableCount} {isMsUi ? 'pelajaran' : 'lessons'}</span>
+          )}
         </div>
-
-        <div
-          role="tablist"
-          aria-label={isMsUi ? 'Pilih bab pembelajaran' : 'Select learning chapter'}
-          style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px' }}
-        >
-          {progression.chapters.map((chStatus) => {
-            const chCopy = getLocalizedChapterCopy(chStatus.chapter, activeCourse.id);
-            const isSelected = chStatus.chapter.order === selectedChapterOrder;
-            return (
-              <button
-                key={chStatus.chapter.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                data-chapter-tab={chStatus.chapter.id}
-                onClick={() => setSelectedChapterOrder(chStatus.chapter.order)}
-                className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
-                style={{
-                  minHeight: '44px',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  gap: '6px',
-                  opacity: chStatus.isPublished ? 1 : 0.78,
-                }}
-              >
-                {chStatus.isCompleted ? (
-                  <Check size={14} aria-hidden="true" />
-                ) : !chStatus.isUnlocked ? (
-                  <Lock size={13} aria-hidden="true" />
-                ) : null}
-                <span>
-                  {isMsUi ? `Bab ${chStatus.chapter.order}` : `Ch ${chStatus.chapter.order}`}: {chCopy.title}
-                </span>
-                <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>
-                  {chStatus.isPublished
-                    ? `${chStatus.completedUnitsCount}/${chStatus.totalUnitsCount}`
-                    : isMsUi
-                      ? 'Akan Datang'
-                      : 'Soon'}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {(() => {
-          const copy = getLocalizedChapterCopy(selectedChapterStatus.chapter, activeCourse.id);
-          return (
-            <div style={{ display: 'grid', gap: '4px' }}>
-              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
-                <strong>
-                  {isMsUi ? `Bab ${selectedChapterStatus.chapter.order}` : `Chapter ${selectedChapterStatus.chapter.order}`}:{' '}
-                  {copy.title}
-                </strong>{' '}
-                — {copy.cefrDescriptor}
-              </p>
-              <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: 0 }}>
-                {copy.disclaimer}
-              </p>
-            </div>
-          );
-        })()}
+        {selectedChapterStatus.isPublished && selectedChapterStatus.isUnlocked && (
+          <select aria-label={isMsUi ? 'Pergi ke unit' : 'Jump to unit'} id="unit-jump" value=""
+            onChange={(event) => jumpToUnit(Number(event.target.value))}>
+            <option value="" disabled>{isMsUi ? 'Pergi ke unit' : 'Jump to unit'}</option>
+            {visibleUnits.map(({ unit, requiresAccount }) => (
+              <option key={unit.id} value={unit.order}>
+                Unit {unit.order} · {unit.title}{requiresAccount ? (isMsUi ? ' · Akaun diperlukan' : ' · Account required') : ''}
+              </option>
+            ))}
+          </select>
+        )}
       </section>
 
       {/* Coming Soon Banner for Chapters 3-5 */}
       {!selectedChapterStatus.isPublished && (
-        <section className="card card-padded" style={{ textAlign: 'center', display: 'grid', gap: '10px', justifyItems: 'center', marginBottom: '16px' }} aria-label="Chapter coming soon">
+        <section className="card card-padded" style={{ textAlign: 'center', display: 'grid', gap: '10px', justifyItems: 'center', marginBottom: '16px' }} aria-label={isMsUi ? 'Bab akan datang' : 'Chapter coming soon'}>
           <span className="badge badge-neutral">
             {isMsUi ? 'Akan Datang' : 'Coming Soon'} · {selectedChapterStatus.chapter.cefrTarget}
           </span>
@@ -357,7 +341,7 @@ export function DashboardPage() {
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={() => setSelectedChapterOrder(progression.activeChapterOrder)}
+            onClick={() => selectChapter(progression.activeChapterOrder)}
           >
             {isMsUi ? `Kembali ke Bab ${progression.activeChapterOrder}` : `Back to Chapter ${progression.activeChapterOrder}`}
           </button>
@@ -366,17 +350,17 @@ export function DashboardPage() {
 
       {/* Locked Chapter Banner (e.g. Chapter 2 before Chapter 1 mastery is completed) */}
       {selectedChapterStatus.isPublished && !selectedChapterStatus.isUnlocked && (
-        <section className="card card-padded" style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }} aria-label="Chapter locked notice">
+        <section className="card card-padded" style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }} aria-label={isMsUi ? "Bab dikunci" : "Chapter locked notice"}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <Lock size={18} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)', flexShrink: 0 }} />
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
               {selectedChapterStatus.requiresAccount
                 ? isMsUi
                   ? 'Cipta akaun percuma untuk meneruskan melangkaui Unit 1 dan membuka Bab 2.'
-                  : 'Create a free account to progress past Unit 1 and unlock Chapter 2.'
+                  : 'Guests can study Unit 1. Sign in to complete Chapter 1 or choose to skip ahead.'
                 : isMsUi
                   ? `Lengkapkan Bab ${selectedChapterStatus.requiresPreviousChapter ?? 1} dan cabaran penguasaannya untuk membuka Bab ${selectedChapterStatus.chapter.order}.`
-                  : `Complete Chapter ${selectedChapterStatus.requiresPreviousChapter ?? 1} and its mastery challenge to unlock Chapter ${selectedChapterStatus.chapter.order}.`}
+                  : `Complete Chapter 1 to open Chapter 2, or skip ahead if you know the material.`}
             </p>
           </div>
           {selectedChapterStatus.requiresAccount ? (
@@ -387,21 +371,60 @@ export function DashboardPage() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => setSelectedChapterOrder(selectedChapterStatus.requiresPreviousChapter ?? 1)}
+              onClick={() => selectChapter(selectedChapterStatus.requiresPreviousChapter ?? 1)}
             >
               {isMsUi
                 ? `Buka Bab ${selectedChapterStatus.requiresPreviousChapter ?? 1}`
                 : `Go to Chapter ${selectedChapterStatus.requiresPreviousChapter ?? 1}`}
             </button>
           )}
+          {canSkip && (
+            <div className="chapter-confirm">
+              <button className="btn btn-secondary" type="button" id="skip-chapter" aria-expanded={confirmingSkip}
+                onClick={() => {
+                  flushSync(() => setConfirmingSkip(!confirmingSkip));
+                  document.getElementById('skip-explanation')?.scrollIntoView?.({ block: 'center' });
+                }}>
+                {isMsUi ? 'Langkau ke Bab 2' : 'Skip ahead to Chapter 2'}
+              </button>
+              {confirmingSkip && (
+                <div role="group" aria-labelledby="skip-explanation" aria-live="polite">
+                  <p id="skip-explanation">{isMsUi
+                    ? 'Bab 2 akan dibuka untuk kursus ini sahaja. Anda boleh kembali ke Bab 1 pada bila-bila masa. Pelajaran yang dilangkau tidak dikira selesai dan tidak memberikan XP, cop atau meterai.'
+                    : 'Chapter 2 opens for this course only. You can return to Chapter 1 anytime. Skipped lessons stay incomplete and earn no XP, stamps or mastery seals.'}</p>
+                  <div className="skip-actions">
+                    <button className="btn btn-secondary" type="button" onClick={() => {
+                      setConfirmingSkip(false);
+                      document.getElementById('skip-chapter')?.focus();
+                    }}>
+                      {isMsUi ? 'Batal' : 'Cancel'}
+                    </button>
+                    <button className="btn btn-primary" type="button" id="confirm-chapter" onClick={handleConfirmSkip}>
+                      {isMsUi ? 'Sahkan dan buka Bab 2' : 'Confirm and open Chapter 2'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 
-      {/* Continuous Connected Malaysian Adventure Roadmap (One Roadmap Per Chapter) */}
-      {selectedChapterStatus.isPublished && (
+      {selectedChapterStatus.isUnlocked && selectedChapterOrder === 1 &&
+        progression.activeUnitId === visibleUnits[0]?.unit.id && visibleUnits[1] && (
+          <button type="button" className="next-unit-shortcut" onClick={() => jumpToUnit(visibleUnits[1].unit.order)}>
+            <span>{isMsUi ? 'Seterusnya' : 'Up next'} · Unit {visibleUnits[1].unit.order}</span>
+            <strong>{visibleUnits[1].unit.title}</strong>
+            {visibleUnits[1].requiresAccount ? <Lock size={16} aria-label={isMsUi ? 'Akaun diperlukan' : 'Account required'} /> : <ChevronRight size={16} aria-hidden="true" />}
+          </button>
+        )}
+
+      {/* Unit trails retain their original scenery and connecting paths. */}
+      {selectedChapterStatus.isUnlocked && (
       <section className="adventure-roadmap" aria-label="Malaysian adventure learning roadmap">
         {visibleUnits.map((unitStatus, unitIdx) => {
           const { unit, isCompleted, completedCount, totalPlayableCount, isActiveUnit } = unitStatus;
+          const expanded = isUnitExpanded(unitStatus);
           const world = getRoadmapWorldForUnit(unit.order);
           const worldCopy = getLocalizedWorldCopy(world, activeCourse.id);
           const stampRecord = state.progress.passportStamps?.[unit.id];
@@ -429,15 +452,28 @@ export function DashboardPage() {
 
           return (
             <Fragment key={unit.id}>
+              <section className={`unit-fold ${isActiveUnit ? 'unit-current' : ''}`} id={`roadmap-unit-${unit.order}`}>
+                <button className="unit-toggle" type="button"
+                  id={`unit-toggle-${unit.order}`}
+                  aria-expanded={expanded} aria-controls={`unit-content-${unit.order}`}
+                  onClick={() => {
+                    setExpandedUnits((prev) => ({ ...prev, [unit.id]: !expanded }));
+                    setLockedNotice(null);
+                  }}>
+                  <span className="unit-index">Unit {unit.order}</span>
+                  <span>
+                    <strong>{worldCopy.destination}</strong>
+                    <small>{unit.title}</small>
+                  </span>
+                  {unitStatus.requiresAccount ? <Lock size={16} aria-label={isMsUi ? 'Akaun diperlukan' : 'Account required'} />
+                    : <span>{completedCount}/{totalPlayableCount}</span>}
+                  <ChevronDown size={18} aria-hidden="true" />
+                </button>
               <div
-                id={`roadmap-unit-${unit.order}`}
-                className={`adventure-unit-zone ${isActiveUnit ? 'is-active-unit' : ''} ${
-                  isCompleted ? 'completed' : ''
-                }`}
-                style={{
-                  background: unitZoneBg,
-                  borderColor: isActiveUnit ? world.passportStamp.palette.borderTint : undefined,
-                }}
+                id={`unit-content-${unit.order}`}
+                hidden={!expanded}
+                className={`adventure-unit-zone ${isActiveUnit ? 'is-active-unit' : ''} ${isCompleted ? 'completed' : ''}`}
+                style={{ background: unitZoneBg, borderColor: isActiveUnit ? world.passportStamp.palette.borderTint : undefined }}
               >
                 {/* Stylized Malaysian Scenery Destination Header */}
                 <div
@@ -891,9 +927,55 @@ export function DashboardPage() {
                   </div>
                 </div>
               </div>
+              </section>
 
+              {/* Continuous Visual Destination Transition Bridge Between Units */}
+              {expanded && nextUnitObj && nextWorld && nextWorldCopy && isUnitExpanded(nextUnitObj) && (
+                <div
+                  className="adventure-unit-bridge"
+                  aria-hidden="true"
+                  data-unit-bridge={`${unit.order}-to-${nextUnitObj.unit.order}`}
+                >
+                  <svg className="unit-bridge-svg" viewBox="0 0 120 56" preserveAspectRatio="none">
+                    <path
+                      d="M 60 0 C 60 22, 60 34, 60 56"
+                      fill="none"
+                      stroke={casingColor}
+                      strokeWidth="14"
+                    />
+                    <path
+                      d="M 60 0 C 60 22, 60 34, 60 56"
+                      fill="none"
+                      stroke={isCompleted ? world.trailDoneEnd : pendingTrackBg}
+                      strokeWidth="8"
+                    />
+                    <path
+                      d="M 60 0 L 60 56"
+                      fill="none"
+                      stroke={isCompleted ? '#FEF3C7' : pendingCenterDash}
+                      strokeWidth="2.6"
+                      strokeDasharray="5 7"
+                    />
+                  </svg>
+                  <span
+                    className="unit-bridge-signpost"
+                    style={{
+                      borderColor: nextWorld.passportStamp.palette.borderTint,
+                    }}
+                  >
+                    <Compass size={13} style={{ color: nextWorld.accentColor }} />
+                    <span>
+                      {isMsUi ? 'Destinasi Seterusnya:' : 'Next Destination:'}{' '}
+                      <strong>{nextWorldCopy.destination}</strong>
+                    </span>
+                  </span>
+                </div>
+              )}
+            </Fragment>
+          );
+        })}
               {/* Friendly Rimau Invitation for Guests After Unit 1 */}
-              {!isAuthenticated && unit.order === 1 && nextUnitObj?.requiresAccount && (
+              {!isAuthenticated && visibleUnits[1]?.requiresAccount && (
                 <section
                   id="guest-unit2-invite"
                   className="card-elevated card-padded animate-rise"
@@ -946,51 +1028,7 @@ export function DashboardPage() {
                 </section>
               )}
 
-              {/* Continuous Visual Destination Transition Bridge Between Units */}
-              {nextUnitObj && nextWorld && nextWorldCopy && (
-                <div
-                  className="adventure-unit-bridge"
-                  aria-hidden="true"
-                  data-unit-bridge={`${unit.order}-to-${nextUnitObj.unit.order}`}
-                >
-                  <svg className="unit-bridge-svg" viewBox="0 0 120 56" preserveAspectRatio="none">
-                    <path
-                      d="M 60 0 C 60 22, 60 34, 60 56"
-                      fill="none"
-                      stroke={casingColor}
-                      strokeWidth="14"
-                    />
-                    <path
-                      d="M 60 0 C 60 22, 60 34, 60 56"
-                      fill="none"
-                      stroke={isCompleted ? world.trailDoneEnd : pendingTrackBg}
-                      strokeWidth="8"
-                    />
-                    <path
-                      d="M 60 0 L 60 56"
-                      fill="none"
-                      stroke={isCompleted ? '#FEF3C7' : pendingCenterDash}
-                      strokeWidth="2.6"
-                      strokeDasharray="5 7"
-                    />
-                  </svg>
-                  <span
-                    className="unit-bridge-signpost"
-                    style={{
-                      borderColor: nextWorld.passportStamp.palette.borderTint,
-                    }}
-                  >
-                    <Compass size={13} style={{ color: nextWorld.accentColor }} />
-                    <span>
-                      {isMsUi ? 'Destinasi Seterusnya:' : 'Next Destination:'}{' '}
-                      <strong>{nextWorldCopy.destination}</strong>
-                    </span>
-                  </span>
-                </div>
-              )}
-            </Fragment>
-          );
-        })}
+
       </section>
       )}
 
@@ -1032,9 +1070,9 @@ export function DashboardPage() {
       </section>
 
       {/* Integrated Colorful Malaysian Travel Passport Drawer (No Extra Nav Tabs) */}
-      <details className="card passport-drawer" id="malaysian-passport-drawer" open>
+      <details className="card passport-drawer" id="malaysian-passport-drawer">
         <summary className="achievements-summary">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <span className="reward-heading">
             <Stamp size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
             <span>{isMsUi ? 'Pasport Kembara Malaysia' : 'Malaysian Travel Passport'}</span>
             <span className="badge badge-standard">
@@ -1046,87 +1084,15 @@ export function DashboardPage() {
         </summary>
 
         <div className="passport-drawer-body">
-          {/* Chapter-Level Travel Passport Achievements */}
-          <div style={{ marginBottom: '14px' }}>
-            <h3 style={{ fontSize: '0.88rem', marginBottom: '6px' }}>
-              {isMsUi ? 'Cop Penguasaan Bab (Sasaran CEFR)' : 'Chapter Mastery Seals (CEFR Targets)'}
-            </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
-              {progression.chapters.map((chStatus) => {
-                const copy = getLocalizedChapterCopy(chStatus.chapter, activeCourse.id);
-                return (
-                  <div
-                    key={chStatus.chapter.id}
-                    data-chapter-seal={chStatus.chapter.id}
-                    style={{
-                      padding: '10px',
-                      borderRadius: '10px',
-                      border: `1.5px solid ${chStatus.isCompleted ? chStatus.chapter.accentColor : 'var(--border-subtle)'}`,
-                      background: chStatus.isCompleted ? 'var(--brand-primary-soft)' : 'var(--bg-subtle)',
-                      opacity: chStatus.isPublished ? 1 : 0.72,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: chStatus.chapter.accentColor }}>
-                        {chStatus.chapter.passportAchievement.code}
-                      </span>
-                      <span className="badge badge-neutral" style={{ fontSize: '0.68rem' }}>
-                        {chStatus.chapter.cefrTarget}
-                      </span>
-                    </div>
-                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>{copy.passportTitle}</div>
-                    <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      {chStatus.isCompleted
-                        ? isMsUi
-                          ? 'Diperoleh!'
-                          : 'Earned!'
-                        : chStatus.isPublished
-                          ? `${chStatus.completedUnitsCount}/${chStatus.totalUnitsCount} ${isMsUi ? 'unit' : 'units'}`
-                          : isMsUi
-                            ? 'Akan Datang'
-                            : 'Coming Soon'}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '6px' }}>
-              {isMsUi ? CEFR_HONEST_DISCLAIMER_MS : CEFR_HONEST_DISCLAIMER_EN}
-            </p>
-          </div>
-
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-            {isMsUi
-              ? 'Lengkapkan semua hentian dalam mana-mana unit untuk membuka cop destinasi berwarna.'
-              : 'Complete all stops inside any unit to collect its colorful LearnMalayLah travel stamp locally.'}
-          </p>
-          <div className="passport-stamps-grid">
-            {activeCourse.units.map((unit) => {
-              const world =
-                ACTIVE_ROADMAP_WORLDS.find((w) => w.unitOrder === unit.order) ??
-                ACTIVE_ROADMAP_WORLDS[0];
-              const copy = getLocalizedWorldCopy(world, activeCourse.id);
-              const rec = state.progress.passportStamps?.[unit.id];
-              return (
-                <PassportStamp
-                  key={unit.id}
-                  stamp={world.passportStamp}
-                  title={copy.stampTitle}
-                  motto={copy.stampMotto}
-                  earned={Boolean(rec)}
-                  earnedAt={rec?.earnedAt}
-                  size="md"
-                />
-              );
-            })}
-          </div>
+          <p>{isMsUi ? 'Lengkapkan semua pelajaran dalam satu unit untuk mendapatkan cop destinasi dan 50 XP.' : 'Complete every lesson in a unit to earn its destination stamp and 50 XP.'}</p>
+          <Link className="btn btn-secondary" to="/profile">{isMsUi ? 'Lihat koleksi dalam Profil' : 'View collection in Profile'}</Link>
         </div>
       </details>
 
       {/* Secondary Collapsible Achievements Drawer */}
       <details className="card achievements-drawer">
         <summary className="achievements-summary">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <span className="reward-heading">
             <Award size={18} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)' }} />
             <span>{isMsUi ? 'Pencapaian' : 'Achievements'}</span>
             <span className="badge badge-neutral">
@@ -1136,36 +1102,9 @@ export function DashboardPage() {
           <ChevronDown size={18} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
         </summary>
 
-        <div className="achievements-content">
-          {ACHIEVEMENTS.map((ach) => {
-            const unlocked = state.progress.achievements.includes(ach.id);
-            return (
-              <div key={ach.id} className={`achievement-item ${unlocked ? '' : 'locked'}`}>
-                <span
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: unlocked ? 'var(--brand-gold-soft)' : 'var(--bg-subtle)',
-                    color: unlocked ? 'var(--brand-gold-ink)' : 'var(--text-muted)',
-                    flexShrink: 0,
-                  }}
-                  aria-hidden="true"
-                >
-                  <Award size={18} />
-                </span>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{ach.title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    {ach.description}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="card-padded">
+          <p>{isMsUi ? 'Dapatkan lencana dengan menamatkan pelajaran dan mengulang kaji perkataan.' : 'Earn a badge for your first lesson or three reviews. Complete all chapter lessons for a mastery seal.'}</p>
+          <Link className="btn btn-secondary" to="/profile">{isMsUi ? 'Lihat pencapaian' : 'See rewards in Profile'}</Link>
         </div>
       </details>
     </div>

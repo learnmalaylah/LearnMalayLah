@@ -698,7 +698,7 @@ button {
   border-top: 1px solid var(--border-subtle);
   box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.06);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
 }
@@ -1086,4 +1086,46 @@ button {
 
 [data-preview='mobile'] .desktop-only-btn {
   display: none !important;
+}
+
+.mobile-tab { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+.mobile-tabs { gap: 0; padding-inline: 2px; }
+.desktop-nav .nav-link { min-height: 44px; white-space: nowrap; }
+@media (min-width: 820px) and (max-width: 1080px) {
+  .app-header-inner .nav-link { padding-inline: 8px; }
+  .app-header-inner .nav-link svg { display: none; }
+  .app-header-inner .desktop-nav { gap: 1px; }
+}
+@media (max-width: 375px) {
+  .app-header .header-actions > .badge { display: none; }
+  .app-header-inner { gap: 4px; }
+  .mobile-tab { font-size: 0.68rem; }
+}
+
+.profile-rewards { list-style: none; margin: 0; padding: 0; }
+.profile-rewards li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 12px;
+  padding-block: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+.profile-rewards p { color: var(--text-secondary); font-size: .88rem; }
+.profile-rewards li > span { grid-column: 2; color: var(--brand-primary-ink); font-size: .8rem; font-weight: 700; }
+@media (max-width: 375px) {
+  .app-header-inner .header-actions > .badge { display: none; }
+  .app-header .brand-lockup, .landing-nav .brand-lockup { gap: 4px; font-size: .9rem; }
+}
+
+@media (min-width: 820px) and (max-width: 999px) {
+  .app-header-inner .brand-lockup > span, .app-header-inner .header-actions > .badge { display: none; }
+}
+
+@media (min-width: 820px) and (max-width: 980px) {
+  .app-header-inner .desktop-nav .nav-link { padding-inline: 8px; gap: 4px; }
+  .app-header-inner .desktop-nav .nav-link svg { display: none; }
+}
+@media (max-width: 380px) {
+  .app-header-inner .header-actions .badge { display: none; }
 }

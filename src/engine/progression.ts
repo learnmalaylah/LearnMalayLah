@@ -110,6 +110,32 @@ export const LEGACY_LESSON_SPLIT_MAP: Record<string, string[]> = {
   'en-ms-u1-l2': ['en-ms-u1-l2b'],
 };
 
+/** A confirmed placement changes access and the resume point only. */
+export function startChapterTwo(
+  courseId: CourseDirection,
+  progress: ProgressState,
+  isAuthenticated: boolean,
+): ProgressState {
+  if (!isAuthenticated) return progress;
+  const chapter = computeCourseProgression(courseId, progress, { isAuthenticated })
+    .chapters.find((entry) => entry.chapter.order === 2);
+  if (!chapter?.isPublished || chapter.isUnlocked || chapter.requiresAccount) return progress;
+  const unit = chapter.units.find((entry) => entry.lessons.length > 0)?.unit;
+  const first = unit?.lessons.find((lesson) => lesson.status === 'playable');
+  if (!unit || !first) return progress;
+
+  // Each unit already opens at lesson one. An override for the chapter entry
+  // satisfies the existing chapter gate without relaxing lesson prerequisites.
+  return {
+    ...progress,
+    unlockedOverrides: {
+      ...progress.unlockedOverrides,
+      [courseId]: [...(progress.unlockedOverrides?.[courseId] ?? []), first.id],
+    },
+    lastStudiedUnitByCourse: { ...progress.lastStudiedUnitByCourse, [courseId]: unit.id },
+  };
+}
+
 /**
  * Computes independent per-unit sequential progression for one course direction.
  *

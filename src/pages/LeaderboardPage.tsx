@@ -1,4 +1,5 @@
-import { ArrowLeft, Clock, Info, ShieldCheck, Sparkles, Trophy, UserCheck } from 'lucide-react';
+import { formatWeeklyCountdown } from '../engine/weeklyWindow';
+import { Clock, Info, ShieldCheck, Sparkles, Trophy, UserCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LearnerAvatar } from '../components/LearnerAvatar';
@@ -6,7 +7,6 @@ import { RimauMascot } from '../components/RimauMascot';
 import { useAppState } from '../context/AppStateContext';
 import { useAuth } from '../context/AuthContext';
 import { fetchWeeklyLeaderboard, type WeeklyLeaderboardResponse } from '../engine/cloudSync';
-import { formatWeeklyCountdown } from '../engine/weeklyWindow';
 
 export function LeaderboardPage() {
   const { state, featureFlags } = useAppState();
@@ -48,23 +48,9 @@ export function LeaderboardPage() {
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-canvas)', paddingBottom: '48px' }}>
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 20,
-          background: 'color-mix(in srgb, var(--bg-surface) 94%, transparent)',
-          borderBottom: '1px solid var(--border-subtle)',
-        }}
-      >
-        <div
-          className="container-narrow"
-          style={{ minHeight: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}
-        >
-          <Link to="/profile" className="btn btn-secondary" style={{ minHeight: '44px', padding: '0 14px' }}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>{isMsUi ? 'Profil' : 'Profile'}</span>
-          </Link>
+
+
+      <div className="container-narrow" style={{ paddingTop: '18px', display: 'grid', gap: '14px' }}>
           {board && (
             <span
               className="badge badge-conversational"
@@ -75,10 +61,6 @@ export function LeaderboardPage() {
               <span>Resets in {formatWeeklyCountdown(board.msRemaining)}</span>
             </span>
           )}
-        </div>
-      </header>
-
-      <main className="container-narrow" style={{ paddingTop: '18px', display: 'grid', gap: '14px' }}>
         <section className="card-elevated card-padded" style={{ display: 'grid', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -224,7 +206,7 @@ export function LeaderboardPage() {
             </ol>
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 }

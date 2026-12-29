@@ -307,10 +307,14 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
       ? obj.progress.lastStudiedUnitByCourse
       : undefined;
 
-  const unlockedOverrides =
-    obj.progress.unlockedOverrides && typeof obj.progress.unlockedOverrides === 'object'
-      ? obj.progress.unlockedOverrides
-      : undefined;
+  const rawOverrides = obj.progress.unlockedOverrides;
+  const unlockedOverrides: NonNullable<GuestAppState['progress']['unlockedOverrides']> = {};
+  for (const course of ['en-to-ms', 'ms-to-en'] as const) {
+    const ids = rawOverrides?.[course];
+    if (Array.isArray(ids)) {
+      unlockedOverrides[course] = ids.filter((id): id is string => typeof id === 'string');
+    }
+  }
 
   const hasExistingLearnerProgress =
     Object.keys(lessons).length > 0 ||
@@ -373,7 +377,7 @@ export function validateGuestState(candidate: unknown): GuestAppState | null {
             .slice(-60)
         : [],
       ...(lastStudiedUnitByCourse ? { lastStudiedUnitByCourse } : {}),
-      ...(unlockedOverrides ? { unlockedOverrides } : {}),
+      ...(Object.keys(unlockedOverrides).length ? { unlockedOverrides } : {}),
     },
   };
 }

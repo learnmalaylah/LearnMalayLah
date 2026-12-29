@@ -172,6 +172,8 @@
   6. **Complete Account Migration Handoff**: Document all setup, D1 provisioning, auth, and migration steps in `docs/ACCOUNT_MIGRATION.md`, `docs/AUTHENTICATION_SETUP.md`, `docs/DATABASE_ARCHITECTURE.md`, `docs/HEARTS_AND_ADS.md`, and `.env.example` (zero secrets committed).
 - **Consequences**: Full pre-launch account, sync, social, and monetization infrastructure verified by automated unit/API/security tests (`63/63` Vitest tests) and production build at AED 0, ready for seamless continuation under a new Google account and one-time owner activation of Firebase Auth & Cloudflare D1.
 
+## ADR-020 · Chapter 2 placement and the learning map
 
+The beta UI uses the progression engine for access, completion and the active unit. Each course can resume in Chapter 2 after a signed-in learner confirms the consequences. This stores the entry lesson in the existing per-course unlock overrides and sets the resume unit. The normal unit sequence and reward checks still read lesson records. Backup merges combine overrides per direction so a learner can restore the choice. IndexedDB uses its existing version and fields.
 
-
+Chapter seals require all playable lessons in that chapter. Destination stamps use unit completion. Profile lists these separately from achievements and contains the Settings shortcut. Local browser QA uses isolated sessions, mock APIs and free tooling.

@@ -1,4 +1,5 @@
-import { ArrowRight, ChevronDown, Download, Moon, Smartphone, Sun } from 'lucide-react';
+import { BookOpen, Headphones, MessageCircle, WifiOff, ArrowRight, Download, Moon, Smartphone, Sun } from 'lucide-react';
+import { RoadmapScenery } from '../components/RoadmapScenery';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
@@ -21,7 +22,7 @@ interface DemoExample {
   note: string;
 }
 
-// Preserved inside the optional expandable preview so all landing demo clips stay tracked by audio:audit
+// Keep audio IDs in the phrase preview so all landing demo clips stay tracked by audio:audit
 const REGISTER_EXAMPLES: DemoExample[] = [
   {
     id: 'eat',
@@ -104,123 +105,68 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main id="landing-main" className="container-narrow" style={{ paddingTop: '24px', paddingBottom: '44px' }}>
-        <section
-          className="card-elevated card-padded animate-rise"
-          style={{
-            textAlign: 'center',
-            display: 'grid',
-            gap: '18px',
-            padding: 'clamp(22px, 5vw, 38px) clamp(18px, 4vw, 32px)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <RimauMascot size="lg" mood={hasProgress ? 'welcome-back' : 'waving'} priority />
-          </div>
-
-          <div style={{ display: 'grid', gap: '10px' }}>
-            <h1 style={{ fontSize: 'clamp(1.7rem, 6vw, 2.45rem)' }}>
-              {hasProgress
-                ? isMsUi
-                  ? 'Selamat kembali ke LearnMalayLah!'
-                  : 'Welcome back to LearnMalayLah!'
-                : 'Learn real Malay, one friendly step at a time.'}
-            </h1>
-            <p
-              style={{
-                color: 'var(--text-secondary)',
-                fontSize: 'clamp(0.95rem, 2.8vw, 1.05rem)',
-                maxWidth: '46ch',
-                margin: '0 auto',
-              }}
-            >
-              {hasProgress
-                ? isMsUi
-                  ? 'Teruskan kembara Bahasa Inggeris anda bersama Rimau — kemajuan anda disimpan secara tempatan.'
-                  : 'Pick up right where you left off on your Malaysian Adventure with Rimau.'
-                : 'Short, focused lessons with authentic Malaysian pronunciation and Rimau as your guide.'}
-            </p>
-          </div>
-
-          <div
-            style={{
-              maxWidth: '360px',
-              width: '100%',
-              margin: '0 auto',
-              display: 'grid',
-              gap: '10px',
-            }}
-          >
-            <Link
-              to={hasProgress ? '/learn' : '/onboarding'}
-              className="btn btn-primary btn-lg btn-block"
-              id="hero-primary-cta"
-            >
-              <span>
-                {hasProgress
-                  ? isMsUi
-                    ? 'Teruskan Belajar'
-                    : 'Continue Learning'
-                  : 'Get Started'}
-              </span>
-              <ArrowRight size={19} aria-hidden="true" />
-            </Link>
-
+      <main id="landing-main">
+        <section className="welcome-hero">
+          <div className="container welcome-grid">
+            <div className="welcome-copy">
+              <h1>{hasProgress
+                ? (isMsUi ? 'Selamat kembali!' : 'Welcome back!')
+                : <>Learn Malay <span>for everyday life.</span></>}</h1>
+              <p>{isMsUi
+                ? 'Sambung pelajaran Bahasa Inggeris anda bersama Rimau.'
+                : hasProgress ? 'Join Rimau for your next lesson and review the words you’ve collected.'
+                : 'From a first greeting to ordering lunch at a mamak stall, practise the words you’ll use with people around you.'}</p>
+              <div className="welcome-actions">
+                <Link to={hasProgress ? '/learn' : '/onboarding'} className="btn btn-primary btn-lg" id="hero-primary-cta">
+                  {hasProgress ? (isMsUi ? 'Teruskan Belajar' : 'Continue Learning') : 'Start Learning'}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
             {!isInstalledPwa && (
               <button
                 type="button"
                 id="landing-download-app-btn"
-                className="btn btn-secondary btn-lg btn-block"
+                className="btn btn-secondary btn-lg"
                 onClick={() => setInstallOpen(true)}
               >
                 <Download size={18} aria-hidden="true" />
                 <span>Download App</span>
               </button>
             )}
-
-            <p
-              style={{
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginTop: '2px',
-              }}
-            >
-              Free • Learn offline • No account required
-            </p>
+              </div>
+              <small>{hasProgress
+                ? (isMsUi ? 'Kemajuan disimpan pada peranti ini.' : 'Your progress is saved on this device.')
+                : 'Try Unit 1 as a guest. Sign in for later units.'}</small>
+            </div>
+            <div className="welcome-scene">
+              <RoadmapScenery sceneId="kl-arrival" />
+              <RimauMascot size="lg" mood={hasProgress ? 'welcome-back' : 'waving'} priority />
+            </div>
           </div>
         </section>
-
         <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
-
-        {/* Secondary, expandable details so the primary landing screen stays clean & welcoming */}
-        <section style={{ marginTop: '18px', display: 'grid', gap: '12px' }}>
-          <details className="learn-more-details">
-            <summary className="learn-more-summary">
-              <span>About LearnMalayLah &amp; sample phrases</span>
-              <ChevronDown size={18} aria-hidden="true" />
-            </summary>
-            <div className="learn-more-body">
-              <p>
-                LearnMalayLah teaches authentic Malay (from English) and everyday English
-                (from Bahasa Melayu) with clear audio, gentle spaced review, and no punitive hearts.
-              </p>
-
-              <div
-                style={{
-                  padding: '14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  display: 'grid',
-                  gap: '10px',
-                }}
-              >
-                <div className="btn-group-equal" role="tablist" aria-label="Speech register">
+        <div className="container welcome-content">
+          <section className="welcome-skills">
+            <h2>Choose your course</h2>
+            <p>Learn Malaysian Malay with English explanations, or learn English with explanations in Bahasa Melayu. Switch courses in Profile → Settings and pick up where you left off in each one.</p>
+            <div className="skill-columns">
+              <div><Headphones aria-hidden="true" /><h3>Listen closely</h3>
+                <p>Play a phrase at normal speed, slow it down, then follow the transcript.</p></div>
+              <div><BookOpen aria-hidden="true" /><h3>Read in context</h3>
+                <p>Read short passages, check unfamiliar words and answer questions about what you read.</p></div>
+              <div><MessageCircle aria-hidden="true" /><h3>Practise speaking</h3>
+                <p>Say a phrase aloud or type it. Online speech feedback is available to approved beta testers within daily limits.</p></div>
+            </div>
+          </section>
+          <section className="phrase-demo">
+            <div>
+              <h2>A taste of everyday Malay</h2>
+              <p>Would you say it the same way at a meeting and at a mamak stall? Compare the two recordings, then try the next phrase.</p>
+            </div>
+            <div className="card card-padded phrase-player">
+                <div className="phrase-tabs" role="group" aria-label="Speech register">
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={mode === 'standard'}
+                    aria-pressed={mode === 'standard'}
                     className={`btn btn-sm ${mode === 'standard' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setMode('standard')}
                   >
@@ -228,8 +174,7 @@ export function LandingPage() {
                   </button>
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={mode === 'conversational'}
+                    aria-pressed={mode === 'conversational'}
                     className={`btn btn-sm ${mode === 'conversational' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setMode('conversational')}
                   >
@@ -238,7 +183,7 @@ export function LandingPage() {
                 </div>
 
                 <div>
-                  <p style={{ fontWeight: 800, fontSize: '1.12rem', color: 'var(--text-primary)' }}>
+                  <p aria-live="polite" style={{ fontWeight: 800, fontSize: '1.12rem', color: 'var(--text-primary)' }}>
                     {mode === 'standard' ? activeExample.standard : activeExample.conversational}
                   </p>
                   <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
@@ -278,10 +223,26 @@ export function LandingPage() {
                     Next ({exampleIdx + 1}/{REGISTER_EXAMPLES.length}) →
                   </button>
                 </div>
-              </div>
             </div>
-          </details>
-        </section>
+          </section>
+          <section className="welcome-route">
+            <h2>How it works</h2>
+            <ol>
+              <li>Choose your language and start the first unit with Rimau.</li>
+              <li>Follow the map through Malaysia. Discover local food, landmarks and customs as you complete lessons.</li>
+              <li>Finish a unit to earn its passport stamp. Come back to Review to practise what you’ve learned.</li>
+            </ol>
+            <p><WifiOff size={20} aria-hidden="true" />Before you travel, download a chapter in Profile → Settings. You can open the lessons and replay the audio offline.</p>
+          </section>
+          <section className="welcome-about">
+            <h2>About us</h2>
+            <p>We built LearnMalayLah to help people use Malaysian Malay and English in everyday life. Rimau, our Malayan tiger, guides you through short lessons inspired by places and conversations across Malaysia.</p>
+            <Link className="btn btn-primary" to={hasProgress ? '/learn' : '/onboarding'}>
+              {hasProgress ? (isMsUi ? 'Sambung pelajaran' : 'Return to my lessons') : 'Try Unit 1'}
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </section>
+        </div>
 
         <footer className="landing-footer" style={{ paddingBottom: '12px', display: 'grid', gap: '6px' }}>
           <p>

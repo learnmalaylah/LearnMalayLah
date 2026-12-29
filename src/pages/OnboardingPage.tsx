@@ -8,6 +8,8 @@ import { useAppState } from '../context/AppStateContext';
 import { useOptionalAuth } from '../context/AuthContext';
 import type { CourseDirection } from '../curriculum/types';
 
+import './OnboardingPage.css';
+
 type OnboardingStep = 1 | 2 | 3;
 
 function GoogleMark() {
@@ -110,19 +112,15 @@ export function OnboardingPage() {
     navigate('/learn', { replace: true });
   };
 
+  useEffect(() => {
+    document.querySelector<HTMLElement>('.onboarding-step h1')?.focus();
+  }, [step]);
+
   return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--bg-canvas)',
-        paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
-      }}
-    >
+    <div className="onboarding-shell">
       <header
         style={{
-          padding: '14px 16px',
+          paddingBlock: '12px',
           borderBottom: '1px solid var(--border-subtle)',
           background: 'var(--bg-surface)',
         }}
@@ -149,17 +147,7 @@ export function OnboardingPage() {
         </div>
       </header>
 
-      <main
-        className="container-narrow"
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          paddingTop: '20px',
-          paddingBottom: '20px',
-        }}
-      >
+      <main className="container-narrow onboarding-main">
         <div
           className="progress-track"
           style={{ marginBottom: '18px' }}
@@ -174,16 +162,13 @@ export function OnboardingPage() {
 
         {/* STEP 1: Welcome */}
         {step === 1 && (
-          <section
-            className="card-elevated card-padded animate-rise"
-            style={{ textAlign: 'center', display: 'grid', gap: '18px' }}
-          >
+          <section className="onboarding-step animate-rise">
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <RimauMascot size="lg" mood="waving" priority />
             </div>
 
             <div style={{ display: 'grid', gap: '8px' }}>
-              <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)' }}>
+              <h1 tabIndex={-1} style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)' }}>
                 Welcome to LearnMalayLah!
               </h1>
               <p style={{ color: 'var(--text-secondary)', maxWidth: '42ch', margin: '0 auto' }}>
@@ -206,14 +191,11 @@ export function OnboardingPage() {
 
         {/* STEP 2: Language Choice */}
         {step === 2 && (
-          <section
-            className="card-elevated card-padded animate-rise"
-            style={{ display: 'grid', gap: '18px' }}
-          >
+          <section className="onboarding-step animate-rise">
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <RimauMascot size="sm" mood="thinking" />
               <div>
-                <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.65rem)' }}>
+                <h1 tabIndex={-1} style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.65rem)' }}>
                   Which language do you want to learn?
                 </h1>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -222,12 +204,21 @@ export function OnboardingPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gap: '12px' }} role="radiogroup" aria-label="Choose course">
+            <div style={{ display: 'grid', gap: '12px' }} role="radiogroup"
+              onKeyDown={(event) => {
+                if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                event.preventDefault();
+                const next = course === 'en-to-ms' ? 'ms-to-en' : 'en-to-ms';
+                setCourse(next);
+                const radios = event.currentTarget.querySelectorAll('button');
+                radios[next === 'en-to-ms' ? 0 : 1]?.focus();
+              }} aria-label="Choose course">
               <button
                 type="button"
                 id="onboarding-course-en-ms"
                 role="radio"
                 aria-checked={course === 'en-to-ms'}
+                tabIndex={course === 'en-to-ms' ? 0 : -1}
                 className={`option-tile ${course === 'en-to-ms' ? 'is-selected' : ''}`}
                 onClick={() => setCourse('en-to-ms')}
                 style={{ padding: '16px' }}
@@ -253,6 +244,7 @@ export function OnboardingPage() {
                 id="onboarding-course-ms-en"
                 role="radio"
                 aria-checked={course === 'ms-to-en'}
+                tabIndex={course === 'ms-to-en' ? 0 : -1}
                 className={`option-tile ${course === 'ms-to-en' ? 'is-selected' : ''}`}
                 onClick={() => setCourse('ms-to-en')}
                 style={{ padding: '16px' }}
@@ -274,7 +266,7 @@ export function OnboardingPage() {
               </button>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="onboarding-actions">
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -299,21 +291,18 @@ export function OnboardingPage() {
 
         {/* STEP 3: Choose how to continue (Account or Guest) */}
         {step === 3 && (
-          <section
-            className="card-elevated card-padded animate-rise"
-            style={{ display: 'grid', gap: '16px' }}
-          >
+          <section className="onboarding-step animate-rise">
             <div style={{ textAlign: 'center', display: 'grid', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'center' }}>
                 <RimauMascot size="md" mood="cheering" />
               </div>
-              <h1 style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.65rem)' }}>
+              <h1 tabIndex={-1} style={{ fontSize: 'clamp(1.3rem, 4.5vw, 1.65rem)' }}>
                 {isMsSelected ? 'Pilih cara untuk teruskan' : 'Choose how to continue'}
               </h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '40ch', margin: '0 auto' }}>
                 {isMsSelected
-                  ? 'Cipta akaun percuma untuk simpan kemajuan dan buka semua unit, atau cuba Unit 1 sebagai tetamu.'
-                  : 'Create a free account to save your progress and unlock every unit, or try Unit 1 as a guest.'}
+                  ? 'Cuba Unit 1 sebagai tetamu. Akaun percuma menyimpan kemajuan dan membolehkan anda belajar dalam unit seterusnya.'
+                  : 'Try Unit 1 as a guest. A free account saves your progress across devices and gives you access to later units.'}
               </p>
             </div>
 
@@ -334,7 +323,7 @@ export function OnboardingPage() {
               </div>
             )}
 
-            <div style={{ display: 'grid', gap: '10px' }}>
+            <div className="onboarding-accounts">
               <button
                 type="button"
                 id="onboarding-google-btn"
@@ -400,16 +389,7 @@ export function OnboardingPage() {
                 <User size={17} aria-hidden="true" />
                 <span>Continue as guest</span>
               </button>
-              <p
-                style={{
-                  textAlign: 'center',
-                  fontSize: '0.78rem',
-                  color: 'var(--text-muted)',
-                  margin: 0,
-                }}
-              >
-                Guests can complete all of Unit 1 free. Create a free account anytime to unlock Units 2+.
-              </p>
+
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-start', paddingTop: '2px' }}>
