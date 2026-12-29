@@ -1,6 +1,8 @@
-import { AlertTriangle, CheckCircle2, Heart, PlayCircle, ShieldCheck, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Compass, Flame, Heart, Mic, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { RewardedAdProvider, RewardedAdSession } from '../engine/rewardedAds';
+import { RimauMascot } from './RimauMascot';
+import { pickNextHouseTestAd, type HouseTestAdCreative } from './houseTestAds';
 import './Hearts.css';
 
 interface RewardedAdModalProps {
@@ -13,6 +15,7 @@ interface RewardedAdModalProps {
 export function RewardedAdModal({ session, provider, onComplete, onCancel }: RewardedAdModalProps) {
   const [stage, setStage] = useState<'loading' | 'playing' | 'completed' | 'failed'>('loading');
   const [secondsLeft, setSecondsLeft] = useState<number>(session.durationSeconds);
+  const [houseAd] = useState<HouseTestAdCreative>(() => pickNextHouseTestAd());
   const [statusMessage, setStatusMessage] = useState<string>(
     'You can still earn +2 hearts offline with Free Practice!',
   );
@@ -52,7 +55,7 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
       };
     }
 
-    // Simulated Private Beta test flow (never loads third-party ad scripts)
+    // Simulated Private Beta house test ad flow (never loads commercial ad SDKs)
     const loadTimer = window.setTimeout(() => {
       if (!active) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -61,7 +64,7 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
         return;
       }
       setStage('playing');
-    }, 450);
+    }, 350);
 
     return () => {
       active = false;
@@ -94,6 +97,18 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
     }
   };
 
+  const progressPct =
+    session.durationSeconds > 0
+      ? Math.min(100, Math.round(((session.durationSeconds - secondsLeft) / session.durationSeconds) * 100))
+      : 100;
+
+  const renderAccentIcon = () => {
+    if (houseAd.accentIcon === 'heart') return <Heart size={15} fill="currentColor" aria-hidden="true" style={{ color: 'var(--accent-hibiscus)' }} />;
+    if (houseAd.accentIcon === 'compass') return <Compass size={15} aria-hidden="true" />;
+    if (houseAd.accentIcon === 'mic') return <Mic size={15} aria-hidden="true" />;
+    return <Flame size={15} aria-hidden="true" style={{ color: '#d97706' }} />;
+  };
+
   return (
     <div
       className="hearts-modal-backdrop"
@@ -102,9 +117,9 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
       aria-labelledby="rewarded-ad-title"
     >
       <div className="ad-overlay-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
           <span className="badge badge-conversational" style={{ fontSize: '0.72rem' }}>
-            {session.mode === 'simulated' ? 'Test Ad Preview (Private Beta)' : 'Optional Sponsored Reward'}
+            {session.mode === 'simulated' ? houseAd.badgeText : 'Optional Sponsored Reward'}
           </span>
           {stage !== 'completed' && (
             <button
@@ -123,8 +138,8 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
           {stage === 'loading' &&
             (session.mode === 'google-ad-manager'
               ? 'Loading optional rewarded ad…'
-              : 'Preparing test rewarded ad…')}
-          {stage === 'playing' && 'Simulated Rewarded Ad in Progress'}
+              : 'Preparing test advertisement…')}
+          {stage === 'playing' && `LearnMalayLah Test Ad: ${houseAd.title}`}
           {stage === 'completed' && `+${session.rewardHearts} Hearts Ready!`}
           {stage === 'failed' && 'Ad Unavailable Right Now'}
         </h2>
@@ -134,7 +149,7 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
               {session.mode === 'google-ad-manager'
                 ? 'Requesting an opt-in rewarded ad from Google Ad Manager…'
-                : 'Checking connection and verifying test reward session…'}
+                : 'Starting 5-second Rimau house test advertisement (no commercial ad network)…'}
             </p>
             {(session.nonPersonalizedOnly || session.underAgeRestricted) && (
               <div
@@ -156,23 +171,25 @@ export function RewardedAdModal({ session, provider, onComplete, onCancel }: Rew
 
         {stage === 'playing' && (
           <>
-            <div
-              style={{
-                padding: '18px 14px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--bg-muted)',
-                display: 'grid',
-                gap: '8px',
-                justifyItems: 'center',
-              }}
-            >
-              <PlayCircle size={36} aria-hidden="true" style={{ color: 'var(--brand-primary)' }} />
-              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.95rem' }}>
-                No real ad network is loaded in Private Beta.
+            <div className={`house-ad-stage ${houseAd.themeClass}`} data-house-ad-id={houseAd.id}>
+              <span className="house-ad-spark" aria-live="polite">
+                {renderAccentIcon()}
+                <span>{secondsLeft}s</span>
+              </span>
+              <div className="house-ad-mascot-wrap">
+                <RimauMascot size="sm" mood={houseAd.rimauMood} />
+              </div>
+              <p style={{ margin: 0, fontWeight: 800, fontSize: '0.98rem', color: 'var(--text-primary)' }}>
+                {houseAd.tagline}
               </p>
-              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                Finish the {secondsLeft}s preview to verify idempotent +{session.rewardHearts} heart
-                delivery. Skipping grants 0 hearts.
+              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                {houseAd.subline}
+              </p>
+              <div className="house-ad-progress-track" aria-label={`Test ad progress ${progressPct}%`}>
+                <div className="house-ad-progress-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+              <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                Private Beta Test Advertisement · No commercial ad SDK loaded · Skipping grants 0 hearts.
               </p>
             </div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>

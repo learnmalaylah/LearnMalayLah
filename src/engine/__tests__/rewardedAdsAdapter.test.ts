@@ -193,4 +193,27 @@ describe('RewardedAdProvider & GoogleAdManagerRewardedProvider', () => {
     expect(outcome.status).toBe('cancelled');
     expect(outcome.rewardHearts).toBe(0);
   });
+
+  it('rotates all 4 original Rimau house test ads without back-to-back repeats and labels them as Test Ads', async () => {
+    const { HOUSE_TEST_ADS, pickNextHouseTestAd, resetHouseTestAdRotation } = await import(
+      '../../components/houseTestAds'
+    );
+    expect(HOUSE_TEST_ADS.map((a) => a.id)).toEqual([
+      'heart-rescue',
+      'discover-malaysia',
+      'speak-with-confidence',
+      'streak-celebration',
+    ]);
+    for (const ad of HOUSE_TEST_ADS) {
+      expect(ad.badgeText).toContain('TEST AD');
+    }
+
+    resetHouseTestAdRotation();
+    let prevId: string | null = null;
+    for (let i = 0; i < 12; i += 1) {
+      const picked = pickNextHouseTestAd(() => (i * 0.37) % 1);
+      expect(picked.id).not.toBe(prevId);
+      prevId = picked.id;
+    }
+  });
 });

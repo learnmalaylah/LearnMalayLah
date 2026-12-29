@@ -133,8 +133,9 @@ npm run audio:validate -- --check-dist
 
 1. `AGENTS.md` — Mandatory rules & guardrails
 2. `docs/START_HERE.md` — This file (single onboarding entry point)
-3. `NEXT_TASK.md` — Latest checkpoint counts & immediate owner actions
+3. `NEXT_TASK.md` — Latest checkpoint counts, recovery tags (`stable-private-beta-2026-12-29`), and immediate owner actions
 4. `docs/OWNER_MANUAL.md` — Operating `/#/admin`, Firebase, Cloudflare, backups, deploy & rollback
-5. `docs/FREE_TIER_OPTIMIZATION.md` — AED 0 quota ceilings & caching guide
-6. `docs/AI_FINAL_HANDOFF.md` — AI Speaking architecture & research branches
-7. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Monetization security & launch gates
+5. `docs/CURRICULUM_AND_QA_AUDIT_2026_12_29.md` — Independent curriculum, audio, evaluator, and accessibility QA report
+6. `docs/PRIVACY_AND_LEGAL_READINESS.md` & `docs/MARKETING_LAUNCH_KIT.md` — Legal gap audit, beta tester invite, questionnaire, and AED 0 launch kit
+7. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — AED 0 quota ceilings, caching, and AI speaking architecture
+8. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Monetization security & public launch gates

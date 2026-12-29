@@ -132,7 +132,95 @@
   text-align: center;
 }
 
+.house-ad-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.house-ad-stage--rescue {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-hibiscus) 14%, var(--bg-surface)), color-mix(in srgb, var(--brand-primary) 10%, var(--bg-surface)));
+}
+
+.house-ad-stage--malaysia {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 16%, var(--bg-surface)), color-mix(in srgb, var(--brand-gold) 16%, var(--bg-surface)));
+}
+
+.house-ad-stage--speak {
+  background: linear-gradient(135deg, color-mix(in srgb, #2563eb 14%, var(--bg-surface)), color-mix(in srgb, var(--brand-primary) 12%, var(--bg-surface)));
+}
+
+.house-ad-stage--streak {
+  background: linear-gradient(135deg, color-mix(in srgb, #f59e0b 18%, var(--bg-surface)), color-mix(in srgb, var(--accent-hibiscus) 12%, var(--bg-surface)));
+}
+
+.house-ad-mascot-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: houseAdFloat 2.4s ease-in-out infinite;
+}
+
+.house-ad-spark {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--brand-primary-ink);
+  animation: houseAdPulse 1.6s ease-in-out infinite;
+}
+
+.house-ad-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text-muted) 20%, transparent);
+  overflow: hidden;
+}
+
+.house-ad-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  transition: width 350ms linear;
+}
+
+@keyframes houseAdFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes houseAdPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
 [data-reduced-motion='true'] .hearts-pill--pulse,
-[data-reduced-motion='true'] .hearts-pill--shake {
+[data-reduced-motion='true'] .hearts-pill--shake,
+[data-reduced-motion='true'] .house-ad-mascot-wrap,
+[data-reduced-motion='true'] .house-ad-spark {
   animation: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .hearts-pill--pulse,
+  .hearts-pill--shake,
+  .house-ad-mascot-wrap,
+  .house-ad-spark {
+    animation: none;
+  }
+  .house-ad-progress-fill {
+    transition: none;
+  }
+}
+
