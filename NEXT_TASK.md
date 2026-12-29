@@ -1,32 +1,48 @@
-# LearnMalayLah — Next Task & Operations Checkpoint (`NEXT_TASK.md`)
+# LearnMalayLah — Next Task & Post-Subscription Checkpoint (`NEXT_TASK.md`)
 
 **Last Updated**: 2026-12-29  
+**Release State**: Stable Private Beta (`v0.9.0-beta.1`)  
 **Canonical Branch**: `main`  
-**Rollback Tag**: `pre-sprint-main-backup-2026-12-28` (`4b607dc`)  
-**Production Website**: https://learnmalaylah.learnmalaylah.workers.dev (Worker Version `f03148a7-624e-4e79-889c-b88ab7ee5e09`)  
-**Owner Admin Dashboard**: https://learnmalaylah.learnmalaylah.workers.dev/#/admin  
-**Speaking API Worker**: https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev  
-**Historical Branches Preserved**: `feature/ai-speaking-integration`, `feature/ai-speech-experiments`  
-**Full QA Audit Report**: `docs/FULL_QA_STRESS_TEST_REPORT.md`  
+**Recovery Rollback Tags**:
+- `pre-final-beta-release-2026-12-29` (`3a9a1f7`)
+- `pre-sprint-main-backup-2026-12-28` (`4b607dc`)  
+**Canonical Production Website**: `https://learnmalaylah.learnmalaylah.workers.dev`  
+**Owner Admin Dashboard**: `https://learnmalaylah.learnmalaylah.workers.dev/#/admin`  
+**Isolated AI Speaking API Worker**: `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev`  
+**Preserved Research Branches**: `feature/ai-speaking-integration`, `feature/ai-speech-experiments`  
 **Total Additional Cost Incurred**: **AED 0**
 
 ---
 
-## Completed Milestones (5-Chapter Architecture + Chapters 1 & 2 + Reading + Full QA Audit Live)
+## 1. Verified Production Inventory (2026-12-29)
 
-- **Published Chapters**: **2** (`Chapter 1: Selamat Datang!` Units 1–10 · A1 Foundations; `Chapter 2: Jom Belajar!` Units 11–20 · A1 Applied); **3 Coming Soon** (`Chapters 3–5` · A2/B1, 0 incomplete lessons)
-- **Published Units**: **20** per course (Units 1–20), **0 draft units**
-- **Playable Lessons**: **312 total** (**157** English → Malay, **155** Malay → English)
-- **Exercises & Vocabulary**: **1,614 exercises** · **623 vocabulary items** (all `REVIEW_REQUIRED`) · **44 AI speaking exercises**
-- **Specialized Lessons**: **40 Grammar** · **40 Read & Understand** (1 per unit, optional translation & audio) · **44 Listen & Learn**
-- **100% Free-Tier Audio**: **351 verified MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 0 corrupt, 0 silent, 100.0% coverage in `dist/`)
-- **Independent QA Verification**: **23/23 Vitest files (130/130 tests)** including programmatic 312-lesson/1,614-exercise walkthrough, isolated Worker security & 50-request concurrency checks, and multi-browser (Chromium 159, Firefox 159, simulated Linux WebKit 27.2) + 6-viewport (320px–1280px, light & dark themes) + offline reading walkthrough.
+- **Chapters & Units**: **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; 3 Coming Soon Chapters 3–5), **20 Units per course**.
+- **Curriculum**: **312 playable lessons** (**157** English → Malay, **155** Malay → English), **1,614 exercises**, **623 vocabulary items** (all `REVIEW_REQUIRED`), **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **44 AI Speaking exercises**.
+- **Audio**: **351 verified MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; `100.0%` coverage across 352 references, `0` corrupt, `0` silent, `5,557.7 KB` total, all present in `dist/audio/`).
+- **Automated Verification**: `typecheck` (0 errors), `lint` (0 errors), **25/25 Vitest suites (139/139 tests passed)**, `curriculum:validate` (0 errors), `audio:validate -- --check-dist` (100% pass), production `vite build` (`2.91s`, 0 `.onnx`/`.wasm`/`.bin` weights in `dist/`).
+- **Security Hardening**: Fail-closed `/api/admin/*` (`OWNER_ADMIN_UIDS`), RS256 Firebase JWT verification, server-authoritative XP & anti-cheat, Durable Object AI quota caps (`10/user/day`, `8,000 Neurons/day`), and server-enforced `REWARDED_AD_SSV_ENABLED` guard blocking forgeable client-asserted live rewarded ad claims until cryptographic SSV is implemented.
 
 ---
 
-## Immediate Owner Actions Required (One-Time, AED 0)
+## 2. Immediate Owner-Only Actions (Cannot Be Automated From Cloud VM)
 
-1. **Authorize your Firebase UID for `/#/admin`**: Visit https://learnmalaylah.learnmalaylah.workers.dev/#/admin, copy your UID from the fail-closed 403 screen, and run `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put OWNER_ADMIN_UIDS`.
-2. **Physical Smartphone Testing**: Test on physical iPhone Safari, installed iOS PWA, and Android Chrome (`docs/MOBILE_TESTING_CHECKLIST.md`).
-3. **Public Speaking Activation (only after phone tests pass)**: Set `REQUIRE_BETA_ALLOWLIST=false` on `workers/speaking-api`.
-4. **Native Linguistic & Legal Review**: Review `docs/CURRICULUM_REVIEW_QUEUE.md`, `docs/PUBLIC_LAUNCH_CHECKLIST.md`, and draft Privacy/Terms pages before public launch. Live rewarded ads remain OFF.
+1. **Authorize Your Owner Firebase UID for `/#/admin`**:
+   - Open `https://learnmalaylah.learnmalaylah.workers.dev/#/admin`, sign in, copy your UID from the `403` screen, and run:
+     ```bash
+     CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put OWNER_ADMIN_UIDS
+     ```
+2. **Verify Google Cloud Console Browser API Key Restrictions**:
+   - Restrict the Firebase browser key (`AIzaSy...`) to `https://learnmalaylah.learnmalaylah.workers.dev/*` and Identity Toolkit + Token Service APIs (`docs/AUTHENTICATION_SETUP.md`).
+3. **Physical Smartphone Testing (iPhone Safari + Installed PWA & Android Chrome)**:
+   - Complete `docs/MOBILE_TESTING_CHECKLIST.md` and `docs/PRIVATE_BETA_TESTER_GUIDE.md` on real phones. Keep `REQUIRE_BETA_ALLOWLIST="true"` on `workers/speaking-api` until physical mic/audio tests pass.
+4. **Native Malaysian Linguistic & Audio Review**:
+   - Review `docs/CURRICULUM_REVIEW_QUEUE.md` (312 lessons, 623 vocab) and `/#/audio-review` (351 clips).
+5. **Legal & Pre-Public-Launch Gate**:
+   - Review draft `PrivacyPage.tsx` and `TermsPage.tsx`, then work through `docs/PUBLIC_LAUNCH_CHECKLIST.md`. Keep real ads and payments OFF until custom domain + GAM approval + cryptographic SSV are completed.
+
+---
+
+## 3. Resuming Later With Free Antigravity or Another Coding Assistant
+
+Start any new session by saying:
+> *"Read `AGENTS.md`, `NEXT_TASK.md`, `docs/OWNER_MANUAL.md`, and `docs/AI_FINAL_HANDOFF.md` on `main`. Then help me with `<your next goal>` while preserving AED 0 spend and running all verification checks."*

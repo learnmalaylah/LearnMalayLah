@@ -37,6 +37,12 @@ export interface WorkerEnv {
   MAX_REQUESTS_PER_MINUTE?: string;
   /** Comma-separated Firebase UIDs authorized for /api/admin/* (set via Wrangler secret only) */
   OWNER_ADMIN_UIDS?: string;
+  /**
+   * Must be explicitly set to "true" ONLY after cryptographic provider Server-Side Verification
+   * (SSV) for rewarded ads is implemented and deployed. Prevents live activation of forgeable
+   * client-asserted rewarded ad claims.
+   */
+  REWARDED_AD_SSV_ENABLED?: string;
 }
 
 export interface VerifiedAuthUser {

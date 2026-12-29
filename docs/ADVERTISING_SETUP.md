@@ -24,11 +24,17 @@
 
 ---
 
-## 2. Why Real Ads Are Disabled on `*.workers.dev` (AED 0 Constraint)
+## 2. Why Real Ads Are Disabled on `*.workers.dev` & Security Audit Findings
 
-- Google Ad Manager / AdSense site review generally requires a **top-level custom domain** that you own and control (shared subdomains like `*.workers.dev` are typically rejected).
-- Because our strict Private Beta budget is **AED 0**, no custom domain has been purchased yet.
-- Keeping `liveRewardedAdsEnabled: false` ensures zero policy violations and zero unwanted third-party scripts until you are ready to launch publicly on a custom domain.
+- **Domain requirement**: Google Ad Manager / AdSense site review generally requires a **top-level custom domain** that you own and control (shared subdomains like `*.workers.dev` are typically rejected). Because our Private Beta budget is **AED 0**, no custom domain has been purchased yet.
+- **Reward Verification Security Audit (2026-12-29)**:
+  - **Finding**: Google Publisher Tag (GPT) web rewarded slots (`OutOfPageFormat.REWARDED`) fire client-side browser events (`rewardedSlotGranted`) and do **not** natively issue a cryptographically signed Server-Side Verification (SSV) webhook like native AdMob SDKs. Therefore, **replay protection (`claimId` uniqueness) and daily caps alone are NOT sufficient proof of ad completion** — an authenticated user could forge a direct HTTP `POST` request to `/api/ads/reward-claim` or `/api/hearts/reward` without watching an ad.
+  - **Mitigation Enforced**: Both `worker/admin.ts` (`GET /api/config/public`, `POST /api/ads/reward-claim`) and `worker/index.ts` (`POST /api/hearts/reward` with `source: "rewarded-ad"`) now enforce a server-only deployment gate (`REWARDED_AD_SSV_ENABLED === "true"`). While unset (default in Private Beta and production):
+    1. `GET /api/config/public` clamps `liveRewardedAdsEnabled` to `false` even if accidentally toggled in `/#/admin`.
+    2. `POST /api/ads/reward-claim` (`mode: "live"`) and `POST /api/hearts/reward` (`source: "rewarded-ad"`) return `HTTP 403`.
+    3. `POST /api/ads/reward-claim` (`mode: "demo"`) is restricted to `privateBetaMode === true` AND `testAdsEnabled === true`.
+    4. **Free Heart Recovery Practice (`+2` hearts, offline-capable) and automatic 60-minute heart refill (`+1` heart/hr) remain 100% available.**
+  - **Before Live Activation**: Implement a cryptographic provider-verified SSV callback (or migrate rewarded inventory to a provider/wrapper supporting signed server-to-server reward tokens) before setting `REWARDED_AD_SSV_ENABLED="true"`.
 
 ---
 

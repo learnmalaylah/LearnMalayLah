@@ -133,3 +133,12 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --env
   ```
 - **Emergency kill switch (Speaking API)**: Set `EMERGENCY_DISABLE = "true"` in `workers/speaking-api/wrangler.toml` and redeploy, OR toggle **Emergency Disable** in `/#/admin` → **AI & Settings**.
 - **Public speaking rollout (ONLY after physical iOS/Android testing passes)**: Set `REQUIRE_BETA_ALLOWLIST = "false"` in `workers/speaking-api/wrangler.toml`, redeploy the speaking worker, and enable Public AI Speaking in `/#/admin`.
+
+---
+
+## 8. Final Private Beta Release Consolidation & Security Gate (2026-12-29)
+
+- **Recovery Tag Created & Pushed**: `pre-final-beta-release-2026-12-29` (`3a9a1f7`), preserving `pre-sprint-main-backup-2026-12-28` (`4b607dc`) and both original research branches (`feature/ai-speaking-integration`, `feature/ai-speech-experiments`).
+- **Rewarded Ad Forgery Security Fix**: Audited `POST /api/ads/reward-claim` (`worker/admin.ts`) and `POST /api/hearts/reward` (`worker/index.ts`). Because web GPT rewarded slots do not provide cryptographic Server-Side Verification (SSV), replay protection (`claimId`) alone cannot prove ad completion. Added a server-only `REWARDED_AD_SSV_ENABLED` deployment guard that clamps `liveRewardedAdsEnabled: false` in `GET /api/config/public` and rejects live/rewarded-ad claims with `HTTP 403` until real cryptographic provider SSV is implemented. Free Heart Recovery Practice (`+2` hearts, offline-capable) and 60-minute auto-refill remain fully operational.
+- **Final Automated Verification**: `typecheck` (0 errors), `lint` (0 errors), **25/25 Vitest suites (139/139 tests)**, `curriculum:validate` (**312 lessons, 1,614 exercises, 623 vocab**), `audio:validate -- --check-dist` (**352/352 refs, 351 valid MP3s**), and production `vite build` (`2.91s`, zero model weights in `dist/`).
+

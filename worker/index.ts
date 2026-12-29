@@ -601,6 +601,16 @@ export function createWorkerHandler(options?: {
             progressRow.ad_claims_date_key === todayKey ? progressRow.ad_claims_today : 0;
 
           if (source === 'rewarded-ad') {
+            if (env.REWARDED_AD_SSV_ENABLED !== 'true') {
+              return jsonResponse(
+                {
+                  error:
+                    'Rewarded ad heart claims are disabled until cryptographic provider verification (SSV) is configured. Use free Heart Recovery Practice (+2 hearts) instead.',
+                },
+                403,
+                origin,
+              );
+            }
             if (adClaimsToday >= SERVER_HEARTS_RULES.maxRewardedAdsPerDay) {
               return jsonResponse({ error: 'Daily rewarded ad limit reached.' }, 429, origin);
             }

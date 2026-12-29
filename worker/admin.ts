@@ -433,7 +433,17 @@ export async function handlePlatformAndAdminRoutes(params: {
   // GET /api/config/public
   if (url.pathname === '/api/config/public' && request.method === 'GET') {
     const config = await loadRuntimeConfig(db);
-    return json({ config });
+    const ssvVerified = env.REWARDED_AD_SSV_ENABLED === 'true';
+    const safeConfig: RuntimeConfig = ssvVerified
+      ? config
+      : {
+          ...config,
+          advertising: {
+            ...config.advertising,
+            liveRewardedAdsEnabled: false,
+          },
+        };
+    return json({ config: safeConfig, rewardedAdSsvConfigured: ssvVerified });
   }
 
   // GET /api/curriculum/published
@@ -546,10 +556,21 @@ export async function handlePlatformAndAdminRoutes(params: {
     if (config.advertising.emergencyDisable) {
       return json({ error: 'Rewarded ads are temporarily paused.' }, 503);
     }
-    if (mode === 'live' && !config.advertising.liveRewardedAdsEnabled) {
-      return json({ error: 'Live rewarded ads are disabled during private beta.' }, 403);
+    if (mode === 'live') {
+      if (env.REWARDED_AD_SSV_ENABLED !== 'true') {
+        return json(
+          {
+            error:
+              'Live rewarded ads are blocked until cryptographic provider Server-Side Verification (SSV) is configured. Replay protection alone cannot verify ad completion.',
+          },
+          403,
+        );
+      }
+      if (!config.advertising.liveRewardedAdsEnabled || config.advertising.approvalStatus !== 'approved') {
+        return json({ error: 'Live rewarded ads are disabled during private beta.' }, 403);
+      }
     }
-    if (mode === 'demo' && !config.advertising.testAdsEnabled) {
+    if (mode === 'demo' && (!config.advertising.testAdsEnabled || !config.appSettings.privateBetaMode)) {
       return json({ error: 'Test rewarded ads are disabled.' }, 403);
     }
 

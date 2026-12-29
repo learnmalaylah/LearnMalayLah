@@ -468,4 +468,28 @@ describe('Cloudflare Worker API security, sync, leaderboard, and hearts', () => 
     );
     expect(req4.status).toBe(429);
   });
+
+  it('blocks client-forged rewarded-ad heart claims when cryptographic SSV is not enabled while keeping free practice open', async () => {
+    const { env, handler } = makeTestSetup();
+
+    const forgedAdRes = await handler.fetch(
+      new Request('https://app.test/api/hearts/reward', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer valid-alice', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transactionId: 'forged-ad-tx-1', source: 'rewarded-ad' }),
+      }),
+      env,
+    );
+    expect(forgedAdRes.status).toBe(403);
+
+    const practiceRes = await handler.fetch(
+      new Request('https://app.test/api/hearts/reward', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer valid-alice', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transactionId: 'practice-tx-1', source: 'practice' }),
+      }),
+      env,
+    );
+    expect(practiceRes.status).toBe(200);
+  });
 });

@@ -1,25 +1,31 @@
 # LearnMalayLah — Public Launch Readiness Checklist (`docs/PUBLIC_LAUNCH_CHECKLIST.md`)
 
+> **Current Stage**: Private Beta (`v0.9.0-beta.1`) on `https://learnmalaylah.learnmalaylah.workers.dev` (AED 0).
+> Items marked `[x]` are verified via automated tests, builds, or live API checks. Items marked `[ ]` require owner action, physical smartphone testing, human linguistic/legal review, or external provider approval.
+
 ## 1. Curriculum & Audio Quality
-- [x] 10 thematic Malaysian Adventure units implemented for both English → Malay (53 lessons) and Malay → English (51 lessons) = **104 playable lessons, 574 exercises, 227 vocabulary items**
-- [x] Dedicated grammar lessons covering pronouns, `kita`/`kami`, `mahu`/`nak`, `bukan`/`tidak`/`tak`, `ini`/`itu`, word order, classifiers, question words, time markers (`sudah`/`sedang`/`akan`), plurals/prefixes, and everyday particles (`lah`/`kan`/`pun`)
-- [x] Listen & Learn everyday Malaysian stories across Units 1–10 with captions, Slow playback, and comprehension checks
-- [x] 24 complete-phrase AI speaking exercises across Units 1–10 (server-side 10/day user cap & 8,000 Neuron/day global cap)
-- [ ] Native Malaysian educator linguistic review of `docs/CURRICULUM_REVIEW_QUEUE.md` (currently `REVIEW_REQUIRED`)
-- [ ] 100% audio clip coverage verified via `npm run audio:validate -- --check-dist`
+- [x] **5-Chapter Architecture** with **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; 3 Coming Soon Chapters 3–5)
+- [x] **312 playable lessons** (`157 EN→MS`, `155 MS→EN`), **1,614 exercises**, **623 vocabulary items**, **40 Grammar**, **40 Read & Understand**, **44 Listen & Learn**, and **44 AI Speaking** exercises
+- [x] **100% audio clip coverage** verified via `npm run audio:validate -- --check-dist` (**351 valid MP3s**, `201` Kore `ms-MY` + `150` Aoede `en-US`, `0` corrupt, `0` silent)
+- [ ] Native Malaysian educator linguistic review of `docs/CURRICULUM_REVIEW_QUEUE.md` (all 623 vocab & 312 lessons currently `REVIEW_REQUIRED`)
+- [ ] Human spot-check sign-off of 351 clips in `/#/admin` → Audio Review
 
-## 2. Owner Operations & Security
-- [ ] Authorize owner Firebase UID via `npx wrangler secret put OWNER_ADMIN_UIDS`
+## 2. Owner Operations, Security & Infrastructure
+- [x] Automated verification green: `typecheck`, `lint`, **25/25 Vitest suites (139/139 tests)**, `curriculum:validate`, `audio:validate`, production `vite build`
 - [x] Fail-closed `/api/admin/*` routes, audit logging, and hard AED 0 runtime config ceilings verified
-- [x] Pre-sprint rollback tag `pre-sprint-main-backup-2026-12-28` pushed to GitHub
+- [x] Server-side `REWARDED_AD_SSV_ENABLED` guard blocks client-forged rewarded ad claims (`403`) while keeping Free Practice (`+2` hearts) and 60-min auto-refill open
+- [x] Recovery rollback tags preserved (`pre-final-beta-release-2026-12-29`, `pre-sprint-main-backup-2026-12-28`)
 - [x] Edge `Cache-Control: no-cache` headers on `index.html` / `sw.js`, `PwaUpdateBanner`, and chunk-error recovery live
+- [ ] Authorize owner Firebase UID via `npx wrangler secret put OWNER_ADMIN_UIDS`
+- [ ] Confirm Google Cloud Console browser API key restrictions (`docs/AUTHENTICATION_SETUP.md`)
 
-## 3. Physical Smartphone & Beta Verification
-- [ ] Physical iPhone Safari + Installed iOS PWA verification (`docs/MOBILE_TESTING_CHECKLIST.md`)
+## 3. Physical Smartphone & Private Beta Verification
+- [ ] Physical iPhone Safari + Installed iOS PWA verification (`docs/MOBILE_TESTING_CHECKLIST.md`) — onboarding, Google/Email auth, silent-mode audio, mic capture/release, offline mode, PWA update banner
 - [ ] Physical Android Chrome + Installed Android PWA verification
-- [ ] After phone checks pass, switch `REQUIRE_BETA_ALLOWLIST` from `"true"` to `"false"` on `workers/speaking-api`
+- [ ] Collect feedback from invited family/friends using `docs/PRIVATE_BETA_TESTER_GUIDE.md`
+- [ ] Only after real phone checks pass: switch `REQUIRE_BETA_ALLOWLIST` from `"true"` to `"false"` on `workers/speaking-api`
 
 ## 4. Legal, Privacy & Future Monetization
 - [ ] Owner legal review of `PrivacyPage.tsx` and `TermsPage.tsx` (remove draft banner once approved)
-- [x] Live rewarded ads strictly OFF (`liveRewardedAdsEnabled: false`) during Private Beta
-- [ ] Optional future custom domain + Google Ad Manager approval (see `docs/ADVERTISING_SETUP.md`)
+- [x] Live rewarded ads and payments strictly OFF during Private Beta (`liveRewardedAdsEnabled: false`, `REWARDED_AD_SSV_ENABLED` unset)
+- [ ] Post-beta custom domain + verified `public/ads.txt` + approved Google Ad Manager account + **cryptographic Server-Side Verification (SSV)** implemented before enabling live rewarded ads (`docs/ADVERTISING_SETUP.md`)
