@@ -255,6 +255,7 @@ export async function deleteCloudAccount(): Promise<boolean> {
 export async function fetchWeeklyLeaderboard(
   currentState: GuestAppState,
   currentUid: string | null,
+  scope: 'global' | 'friends' = 'global',
 ): Promise<WeeklyLeaderboardResponse> {
   const weekly = getMalaysiaWeeklyWindow();
   const optedIn = Boolean(
@@ -268,9 +269,12 @@ export async function fetchWeeklyLeaderboard(
     try {
       const token = await getCurrentAuthIdToken();
       if (token) {
-        const res = await fetch(`${getApiBaseUrl()}/api/leaderboard/weekly?limit=25`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(
+          `${getApiBaseUrl()}/api/leaderboard/weekly?limit=25&scope=${scope}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
         if (res.ok) {
           const data = (await res.json()) as Omit<WeeklyLeaderboardResponse, 'isLiveBackend'>;
           return { ...data, isLiveBackend: true };

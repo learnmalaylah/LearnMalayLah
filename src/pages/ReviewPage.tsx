@@ -39,6 +39,37 @@ export function ReviewPage() {
     (item) => item.courseId === state.profile.activeCourse,
   ).length;
 
+  const weakVocabItems = useMemo(() => {
+    const mistakeIds = state.progress.recentMistakeVocabIds ?? [];
+    const lowEaseIds = Object.values(state.progress.reviewItems)
+      .filter((item) => item.courseId === state.profile.activeCourse && (item.lastResult === 'again' || item.lastResult === 'hard' || item.ease < 2.2))
+      .map((item) => item.itemId);
+    const merged = Array.from(new Set([...mistakeIds, ...lowEaseIds]))
+      .filter((id) => isAuthenticated || unit1VocabIds.has(id))
+      .map((id) => getVocabularyById(id))
+      .filter((v): v is NonNullable<typeof v> => Boolean(v));
+    return merged.slice(0, 8);
+  }, [isAuthenticated, state.profile.activeCourse, state.progress.recentMistakeVocabIds, state.progress.reviewItems, unit1VocabIds]);
+
+  const completedSpecialLessons = useMemo(() => {
+    const course = getCourse(state.profile.activeCourse);
+    const out: Array<{ id: string; title: string; kind: 'grammar' | 'listening'; unitOrder: number }> = [];
+    for (const unit of course.units) {
+      if (!isAuthenticated && unit.order > 1) continue;
+      for (const lesson of unit.lessons) {
+        const rec = state.progress.lessons[lesson.id];
+        if (
+          rec &&
+          (rec.status === 'completed' || rec.status === 'mastered') &&
+          (lesson.lessonKind === 'grammar' || lesson.lessonKind === 'listening')
+        ) {
+          out.push({ id: lesson.id, title: lesson.title, kind: lesson.lessonKind, unitOrder: unit.order });
+        }
+      }
+    }
+    return out.slice(0, 6);
+  }, [isAuthenticated, state.profile.activeCourse, state.progress.lessons]);
+
   const currentRecord = dueItems[0];
   const currentVocab = currentRecord ? getVocabularyById(currentRecord.itemId) : undefined;
 
@@ -53,9 +84,42 @@ export function ReviewPage() {
       <div style={{ marginBottom: '16px' }}>
         <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.8rem)', marginBottom: '4px' }}>Review</h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-          Quick active recall to lock phrases into long-term memory.
+          Quick active recall, weak-word drills, and grammar/listening replay.
         </p>
       </div>
+
+      {weakVocabItems.length > 0 && (
+        <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '10px' }} aria-label="Weak words and recent mistakes">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ fontSize: '1rem', margin: 0 }}>Weak Words &amp; Recent Mistakes ({weakVocabItems.length})</h2>
+            <Link to="/practice-hearts" className="btn btn-secondary btn-sm">Practice Drill</Link>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {weakVocabItems.map((item) => (
+              <span key={item.id} className="badge badge-neutral" style={{ fontSize: '0.82rem', padding: '5px 10px' }}>
+                <strong>{item.lemma}</strong> — {item.meaning}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {completedSpecialLessons.length > 0 && (
+        <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '8px' }} aria-label="Grammar and listening replay">
+          <h2 style={{ fontSize: '1rem', margin: 0 }}>Quick Grammar &amp; Listening Replay</h2>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {completedSpecialLessons.map((l) => (
+              <Link
+                key={l.id}
+                to={`/lesson/${state.profile.activeCourse}/${l.id}`}
+                className="btn btn-secondary btn-sm"
+              >
+                U{l.unitOrder} · {l.kind === 'grammar' ? 'Grammar' : 'Listen'}: {l.title}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {!isAuthenticated && lockedLaterUnitDueCount > 0 && (
         <div

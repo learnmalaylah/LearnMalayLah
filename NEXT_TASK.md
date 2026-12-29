@@ -1,30 +1,37 @@
 # LearnMalayLah — Next Task & Operations Checkpoint (`NEXT_TASK.md`)
 
-**Last Updated**: 2026-12-28  
+**Last Updated**: 2026-12-29  
 **Canonical Branch**: `main`  
 **Rollback Tag**: `pre-sprint-main-backup-2026-12-28` (`4b607dc`)  
-**Production Website**: https://learnmalaylah.learnmalaylah.workers.dev  
+**Production Website**: https://learnmalaylah.learnmalaylah.workers.dev (Worker Version `43d67369-2972-47c0-9f80-db7a2893f412`)  
 **Owner Admin Dashboard**: https://learnmalaylah.learnmalaylah.workers.dev/#/admin  
 **Speaking API Worker**: https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev  
-**Historical Branches Preserved**: `feature/ai-speaking-integration`, `feature/ai-speech-experiments`
+**Historical Branches Preserved**: `feature/ai-speaking-integration`, `feature/ai-speech-experiments`  
+**Total Additional Cost Incurred**: **AED 0**
 
 ---
 
-## Completed Stages
+## Completed Milestones
 
-- **Stage 0**: Audited branches, created & pushed recovery tag `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
-- **Stage 1**: Merged `feature/ai-speaking-integration` cleanly into `main`; deployed one canonical production site with Cloud Sync ON, Leaderboards ON, Guest Unit 1 gating, Signed-In independent Unit 1..N first-lesson unlock, redesigned Auth & 3-step Onboarding, light-mode default, Malay naming, typo-tolerant grading, and fast/silent-mode audio.
-- **Stage 2**: Updated `learnmalaylah-speaking-lab-api` CORS to include canonical production origin while keeping `REQUIRE_BETA_ALLOWLIST="true"` until physical smartphone testing passes.
-- **Stage 3**: Built fail-closed Private Owner Admin Dashboard (`/#/admin`) + D1 migration `migrations/0003_owner_admin_platform.sql` + self-initializing additive D1 schema + versioned runtime config with hard AED 0 free-tier ceilings + audit logs.
-- **Stage 4**: Built Visual Curriculum CSV/JSON Template Generator, Dry-Run Validator (`src/engine/curriculumImport.ts`), and versioned draft/publish/rollback release controls inside `/#/admin`.
-- **Stage 5**: Structured 10-Unit Malaysian Adventure Roadmap specification (`src/curriculum/tenUnitPlan.ts`: Units 1–3 published & 100% audio-complete; Units 4–10 structured as draft).
-- **Stage 6**: Validated 193/193 audio clips (`audio:validate -- --check-dist`: 192 valid MP3s, 0 corrupt, 0 silent) + built owner Audio Review Manager inside `/#/admin`.
-- **Stages 7–12**: Added server-validated replay-protected Rewarded Ad claim endpoint (live ads OFF during Private Beta), Premium Readiness placeholder (`/#/premium`, zero billing), Privacy-Conscious Aggregated Analytics (`/api/analytics/event`), Private Feedback Inbox (`/api/feedback` + `/api/admin/feedback`), Safe Friends & In-App Notifications (`/#/friends`, exact username only, no chat/emails).
-- **Stage 14**: Added `public/_headers` (`no-cache` for `index.html`/`sw.js`), `PwaUpdateBanner`, chunk-error recovery in `AppErrorBoundary`, git-commit build fingerprint (`APP_VERSION_DISPLAY`), and lazy-loaded `/admin`, `/friends`, `/premium`.
+- **10 Complete Playable Units (Both Directions)**:
+  - **Published Units**: 10 / 10 (`Units 1–10` in both English → Malay and Malay → English, 0 draft units)
+  - **Playable Lessons**: **104 total** (**53** English → Malay, **51** Malay → English)
+  - **Exercises**: **574** across all 11 exercise types + **24** AI speaking exercises (12 lessons across Units 1–10)
+  - **Vocabulary**: **227** unlocked-by-completion items (all tagged `REVIEW_REQUIRED` pending native educator review)
+  - **Dedicated Grammar Lessons**: **20** (10 English → Malay, 10 Malay → English)
+  - **Listen & Learn Story/Dialogue Lessons**: **24** (12 English → Malay, 12 Malay → English)
+  - **Malaysian Adventure Roadmap**: 10 distinct destinations & Travel Passport stamps (`MY-KUL-01` through `MY-BKI-10`)
+- **100% Free-Tier Curriculum Audio Coverage**:
+  - **272 verified MP3 clips** (162 `ms-MY` Kore voice, 110 `en-US` Aoede voice; 0 corrupt, 0 silent, 3,660.1 KB total)
+  - `npm run audio:validate -- --check-dist`: **100.0% coverage** across vocabulary (227/227), exercises (544/544), and listening (142/142)
+- **Review, Retention & Social Platform**:
+  - Weak Words & Recent Mistakes + Quick Grammar/Listening Replay in `ReviewPage.tsx`
+  - Global + Friends-Only Weekly Leaderboard (`GET /api/leaderboard?scope=friends`) + Safe Friends (`/#/friends`)
+  - Fail-closed Private Owner Admin Dashboard (`/#/admin`), CSV/JSON Curriculum Editor & Dry-Run Validator, Versioned Runtime Config, Rewarded Ad Server Verification (live ads OFF), Premium Preview (`/#/premium`), Privacy-Conscious Analytics, and PWA Update Banner.
 
 ---
 
-## Immediate Owner Actions Required (One-Time, AED 0)
+## Immediate Owner Actions Required Tomorrow (One-Time, AED 0)
 
 1. **Authorize your Firebase UID for `/#/admin`** (fail-closed by design):
    - Sign in at https://learnmalaylah.learnmalaylah.workers.dev/#/admin — the 403 screen will show your exact Firebase UID.
@@ -40,14 +47,7 @@
    CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put REQUIRE_BETA_ALLOWLIST
    # Enter: false
    ```
-
----
-
-## Remaining Roadmap (Post-Gemini Pro, Free Tools Ready)
-
-1. Author Units 4–10 in batches via `/#/admin` CSV importer or `src/curriculum/courses/` (generate free-tier audio clips incrementally; publish only after `npm run curriculum:validate && npm run audio:validate -- --check-dist`).
-2. Review draft `PrivacyPage.tsx` and `TermsPage.tsx` before public launch.
-3. Evaluate custom domain if/when ready to apply for Google Ad Manager rewarded ads (see `docs/ADVERTISING_SETUP.md`).
+4. **Native Malaysian Linguistic Review**: Review `docs/CURRICULUM_REVIEW_QUEUE.md` (all 227 vocab items & 104 lessons carry `REVIEW_REQUIRED`) and review draft `PrivacyPage.tsx` / `TermsPage.tsx` before public launch (`docs/PUBLIC_LAUNCH_CHECKLIST.md`).
 
 ---
 
@@ -58,7 +58,7 @@ npm run typecheck
 npm run lint
 npm run test
 npm run curriculum:validate
-npm run build
+VITE_ENABLE_SPEAKING_LESSONS=true VITE_SPEAKING_API_URL=https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev npm run build
 npm run audio:validate -- --check-dist
-CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy
+CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --env=""
 ```

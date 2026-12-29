@@ -91,11 +91,11 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
     const enProg = computeCourseProgression('en-to-ms', fresh.progress);
     const msProg = computeCourseProgression('ms-to-en', fresh.progress);
 
-    expect(enProg.totalPlayableCount).toBe(25);
-    expect(msProg.totalPlayableCount).toBe(23);
+    expect(enProg.totalPlayableCount).toBe(53);
+    expect(msProg.totalPlayableCount).toBe(51);
 
     for (const prog of [enProg, msProg]) {
-      expect(prog.units.length).toBe(3);
+      expect(prog.units.length).toBe(10);
 
       for (const unitStatus of prog.units) {
         expect(unitStatus.isUnlocked).toBe(true);
@@ -324,9 +324,9 @@ describe('Malaysian Adventure Roadmap & Per-Unit Independent Sequential Progress
 
     // Verify continuous SVG trails, inter-unit bridges, and friendly guest invite render on Dashboard
     expect(await screen.findByText(/Unlock Unit 2 & beyond with a free account!/i)).toBeInTheDocument();
-    expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(3);
-    expect(document.querySelectorAll('[data-unit-bridge]').length).toBe(2);
-    expect(document.querySelectorAll('[data-stamp-id]').length).toBeGreaterThanOrEqual(3);
+    expect(document.querySelectorAll('.adventure-continuous-svg').length).toBe(10);
+    expect(document.querySelectorAll('[data-unit-bridge]').length).toBe(9);
+    expect(document.querySelectorAll('[data-stamp-id]').length).toBeGreaterThanOrEqual(10);
 
     const stored = await loadGuestState();
     expect(stored.progress.xp).toBe(0);

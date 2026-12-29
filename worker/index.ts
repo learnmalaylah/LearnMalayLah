@@ -656,22 +656,43 @@ export function createWorkerHandler(options?: {
           );
         }
 
-        // GET /api/leaderboard/weekly (consenting registered users only; zero fake users; no email PII)
+        // GET /api/leaderboard/weekly (consenting registered users only; supports ?scope=friends)
         if (url.pathname === '/api/leaderboard/weekly' && request.method === 'GET') {
           const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? '25') || 25));
           const offset = Math.max(0, Number(url.searchParams.get('offset') ?? '0') || 0);
+          const scope = url.searchParams.get('scope') === 'friends' ? 'friends' : 'global';
           const weekly = getServerWeeklyWindow(nowMs);
 
-          const rows = await env.DB.prepare(
-            `SELECT u.uid, u.username, u.avatar_id, w.weekly_xp
-             FROM weekly_leaderboard w
-             INNER JOIN users u ON u.uid = w.uid
-             WHERE w.week_key = ? AND u.leaderboard_opt_in = 1 AND u.username != ''
-             ORDER BY w.weekly_xp DESC, w.updated_at ASC
-             LIMIT ? OFFSET ?`,
-          )
-            .bind(weekly.weekKey, limit, offset)
-            .all<{ uid: string; username: string; avatar_id: string; weekly_xp: number }>();
+          const rows =
+            scope === 'friends'
+              ? await env.DB.prepare(
+                  `SELECT u.uid, u.username, u.avatar_id, w.weekly_xp
+                   FROM weekly_leaderboard w
+                   INNER JOIN users u ON u.uid = w.uid
+                   WHERE w.week_key = ? AND u.username != ''
+                     AND (
+                       u.uid = ?
+                       OR u.uid IN (
+                         SELECT CASE WHEN requester_uid = ? THEN addressee_uid ELSE requester_uid END
+                         FROM friend_relationships
+                         WHERE status = 'accepted' AND (requester_uid = ? OR addressee_uid = ?)
+                       )
+                     )
+                   ORDER BY w.weekly_xp DESC, w.updated_at ASC
+                   LIMIT ? OFFSET ?`,
+                )
+                  .bind(weekly.weekKey, authUser.uid, authUser.uid, authUser.uid, authUser.uid, limit, offset)
+                  .all<{ uid: string; username: string; avatar_id: string; weekly_xp: number }>()
+              : await env.DB.prepare(
+                  `SELECT u.uid, u.username, u.avatar_id, w.weekly_xp
+                   FROM weekly_leaderboard w
+                   INNER JOIN users u ON u.uid = w.uid
+                   WHERE w.week_key = ? AND u.leaderboard_opt_in = 1 AND u.username != ''
+                   ORDER BY w.weekly_xp DESC, w.updated_at ASC
+                   LIMIT ? OFFSET ?`,
+                )
+                  .bind(weekly.weekKey, limit, offset)
+                  .all<{ uid: string; username: string; avatar_id: string; weekly_xp: number }>();
 
           const entries = rows.results.map((r, idx) => ({
             rank: offset + idx + 1,

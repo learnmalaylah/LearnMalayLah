@@ -13,12 +13,13 @@ export function LeaderboardPage() {
   const { user } = useAuth();
   const isMsUi = state.profile.activeCourse === 'ms-to-en';
 
+  const [scope, setScope] = useState<'global' | 'friends'>('global');
   const [board, setBoard] = useState<WeeklyLeaderboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    void fetchWeeklyLeaderboard(state, user?.uid ?? null).then((res) => {
+    void fetchWeeklyLeaderboard(state, user?.uid ?? null, scope).then((res) => {
       if (active) {
         setBoard(res);
         setLoading(false);
@@ -27,7 +28,7 @@ export function LeaderboardPage() {
     return () => {
       active = false;
     };
-  }, [state, user?.uid]);
+  }, [scope, state, user?.uid]);
 
   if (!featureFlags.publicLeaderboardEnabled) {
     return (
@@ -79,15 +80,36 @@ export function LeaderboardPage() {
 
       <main className="container-narrow" style={{ paddingTop: '18px', display: 'grid', gap: '14px' }}>
         <section className="card-elevated card-padded" style={{ display: 'grid', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Trophy size={24} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)' }} />
-            <div>
-              <h1 style={{ fontSize: '1.3rem', margin: 0 }}>
-                {isMsUi ? 'Papan Pendahulu Mingguan' : 'Weekly XP Leaderboard'}
-              </h1>
-              <p style={{ margin: '2px 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                {board ? `Week of ${board.weekKey} · Monday 00:00 MYT (UTC+8)` : 'Loading weekly window...'}
-              </p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Trophy size={24} aria-hidden="true" style={{ color: 'var(--brand-gold-ink)' }} />
+              <div>
+                <h1 style={{ fontSize: '1.3rem', margin: 0 }}>
+                  {isMsUi ? 'Papan Pendahulu Mingguan' : 'Weekly XP Leaderboard'}
+                </h1>
+                <p style={{ margin: '2px 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  {board ? `Week of ${board.weekKey} · Monday 00:00 MYT (UTC+8)` : 'Loading weekly window...'}
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${scope === 'global' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setScope('global')}
+              >
+                Global
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${scope === 'friends' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setScope('friends')}
+              >
+                Friends
+              </button>
+              <Link to="/friends" className="btn btn-ghost btn-sm">
+                Manage Friends
+              </Link>
             </div>
           </div>
 
