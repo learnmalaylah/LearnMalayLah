@@ -56,7 +56,7 @@ A single, beginner-friendly step-by-step guide so you can test everything on you
   - Transcription returns accurately in ~1–3 seconds, correct answers show green feedback, and mismatched answers show red `"Not quite! Try again."` feedback with **zero heart loss**.
   - The iPhone orange microphone indicator turns **OFF** immediately after recording stops and lesson audio continues playing normally.
   - On your MacBook signed into the **same Google account**, confirm the remaining count matches across devices. When attempts reach `0`, confirm the friendly exhausted message appears alongside **Continue with basic speaking practice** (where browser Web Speech API is supported), **Type instead**, and **Skip speaking** — all with **zero heart loss**.
-- [ ] Open `/#/admin` → **AI & App** and confirm today's live unique users, accepted/rejected attempts, actual/estimated Neurons, remaining daily budget, `privateBetaMode` toggle, Public (`0–3`) / Beta (`0–10`) / Owner (`0–30`) ceilings, and **Emergency Disable Now** button appear cleanly.
+- [ ] Open `/#/admin` → **AI & Settings** and confirm today's live unique users, accepted/rejected attempts, actual/estimated Neurons, remaining daily budget, `privateBetaMode` toggle, Public (`0–3`) / Beta (`0–10`) / Owner (`0–30`) ceilings, and **Emergency Disable Now** button appear cleanly.
 
 
 ---
@@ -111,4 +111,30 @@ Do **not** enable real ads or payments during Private Beta. When ready for publi
   - [ ] `/#/admin` opens cleanly and shows Public (0–3), Beta (0–10), and Owner (0–30) controls.
   - [ ] `/#/lesson/en-to-ms/en-ms-u1-l2b` shows **Owner Speaking Diagnostics** and `30 of 30 speaking attempts left today`.
 - [ ] Verify Ordinary / Non-Owner account:
-  - [ ] A non-owner Google account gets `403` on `/#/admin`, sees no Owner Diagnostics, and receives `3` attempts/day (or `10` if listed in `BETA_TESTER_EMAILS`).
+  - [ ] A non-owner Google account gets `403` on `/#/admin`, sees no Owner Diagnostics, and receives `10` attempts/day while Private Beta Mode is ON (automatic for every verified Google learner; `BETA_TESTER_EMAILS` is optional), dropping to the public `3` attempts/day when Private Beta Mode is switched OFF.
+
+---
+
+## Step 10 — Physical Phone Test Checklist (Never Yet Performed — Owner Only)
+
+Mark each item only after you have personally tested it on the device. Record failures in the in-app **Feedback** button.
+
+**iPhone (Safari + Home-Screen PWA)**
+- [ ] Install to Home Screen; app opens full-screen; update banner appears after a new deploy.
+- [ ] Silent switch ON/OFF: lesson audio (Normal/Slow), celebration sounds, ad sounds.
+- [ ] Google Sign-In inside the installed PWA (popup/redirect) and email sign-in; progress syncs to a second device.
+- [ ] AI speaking: mic permission prompt, record ≤10 s, result, **Type instead**, **Skip speaking**, audio still plays afterwards; remaining-attempts counter (10/day for a Google learner, 30/day owner).
+- [ ] Web Speech fallback after exhausting advanced attempts (or by toggling) — consent prompt appears; honest "basic recognition" label.
+- [ ] Airplane mode after **Settings → Download for offline**: lessons play; `/#/phrasebook` after **Download for offline**: phrases and audio play.
+- [ ] `/#/placement` (optional) from onboarding and Profile; confirm no XP/lessons/stamps are awarded and the "not a CEFR exam" note is visible.
+- [ ] Dark mode, 44 px tap targets, no horizontal scrolling at 320–430 px width.
+
+**Android (Chrome + installed PWA)** — repeat the list above; also check back-button behaviour in lessons and the install prompt.
+
+**Both:** Travel Passport, Destination Guide modal, vocabulary notebook CSV/JSON export, daily quests, streak celebration shows only once per real streak increase (refresh/reopen must not replay it), all 4 house test ads (pause on backgrounding).
+
+## Step 11 — Practical Learning & Travel Companion Spot-Check (10 Minutes)
+- [ ] `/#/phrasebook`: search, categories, favourites, Normal/Slow audio work as a guest.
+- [ ] `/#/culture`: 9 cards open.
+- [ ] Reference/My Words: save a word, create a collection, flashcards, export.
+- [ ] Admin → Overview → **Learning & Private Beta Insights** shows aggregate numbers (remember: it samples only the 150 most recently updated progress snapshots).

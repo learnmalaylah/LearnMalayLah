@@ -1,174 +1,101 @@
-# LearnMalayLah — Final Subscription Preservation & Fresh-Agent Handoff (`docs/FINAL_SUBSCRIPTION_HANDOFF.md`)
+# LearnMalayLah — Final Subscription Migration, Preservation & Handoff (`docs/FINAL_SUBSCRIPTION_HANDOFF.md`)
 
-> **Date**: 2026-12-30  
-> **Release Baseline**: `v0.9.1-beta` (`main` branch, live production code commit `cd68aac` + this handoff doc commit)  
-> **Final Recovery Tag**: `final-subscription-handoff-2026-12-30`  
-> **Incremental Cost**: **AED 0** (100% Free Tier — zero paid APIs, zero billing, live ads & payments disabled)
-
-This document is the **complete, self-contained handoff** so that **any** new AI coding assistant (a new Antigravity account, ChatGPT Codex, Claude, Cursor) or local developer can immediately pick up LearnMalayLah with **zero access to prior conversations**.
+> **Date:** 2026-12-30 · **Final recovery tag:** `final-subscription-handoff-v2-2026-12-30` (the earlier `final-subscription-handoff-2026-12-30` is preserved and was **not** moved)
+> **Incremental cost:** **AED 0** (free tiers only; no billing, paid APIs, live ads or payments)
+> **Entry point for new agents:** `docs/START_HERE.md` (architecture, inventory, commands, limitations, copy-ready prompts). This file is the *checkpoint record*: exactly what was deployed, what was verified, what was not.
 
 ---
 
-## 1. Live Production Infrastructure & Identifiers (Zero Secrets Recorded)
+## 1. Checkpoint: Git vs. deployed application
 
-The live production app does **not** depend on any Antigravity account, Google AI Pro subscription, or remote dev VM.
+| Item | Value |
+| :--- | :--- |
+| Application code deployed to production | **`c27292c`** — *Merge feature/practical-travel-companion into main* (tag `practical-travel-companion-2026-12-30`). All application code (src/, worker/, workers/, public/, migrations/) is byte-identical from `c27292c` to the final commit; later commits are **documentation only** |
+| Docs commit before final handoff | `950ba66` — owner manual + launch checklist (verified as `origin/main` at start of the final session) |
+| Final handoff commit / tag | The commit tagged `final-subscription-handoff-v2-2026-12-30` (see the tag on GitHub: `git rev-parse final-subscription-handoff-v2-2026-12-30^{commit}`) |
+| Workers Builds behaviour | Cloudflare Workers Builds **redeploys the main Worker on every push to `main`**, including docs-only pushes. After `950ba66` two automatic builds ran (`50ddd0df…`, `8576a069…`) on top of the manual deploy `ecc849e4-ca7c-4400-b9eb-cf0c9b80adef` of `c27292c`. Their bundles differ only in hashes: the Cloudflare build does not inject `VITE_ENABLE_SPEAKING_LESSONS`/`VITE_SPEAKING_API_URL`, but the same values are the in-code defaults (`src/ai/flags.ts`), so behaviour is identical (verified: live bundle contains the speaking Worker URL; `PlacementPage-CYao7TBd.js` and `PhrasebookPage-Cwc1XX8h.js` return 200) |
+| Speaking Worker | `learnmalaylah-speaking-lab-api` version `1bbaa6df-0bc9-40c8-bb42-0cd202975bf5` (deployed 2026-12-30 11:20 UTC; unchanged since). `GET /health` → `ok:true`, Whisper `@cf/openai/whisper-large-v3-turbo`, `privateBetaMode:true`, limits 3 / 10 / 30, `usableDailyNeuronCap: 8000`, 10 s / 262,144 B audio caps; `GET /quota` unauthenticated → 401 (fail-closed) |
+| Main Worker config | `/api/config/public`: `aiSpeaking` 3/10/30, 8,000 Neurons, `emergencyDisable:false`; `liveRewardedAdsEnabled:false`; `/api/admin/overview` unauthenticated → 401 |
+| Current live version | Always check: `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deployments list --name learnmalaylah` |
 
-| Resource | Name / Identifier | Live URL / Region | Free-Tier Safeguards |
-| :--- | :--- | :--- | :--- |
-| **GitHub Repository** | `learnmalaylah/LearnMalayLah` | `https://github.com/learnmalaylah/LearnMalayLah` | Canonical branch `main`; 5 preserved branches; 14+ recovery tags |
-| **Cloudflare Account** | `3ddb499a5adc63d83f23077e65f3fc05` | Global Edge | Workers Free, D1 Free, Durable Objects Free (SQLite), Workers AI Free |
-| **Main App & API Worker** | `learnmalaylah` | `https://learnmalaylah.learnmalaylah.workers.dev` | Version `3afd16f6-d8ac-4573-b0bb-811fd32fb3c5` (`v0.9.1-beta (cd68aac)`), auto-deploys from `main` |
-| **Owner Admin Dashboard** | `/#/admin` | `https://learnmalaylah.learnmalaylah.workers.dev/#/admin` | Fail-closed until `OWNER_ADMIN_UIDS` secret is set |
-| **Cloudflare D1 Database** | `learnmalaylah-db` (`34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`) | APAC (`v3-prod`) | Schema migrations in `migrations/0001..0005*.sql`; zero plaintext emails |
-| **Isolated AI Speaking Worker** | `learnmalaylah-speaking-lab-api` | `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` | Version `1bbaa6df-0bc9-40c8-bb42-0cd202975bf5`; `@cf/openai/whisper-large-v3-turbo` + `QuotaGuardDO` (`8,000 Neurons/day` hard cap, >= 20% reserve) |
-| **Firebase Auth Project** | `learnmalaylah-85c6b` | Spark Free Plan (50k MAU) | Google Sign-In + Email/Password; shared RS256 JWKS verification on both Workers |
+Branches on GitHub (all preserved, none deleted/force-pushed): `main`; `feature/ai-speaking-integration` (fully merged); `feature/animated-house-ads`, `feature/ui-beta-refinement`, `feature/personalized-real-life-practice`, `feature/practical-travel-companion` (fully merged, 0 commits unique); **`feature/ai-speech-experiments`** (66 commits ahead of / 12 behind `main` — offline ONNX/WASM ASR research, **intentionally never merged**; no model weights in `dist/`).
+Workspace audit at the start of the final session: working tree clean, no stash, no untracked files, local `main` = `origin/main`, every local branch is already on `origin`.
 
-### Preserved GitHub Branches
-- **`main`**: Canonical production codebase.
-- **`feature/ai-speaking-integration`** (`cde75e7`): Historical speaking integration branch (100% merged into `main`).
-- **`feature/ai-speech-experiments`** (`23231d2`): Preserved offline ONNX/WASM ASR research & Colab benchmarks — **do not merge into `main`**.
-- **`feature/animated-house-ads`** (`c7c925a`) & **`feature/ui-beta-refinement`** (`c2a637d`): Preserved historical sprint branches.
+## 2. Infrastructure summary (identifiers only)
 
----
+See `docs/START_HERE.md` §2 and §5 for the full table and secret *names*. In short: GitHub `learnmalaylah/LearnMalayLah`; Cloudflare account `3ddb499a5adc63d83f23077e65f3fc05`; Workers `learnmalaylah` (PWA assets + API + admin + service binding) and `learnmalaylah-speaking-lab-api` (Workers AI Whisper + SQLite Durable Object `QuotaGuardDO`); D1 `learnmalaylah-db` (`34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`; migrations `0001`, `0003`, `0004` — the missing 0002/0005 numbers were never used); Firebase project `learnmalaylah-85c6b`. Nothing in this stack depends on Antigravity.
 
-## 2. Complete Implementation & Feature History
+## 3. What the final application contains
 
-- **Curriculum (2 Published Chapters, 20 Units/course)**:
-  - **312 playable lessons** (`157` EN→MS, `155` MS→EN), **1,614 exercises**, **623 vocabulary items** (all `reviewStatus: 'REVIEW_REQUIRED'`, zero Indonesian comparisons).
-  - **40 Grammar**, **40 Read & Understand**, **44 Listen & Learn**, and **48 AI Speaking exercises** across 24 lessons (including Displayed Unit 1 Lesson 4 in both courses: `en-ms-u1-l2b` *"Saying Where You Live"* and `ms-en-u1-l3` *"Perkataan Harian Penting"*).
-  - **Chapters 3–5 Roadmap** (Units 21–50, A2–B1 learning targets) blueprinted in `docs/FUTURE_CURRICULUM_ROADMAP.md` (not yet published).
-- **Audio Assets (100% Validated, Bundled & Offline-Cached)**:
-  - **351 curriculum MP3s** (`201` Kore `ms-MY`, `150` Aoede `en-US`, 100% coverage across 352 refs, `0` corrupt/silent).
-  - **4 house ad soundtracks** (`public/audio/ads/ad-*.mp3`, original music + SFX + Aoede voice-over).
-  - **16 gamification celebration MP3s (Celebration Experience V3)** (`public/audio/gamification/`, 452 KB total — including `lesson-complete`, `lesson-perfect`, `streak-legend`, `speaking-milestone`, `achievement-unlock`, and `passport-stamp`).
-  - Zero runtime TTS billing; generation scripts preserved in `scripts/audio/`.
-- **Personalized Learning, Real-Life Practice & Daily Quests**:
-  - Deterministic local Smart Review (`src/engine/smartReview.ts`) + Dashboard recommendation banner + categorized mistake diagnostics (`evaluator.ts`).
-  - **12 interactive branching Real-Life Practice scenarios** (6 EN→MS + 6 MS→EN, all `REVIEW_REQUIRED`, zero Indonesian comparisons) in `src/curriculum/realLifeScenarios.ts` + `RealLifePracticeSession.tsx`.
-  - Casual (5m) / Regular (10m) / Committed (15m) daily goals & 3 achievable daily quests (`src/engine/dailyQuests.ts`, `DailyQuestsCard.tsx`, zero mic/ad requirements, idempotent claims).
-  - **51 Malaysian vocabulary illustrations** (`ILLUSTRATION_CATALOG`) and extended Rimau learning companion reactions (`rimauStates.ts`, `rimauCompanion.ts`).
-- **Practical Learning & Travel Companion (`practical-travel-companion-2026-12-30`)**:
-  - **Optional Placement Assessment (`/placement`)**: Available in Onboarding & Profile; draws real vocabulary, grammar, reading/dialogue, and listening items from existing curriculum; recommends starting unit with honest non-CEFR disclaimer; grants zero XP/lessons/streaks/stamps/seals; preserves guest Unit 1 restrictions.
-  - **Offline Travel Phrasebook (`/phrasebook`) & Malaysian Culture & Etiquette (`/culture`)**: **104 Malaysian Malay phrases** across 8 categories (favourites, normal/slow audio reusing bundled MP3s, Cache Storage offline audio download) + **9 illustrated cultural cards** (all `REVIEW_REQUIRED`, zero Indonesian comparisons); guest-accessible without login.
-  - **Personal Vocabulary Notebook (`/vocabulary`)**: Saved/favourite words, personal collections, search & filters, illustrated flashcards, direct Smart Review difficult-word practice, and safe CSV/JSON export.
-  - **Interactive Destination Guide (`DestinationGuideModal.tsx`)**: Optional modal from unit headers and Profile Travel Passport stamps reusing `RoadmapScenery` + `PassportStamp` + local foods/phrases/cultural facts.
-  - **Owner Beta Insights (`worker/admin.ts` + `AdminPage.tsx`)**: Privacy-conscious aggregated 7d lesson starts/completions, daily quest participation, heart recoveries & ad-preview claims, commonly missed exercises, difficult topics, and beta feedback trends (zero PII, zero stored recordings).
-- **Minimalist Mobile-First Landing Page (`4e57b61`)**:
-  - Clean hero with Rimau, clear value props, 3-step how-it-works, honest mission, discreet footer, and direct **"Continue Learning"** for returning/signed-in learners.
-- **Full-Screen Articulated-Rimau House Test Ads (v2)**:
-  - 4 original 5-second spots (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `ArticulatedRimau.tsx`, `HouseAdStage.tsx`, `RewardedAdModal.tsx`, `rewardedAdStateMachine.ts`, and `houseAdAudio.ts`.
-  - One-way 7-state machine prevents completion restart loops, supports retry with same `transactionId`, pauses countdown/animation/audio on backgrounding, includes discreet mute + closed captions, and loads **0 commercial ad SDKs**.
-- **Enhanced Gamification & Heart Rules (`5ff43a0`)**:
-  - Reaching `0` hearts blocks in-progress lesson progression and opens `HeartsModal` (`allowFinishInProgressLessonAtZero: false`).
-  - `+1` heart every 3 consecutive first-pass correct answers; unlimited Private Beta Free Heart Gift (`+2` hearts); `+3` rewarded house ad (max `5`).
-  - Centralized `GamificationFeedbackProvider` + `GamificationCelebrationOverlay` (daily streak & 3/7/14/30/50/100/365 milestones, 3 distinct heart recovery animations, unit/chapter completion; safe preview showcase in `/#/lab`).
-- **Speaking Experience V2, Dual Recognition & Private Beta Auto-Tiered Quotas (`8a41a36`, `c76430f`, `cd68aac`)**:
-  - Synchronous deterministic speaking placement at `startLesson()` for Google-authenticated learners; exercises stay visible when quota is exhausted with **Type instead** and **Skip speaking** (0 heart penalty).
-  - Clean single-card UI (`LessonSpeakingExercise.tsx`), distinct red (`"Not quite! Try again."` + word diffs), green (recognized), and neutral info (mic/silence/network) states.
-  - **Basic Web Speech API Fallback** (`src/ai/speech/webSpeechFallback.ts`): exact `ms-MY` / `en-US`, prefers on-device where supported, explicit user consent, zero Cloudflare AI calls, offered when advanced Whisper quota is exhausted.
-  - **Tiered Server-Authoritative Quotas (`QuotaGuardDO`)**:
-    - While `privateBetaMode` is ON (default `true`): **every verified Google learner automatically gets up to 10 advanced attempts/day** (no individual allowlisting required).
-    - Verified Owner (`OWNER_ADMIN_UIDS`): up to **30/day**.
-    - Toggling `privateBetaMode` OFF in `/#/admin` syncs live to `QuotaGuardDO` (zero redeploy) and reverts ordinary Google learners to **3/day** (configurable `0–3`).
-    - Guests & email-only accounts remain excluded from advanced Cloudflare Whisper inference.
-    - Hard **8,000-Neuron/day** global cap, rolling 7-day adaptive throttling, 10s audio header validation, atomic in-flight lock, and emergency kill switch all enforced.
-- **Owner Admin Dashboard (`/#/admin`) & Security**:
-  - 7 tabs (Overview, Users, Curriculum CSV/JSON export/draft/publish/rollback, Audio `<= 128 KB` overrides, Hearts & Ads, AI Speaking Analytics & Controls, Feedback).
-  - Server-side `REWARDED_AD_SSV_ENABLED` guard hard-blocks live rewarded ad claims (`403`) until cryptographic SSV is implemented.
+312 lessons / 20 units per course / 2 published chapters / EN→MS (157) and MS→EN (155); 1,614 exercises; 623 vocabulary items; 48 AI-speaking exercises (24 lessons); 351 curriculum MP3s + 4 house-ad MP3s + 16 celebration MP3s; adaptive Whisper speaking + basic Web Speech fallback; private-beta Google learners 10/day, owner 30/day, public 3/day (runtime-configurable); hearts (+1 per 3-correct combo, unlimited free beta gift, +3 house ad); 4 animated house test ads; Celebration Experience V3; Smart Review + dashboard recommendation; 12 branching Real-Life Practice scenarios; categorized diagnostic explanations; daily goals + 3 daily quests; optional Placement assessment; 104-phrase offline Travel Phrasebook; 9 culture cards; personal vocabulary notebook (favourites, collections, flashcards, CSV/JSON export); Destination Guides + Travel Passport; owner admin (analytics, feedback, curriculum/audio tools, speaking controls); Chapters 3–5 roadmap (docs only); Firebase auth, IndexedDB offline PWA, D1 cloud sync, leaderboard/friends, account deletion.
 
----
+## 4. Verification record
 
-## 3. Environment Variables & Secrets (Names Only — Zero Values Stored)
+**Fresh-checkout portability test** (new `git clone` of `origin/main` at `950ba66` into an empty directory, Node v22.23.5): results are in §4.1.
 
-- **Public Frontend Build Variables (`.env.example`)**: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_API_BASE_URL`, `VITE_ENABLE_SPEAKING_LESSONS`, `VITE_SPEAKING_API_URL`, `VITE_FLAG_*`.
-- **Cloudflare Worker Secrets (set via Cloudflare Dashboard or `wrangler secret put` — NEVER commit)**:
-  - `learnmalaylah`: `SPEAKING_INTERNAL_KEY` (already set), **`OWNER_ADMIN_UIDS` (owner action needed)**, `REWARDED_AD_SSV_ENABLED` (keep unset until SSV is built).
-  - `learnmalaylah-speaking-lab-api`: `SPEAKING_INTERNAL_KEY` (already set), `BETA_TESTER_EMAILS` (set; optional while `privateBetaMode` is ON), **`OWNER_ADMIN_UIDS` (owner action needed)**, optional `BETA_TESTER_UIDS`.
-- **Local CLI Only (optional)**: `CLOUDFLARE_API_TOKEN` (for manual deploy/secrets/D1 export), `GEMINI_API_KEY` (only if generating new TTS MP3s).
+### 4.1 Results (2026-12-30, fresh `git clone` of `origin/main` @ `950ba66`, empty directory, Node v22.23.5, npm 11/12 as shipped with Node 22)
 
----
+| Step | Result |
+| :--- | :--- |
+| `npm ci` | Pass (exit 0). npm warns that 4 package install-scripts are blocked (`@firebase/util`, `esbuild`, `protobufjs`, `workerd`); build/test do not need them. 4 moderate **dev-only** audit advisories (see limitations) |
+| `npm run typecheck` | Pass, 0 errors |
+| `npm run lint` | Pass, 0 errors |
+| `npm run test` | Pass — **36/36 test files, 220/220 tests** (≈52 s) |
+| `npm run curriculum:validate` | Pass — 312 lessons (157 EN→MS, 155 MS→EN), 1,614 exercises, 623 vocab (all `REVIEW_REQUIRED`), 51 illustrations, 0 errors |
+| `npm run build` | Pass — Vite production build + PWA precache (56 entries) |
+| `npm run audio:validate -- --check-dist` | Pass — 352/352 unique clips, 623/623 vocab audio, 1,550/1,550 exercise audio, 242/242 listening audio, 4/4 house-ad tracks, 16/16 gamification MP3s, 351 valid MP3s (0 corrupt, 0 silent, ≈5.4 MB), all `dist/` files present |
 
-## 4. Exact Verification, Deploy, Rollback & Private Backup Commands
+No failures occurred. The fresh clone was made *before* the final documentation commit; the final commit changes documentation files only (no source, config, curriculum, audio or lockfile changes), which `git diff --stat c27292c..<final-tag> -- src worker workers public migrations package.json package-lock.json wrangler.toml` confirms is empty.
 
-Requires **Node.js 22+** and **npm** (verified on Node `v22.23.5` / npm `12.2.2` via fresh `git clone` + `npm ci`).
 
+
+## 5. Backups (all sanitized: no secrets, no `.env`, no `.sql` data exports, no UIDs/emails)
+
+GitHub itself is the primary backup: `git clone https://github.com/learnmalaylah/LearnMalayLah.git` yields all source, curriculum, audio, illustrations, animations (CSS/SVG/React), migrations, lockfile, Worker configs, tests and docs. Offline copies generated in this session are **remote-only files** in the Antigravity artifact directory (they may not survive the subscription ending — download them while you still can):
+
+| File | Purpose |
+| :--- | :--- |
+| `learnmalaylah-full-repo-FINAL-2026-12-30.bundle` | `git bundle --all` (every branch + tag) |
+| `learnmalaylah-sanitized-migration-FINAL-2026-12-30.zip` | Docs, migrations, Worker/wrangler configs, `.env.example`, curriculum summaries (no secrets) |
+| `learnmalaylah-dev-artifacts-FINAL-2026-12-30.zip` | Non-repo dev evidence: QA screenshots/reports from this conversation |
+| `learnmalaylah-final-manifest-2026-12-30.txt` | Sizes + SHA-256 for the files above |
+
+Earlier archives from previous handoff steps remain in the same folder. Previous attempts to upload archives as GitHub release assets failed and were **not** retried.
+
+**Recreate the full backup yourself on your MacBook (no Antigravity needed):**
 ```bash
-# 1. Install dependencies (fresh checkout)
-npm ci
-
-# 2. Mandatory 6-step verification suite (run before every commit)
-npm run typecheck
-npm run lint
-npm run test
-npm run curriculum:validate
-npm run build
-npm run audio:validate -- --check-dist
-
-# 3. Deploy Main App + API Worker (or push to origin/main for Cloudflare auto-build)
-VITE_ENABLE_SPEAKING_LESSONS=true \
-VITE_SPEAKING_API_URL=https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev \
-npm run build
-CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --env=""
-
-# 4. Deploy Isolated AI Speaking Worker
-CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --config workers/speaking-api/wrangler.toml
-
-# 5. Instant Cloudflare Worker Rollback
-CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler rollback
-
-# 6. Private Production D1 Database Backup (run locally ONLY — NEVER commit .sql to Git!)
-CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 \
-  npx wrangler d1 export learnmalaylah-db --remote \
-  --output="$HOME/Desktop/learnmalaylah-private-d1-backup-$(date +%F).sql"
+mkdir -p ~/LearnMalayLah-backup && cd ~/LearnMalayLah-backup
+git clone --mirror https://github.com/learnmalaylah/LearnMalayLah.git LearnMalayLah.git   # all branches + tags + history
+git clone https://github.com/learnmalaylah/LearnMalayLah.git LearnMalayLah && cd LearnMalayLah && git fetch --all --tags
+git bundle create ../learnmalaylah-full-$(date +%F).bundle --all && cd ..
+git bundle verify learnmalaylah-full-*.bundle
+git clone git@github.com:learnmalaylah/learnmalaylah-marketing-studio.git 2>/dev/null || git clone https://github.com/learnmalaylah/learnmalaylah-marketing-studio.git   # private; needs GitHub login
+shasum -a 256 *.bundle > SHA256SUMS.txt
+# PRIVATE production data (never put in Git or share):
+CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler d1 export learnmalaylah-db --remote --output="$HOME/LearnMalayLah-backup/PRIVATE-d1-$(date +%F).sql"
 ```
 
----
+## 6. Marketing repository checkpoint
 
-## 5. Unresolved Limitations & Owner-Only Actions
+Private repo `learnmalaylah/learnmalaylah-marketing-studio` (`main`) holds Series A (4 animated lessons), B (4 food/culture), C (5 flashcard carousels), D (2 app demos), render scripts and README, each with MP4/PNG, `spec.json`, `stage.html`, captions and scripts. In this session it was topped up with `series-e-app-showcases/` (3 promo videos, 3 app showcase videos incl. Celebration V3, promo/ad screenshots) — see its README. Marketing video archives are **not** in the app repo.
 
-1. **Activate `OWNER_ADMIN_UIDS` on BOTH Workers** (2 minutes, Cloudflare Dashboard → Workers & Pages → Settings → Variables and Secrets):
-   - Sign in with Google on `https://learnmalaylah.learnmalaylah.workers.dev`, copy your UID from Firebase Console (`learnmalaylah-85c6b`), and set secret `OWNER_ADMIN_UIDS` to that exact UID on both `learnmalaylah` and `learnmalaylah-speaking-lab-api`.
-2. **Physical Smartphone Testing (Not Performed in Cloud)**:
-   - All automated checks ran in Vitest/JSDOM and simulated Linux browsers. **Physical iPhone (Safari + installed iOS PWA) and Android Chrome testing** remains owner-only (`docs/OWNER_TESTING_CHECKLIST.md`) — especially iOS silent-mode audio after microphone release, Web Speech API fallback on Safari/Chrome, Google Sign-In popup/redirect inside standalone iOS PWA, and offline airplane-mode playback.
-3. **Human Linguistic & Audio Review**:
-   - All 312 lessons / 623 vocab / 48 speaking exercises remain `reviewStatus: 'REVIEW_REQUIRED'` (`docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`). Never claim native certification or official CEFR certification.
-4. **Legal & Pre-Public-Launch Gate**:
-   - Draft `PrivacyPage.tsx` and `TermsPage.tsx` require owner & qualified legal review (`docs/PRIVACY_AND_LEGAL_READINESS.md`, `docs/PUBLIC_LAUNCH_CHECKLIST.md`).
-   - Live rewarded ads and payments must remain OFF until custom domain + `ads.txt` + Google Ad Manager approval + **cryptographic SSV** (`REWARDED_AD_SSV_ENABLED="true"`).
-5. **Known Dev-Only Advisory Note**:
-   - `npm audit --omit=dev` has `0` production vulnerabilities. 4 moderate dev-only advisories sit inside `vite-plugin-pwa@2.0.0` → `workbox-build` (zero runtime exposure; wait for upstream update).
-   - `scripts/audio/pipeline.test.mjs` can occasionally hit the default 5s timeout under heavy parallel CPU load; re-running `npm run test` passes cleanly.
+## 7. Unresolved issues & honest limitations
 
----
+Full list: `docs/START_HERE.md` §10. Highlights: no physical-device testing was ever done; no native linguistic/audio/legal review; Whisper ms-MY accuracy unvalidated; owner analytics sample only the 150 most recent progress snapshots; owner activation (`OWNER_ADMIN_UIDS` on both Workers) unverifiable from Git; travel-companion features were verified by unit tests and live asset checks, not visual browser QA; ads/payments intentionally off; every push to `main` auto-deploys without test gating.
 
-## 6. Dedicated Fresh-Agent Resume Prompts (Copy-Paste Ready)
+## 8. Owner-only tasks (in priority order)
 
-### Prompt A — For a New Antigravity Account
-> You are continuing development on **LearnMalayLah** (`https://github.com/learnmalaylah/LearnMalayLah`, branch `main`). You have no prior chat history, and everything you need is in the repository.
->
-> **First, read these files in order before proposing or changing anything:**
-> 1. `AGENTS.md` (strict non-negotiable guardrails)
-> 2. `docs/FINAL_SUBSCRIPTION_HANDOFF.md`
-> 3. `docs/START_HERE.md`
-> 4. `NEXT_TASK.md`
-> 5. `docs/DECISIONS.md` and `docs/STATUS.md`
->
-> **Non-negotiable constraints:**
-> - Maintain strictly **AED 0** expenditure (no paid APIs, no billing, keep live ads and payments disabled).
-> - Never commit secrets, Firebase UIDs, tester emails, `.env`, or `.sql` dumps.
-> - Teach authentic Malaysian Malay (`ms-MY`, DBP-anchored) directly with **zero Indonesian comparisons** in learner-facing content.
-> - Keep all unreviewed curriculum tagged `reviewStatus: 'REVIEW_REQUIRED'` and preserve the server-side `REWARDED_AD_SSV_ENABLED` security guard and `8,000-Neuron/day` AI speaking cap.
-> - Run all 6 verification gates (`npm run typecheck`, `npm run lint`, `npm run test`, `npm run curriculum:validate`, `npm run build`, `npm run audio:validate -- --check-dist`) before committing.
->
-> **My goal for this session is:** `<describe your bug fix, Chapters 3–5 unit, or improvement here>`
+1. Confirm/set `OWNER_ADMIN_UIDS` on **both** Workers (`docs/OWNER_TESTING_CHECKLIST.md` Steps 1 & 9).
+2. Download the offline backups above, run the MacBook backup commands, and store a private D1 export outside Git.
+3. Physical iPhone + Android test (`docs/OWNER_TESTING_CHECKLIST.md`, `docs/MOBILE_TESTING_CHECKLIST.md`).
+4. Native Malaysian review: `docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`, phrasebook/culture/placement/scenario content.
+5. Legal review of Privacy/Terms; keep Private Beta Mode ON during beta; switch OFF before public launch.
+6. Keep ads/payments OFF until custom domain + `ads.txt` + ad-network approval + cryptographic SSV exist.
 
-### Prompt B — For ChatGPT Codex
-> Repository: `learnmalaylah/LearnMalayLah` (branch `main`, Node.js 22+, `npm ci`).
->
-> Before writing any code, inspect `AGENTS.md`, `docs/FINAL_SUBSCRIPTION_HANDOFF.md`, `docs/START_HERE.md`, and `NEXT_TASK.md` to understand the dual-Worker Cloudflare architecture (`learnmalaylah` + `learnmalaylah-speaking-lab-api`), D1 schema, curriculum structure (`src/curriculum/`), Speaking Experience V2 (`privateBetaMode` auto 10/day Google quota, 30/day owner, 3/day public, 8,000-Neuron cap), and gamification/heart rules.
->
-> Follow all guardrails in `AGENTS.md`: AED 0 budget, zero secrets in Git, authentic Malaysian Malay (`ms-MY`) with no Indonesian comparisons in learner UI, `reviewStatus: 'REVIEW_REQUIRED'` for new curriculum, and keep `liveRewardedAdsEnabled: false` + `REWARDED_AD_SSV_ENABLED` server guard intact.
->
-> After implementing changes, run the full 6-step verification suite (`npm run typecheck && npm run lint && npm run test && npm run curriculum:validate && npm run build && npm run audio:validate -- --check-dist`), report exact pass/fail results, and prepare a clean commit/PR on a feature branch targeting `main`.
->
-> **Task:** `<describe your specific task here>`
+## 9. Can the app be maintained without this Antigravity account?
+
+**Yes.** Production runs entirely on Cloudflare (Workers, D1, Durable Objects, Workers AI), Firebase Auth and GitHub. Source, docs, audio, assets, migrations and tests are in GitHub; any developer or agent can clone, `npm ci`, verify and deploy using their own scoped Cloudflare API token. **Remaining dependencies (honest):** the founder's GitHub, Cloudflare and Firebase/Google accounts; the Cloudflare Workers Builds configuration and Worker secrets (dashboard-only, not in Git); remote-only artifact archives in this account; and human review that no AI can substitute.
+
+## 10. Copy-ready prompts
+
+See `docs/START_HERE.md` §11 (new Antigravity account and Codex).

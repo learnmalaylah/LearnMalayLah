@@ -109,7 +109,7 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --env
 CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --config workers/speaking-api/wrangler.toml
 ```
 - **Google Sign-In Access**: AI speaking is enabled for all learners authenticated via Google Sign-In (`REQUIRE_GOOGLE_PROVIDER="true"`, `REQUIRE_BETA_ALLOWLIST="false"`). Guests (`401`) and email/password accounts (`403`) are rejected server-side while keeping **Type instead** and **Skip speaking** available with zero heart loss.
-- **Adaptive Quota & Live Analytics**: Open `/#/admin` → **AI & App** to inspect daily unique speaking users, total/accepted/rejected requests, actual vs estimated Neurons, remaining daily AI budget, 7-day/30-day history, tomorrow's forecasted demand, `privateBetaMode` toggle (auto **10/day** for all Google learners while ON; **3/day** public when OFF), and configurable Public (`0–3`), Beta (`0–10`), and Owner (`0–30`) ceilings. Saving controls or clicking **Emergency Disable Now** pushes updates immediately into `QuotaGuardDO` via the free `SPEAKING_API` Cloudflare Service Binding.
+- **Adaptive Quota & Live Analytics**: Open `/#/admin` → **AI & Settings** to inspect daily unique speaking users, total/accepted/rejected requests, actual vs estimated Neurons, remaining daily AI budget, 7-day/30-day history, tomorrow's forecasted demand, `privateBetaMode` toggle (auto **10/day** for all Google learners while ON; **3/day** public when OFF), and configurable Public (`0–3`), Beta (`0–10`), and Owner (`0–30`) ceilings. Saving controls or clicking **Emergency Disable Now** pushes updates immediately into `QuotaGuardDO` via the free `SPEAKING_API` Cloudflare Service Binding.
 
 ### Instant Rollback Options
 - **Cloudflare Worker Rollback (seconds)**: `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler rollback`
@@ -129,7 +129,7 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --con
 | :--- | :--- | :--- | :--- |
 | **Cloudflare Workers** | 100,000 req/day | Cloudflare Dashboard → Workers & Pages | Edge static assets; 60 req/min per-UID rate limit |
 | **Cloudflare D1** | 5M reads/day, 100k writes/day, 5 GB | Cloudflare Dashboard → Storage & Databases → D1 | Indexed queries; daily aggregated analytics |
-| **Cloudflare Workers AI** | 10,000 Neurons/day (00:00 UTC reset, no paid overage on Free plan) | `/#/admin` → AI & App + Cloudflare Dashboard → AI → Workers AI | Durable Object `QuotaGuardDO`: hard cap `8,000 Neurons/day` (>=20% reserve), `privateBetaMode` auto `10/day` Google learners, `30/day` owner, `3/day` public, adaptive throttling, `10s` max clip, in-flight lock, fail-closed |
+| **Cloudflare Workers AI** | 10,000 Neurons/day (00:00 UTC reset, no paid overage on Free plan) | `/#/admin` → AI & Settings + Cloudflare Dashboard → AI → Workers AI | Durable Object `QuotaGuardDO`: hard cap `8,000 Neurons/day` (>=20% reserve), `privateBetaMode` auto `10/day` Google learners, `30/day` owner, `3/day` public, adaptive throttling, `10s` max clip, in-flight lock, fail-closed |
 | **Firebase Auth** | Spark Free (50k MAU) | Firebase Console → Authentication → Usage | Keep on Spark plan; restrict browser key in Google Cloud Console to `learnmalaylah.learnmalaylah.workers.dev/*` + Identity Toolkit & Token Service APIs |
 
 
@@ -177,14 +177,14 @@ The speaking worker (`learnmalaylah-speaking-lab-api`) already has the **`BETA_T
    `friend1@gmail.com,friend2@gmail.com,friend3@gmail.com`
 3. Click **Deploy / Save**. *(Optional: you may also use `BETA_TESTER_UIDS` with comma-separated Firebase UIDs.)*
 4. Ask testers to sign in with **Google Sign-In** using that exact email address. The server verifies `sign_in_provider === "google.com"` and `email_verified === true` before granting the **10/day** beta tier.
-5. You can adjust **Public (0–3)**, **Private-Beta (0–10)**, and **Owner (0–30)** allowances anytime inside **`/#/admin` → AI & App** (all tiers still obey the hard **8,000-Neuron/day** AED 0 cap and automatic adaptive scale-down).
+5. You can adjust **Public (0–3)**, **Private-Beta (0–10)**, and **Owner (0–30)** allowances anytime inside **`/#/admin` → AI & Settings** (all tiers still obey the hard **8,000-Neuron/day** AED 0 cap and automatic adaptive scale-down).
 
 ### Step D — Security Verification
 - **Owner check:** Open `/#/admin` (loads dashboard) and open `/#/lesson/en-to-ms/en-ms-u1-l2b` (shows **Owner Speaking Diagnostics** and `30 of 30 speaking attempts left today`).
 - **Ordinary user check:** Sign in with a different non-beta Google account — `/#/admin` returns `403 Forbidden`, **Owner Speaking Diagnostics** does not render, and `/quota` returns `tier: "public"` with `3` attempts/day. No client header, `localStorage` flag, or request body can elevate privileges.
 
 ### Simplified Private Beta Mode Note (No Individual Beta Allowlist Required)
-- While **Private Beta Mode** is **ON** in `/#/admin` → **AI & App** (default), **every verified Google-authenticated learner automatically gets up to 10 advanced AI speaking attempts/day** — you do **not** need to add individual emails to `BETA_TESTER_EMAILS`.
+- While **Private Beta Mode** is **ON** in `/#/admin` → **AI & Settings** (default), **every verified Google-authenticated learner automatically gets up to 10 advanced AI speaking attempts/day** — you do **not** need to add individual emails to `BETA_TESTER_EMAILS`.
 - When you are ready for public launch, simply toggle **Private Beta Mode** **OFF** in `/#/admin` and click **Save** — ordinary Google learners immediately revert to the configurable public allowance (**3/day**) with **zero redeploying**, while your verified owner account keeps **30/day**.
 
 ---
@@ -206,7 +206,7 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 \
     npx wrangler d1 execute learnmalaylah-db --remote \
     --file="$HOME/Desktop/learnmalaylah-private-d1-backup-YYYY-MM-DD.sql"
   ```
-- **Schema migrations** are version-controlled in `migrations/0001..0005*.sql` so an empty D1 database can always be initialized cleanly via `npx wrangler d1 migrations apply learnmalaylah-db --remote`.
+- **Schema migrations** are version-controlled in `migrations/0001, 0003 and 0004 (`*.sql`; the 0002/0005 gap is historical — those numbers were never used)` so an empty D1 database can always be initialized cleanly via `npx wrangler d1 migrations apply learnmalaylah-db --remote`.
 
 
 ## 9. Practical Learning & Travel Companion (Placement, Phrasebook, Culture, Notebook, Destination Guide, Insights)
@@ -220,3 +220,12 @@ Quick owner test path (use a real phone for the PWA/offline steps):
 5. **Destination Guide** — tap the **Guide** chip on a unit banner (Learn) or a passport stamp (Profile).
 6. **Beta Insights** — `/#/admin` → Overview → **Learning & Private Beta Insights**. Aggregate counts only (7-day lesson starts/completions, heart recoveries, ad-preview claims, daily quests, commonly missed exercises, difficult topics, feedback trends). No UIDs or personal data; it scans only the 150 most recently updated progress snapshots, so treat numbers as indicative for ~10 testers.
 7. **Native review** — all new phrases, culture cards and placement questions are `REVIEW_REQUIRED`. After a qualified Malaysian speaker approves an item, change it to `NATIVE_REVIEWED` in `src/curriculum/` and redeploy.
+
+## 10. Final Handoff Operations Reference (Deploy, Rollback, Workers Builds, Backups)
+
+- **Auto-deploy gotcha:** Cloudflare Workers Builds (configured in the Cloudflare dashboard for Worker `learnmalaylah`) rebuilds and deploys on **every push to `main`**, including docs-only commits. Nothing runs your tests first. Prefer: work on a branch → run the six gates → merge → push. The speaking Worker (`learnmalaylah-speaking-lab-api`) is **not** auto-deployed; deploy it manually with `npx wrangler deploy --config workers/speaking-api/wrangler.toml`.
+- **See what is live:** `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deployments list --name learnmalaylah` (and `--name learnmalaylah-speaking-lab-api`).
+- **Roll back:** `npx wrangler rollback <version-id> --name learnmalaylah` (instant; no rebuild). To go back to a known source state: `git checkout <tag>` (e.g. `practical-travel-companion-2026-12-30`) → build → `npx wrangler deploy --env=""`.
+- **Emergency stop for AI speaking:** `/#/admin` → AI & Settings → kill switch (instant, no deploy); or set `EMERGENCY_DISABLE="true"` in `workers/speaking-api/wrangler.toml` and redeploy.
+- **Owner analytics limits:** the "Learning & Private Beta Insights" card scans only the 150 most recently updated progress snapshots (D1 free-tier safety) and is therefore a sample, not a census.
+- **Archives:** previous AI-generated backup archives (git bundle, sanitized migration zip, dev-artifacts zip) are remote-only files in the old Antigravity artifact folder; GitHub is the durable copy. MacBook commands to recreate a full backup yourself are in `docs/FINAL_SUBSCRIPTION_HANDOFF.md` §5.

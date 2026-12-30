@@ -43,14 +43,18 @@ Verify responsive mobile and desktop layouts in a real browser when UI changes a
 ## 4. Post-Subscription Continuity & Production Security Guardrails
 
 A new AI assistant (free Antigravity, Codex, Claude, Cursor, etc.) starting fresh without prior chat history should read these files in order:
-1. `docs/FINAL_SUBSCRIPTION_HANDOFF.md` — Complete post-subscription handoff covering latest architecture, feature history, infrastructure identifiers, owner activation, private D1 backup commands, unresolved physical-device limitations, and fresh-agent prompts.
-2. `docs/START_HERE.md` — Single onboarding entry point covering architecture, live infrastructure, env vars, commands, and known limitations.
-3. `NEXT_TASK.md` — Live URLs, current counts (**312 lessons, 20 units, 2 chapters, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 351 curriculum MP3s + 4 house ad MP3s + 10 gamification MP3s**), rollback tags (`final-subscription-handoff-2026-12-30`), and immediate owner actions.
-4. `docs/OWNER_MANUAL.md` & `docs/OWNER_TESTING_CHECKLIST.md` — How to operate `/#/admin`, activate `OWNER_ADMIN_UIDS` on both Workers, test on physical iPhone/Android, manage Firebase (`learnmalaylah-85c6b`) + Cloudflare Workers/D1 (`learnmalaylah` + `learnmalaylah-speaking-lab-api`), deploy, rollback, back up D1 privately, and monitor AED 0 quotas.
-5. `docs/FUTURE_CURRICULUM_ROADMAP.md` & `docs/MARKETING_LAUNCH_KIT.md` — Detailed Chapters 3–5 (Units 21–50, A2–B1 learning targets) roadmap and private-beta launch copy (EN + BM).
-6. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — Free-tier capacity guide, Speaking Experience V2 (`@cf/openai/whisper-large-v3-turbo` + Web Speech API basic fallback), Durable Object quota guard (`privateBetaMode` auto **10/day** for verified Google learners, **30/day** verified owner, **3/day** configurable public default, rolling 7-day adaptive throttling, `8,000 Neurons/day` >= 20% reserve), and preserved research branches.
-7. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Rewarded-ad security gates and public launch prerequisites.
+1. `docs/START_HERE.md` — **the definitive entry point**: architecture, live infrastructure, inventory, env var/secret names, commands, limitations, copy-ready onboarding prompts.
+2. `docs/FINAL_SUBSCRIPTION_HANDOFF.md` — final checkpoint record: deployed vs. documentation commits, verification results, backups, unresolved issues, owner tasks.
+3. `NEXT_TASK.md` — current counts (**312 lessons, 20 units/course, 2 chapters, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 104 phrasebook phrases, 9 culture cards, 12 real-life scenarios, 351 curriculum MP3s + 4 house-ad MP3s + 16 celebration MP3s**), final recovery tag (`final-subscription-handoff-v2-2026-12-30`; older tags are never moved) and immediate owner actions.
+4. `docs/OWNER_MANUAL.md` & `docs/OWNER_TESTING_CHECKLIST.md` — operate `/#/admin`, activate `OWNER_ADMIN_UIDS` on both Workers, test on physical iPhone/Android, deploy, roll back, back up D1 privately, monitor AED 0 quotas.
+5. `docs/FUTURE_CURRICULUM_ROADMAP.md` & `docs/MARKETING_LAUNCH_KIT.md` — Chapters 3–5 roadmap (not built) and private-beta launch copy (EN + BM).
+6. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — free-tier capacity, Speaking Experience V2 (`@cf/openai/whisper-large-v3-turbo` + Web Speech API basic fallback), Durable Object quota guard (`privateBetaMode` auto **10/day** for verified Google learners, **30/day** verified owner, **3/day** configurable public default, rolling 7-day adaptive throttling, **8,000 Neurons/day** hard cap with >= 20% reserve), preserved research branches.
+7. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — rewarded-ad security gates and public launch prerequisites.
+
+**Operating cautions for agents**
+- Cloudflare Workers Builds redeploys the main Worker on **every push to `main`** (even docs-only) with no test gating — run the six gates locally before pushing to `main`, preferably merge via a verified feature branch.
+- Never move, delete or force-push existing tags or branches (especially `feature/ai-speech-experiments`, which is intentionally unmerged research).
+- Never modify credentials, transfer infrastructure, run destructive D1 commands or commit D1 exports unless the owner explicitly asks.
+- Do not claim physical-device testing, native linguistic review, legal review, or ad-network approval has happened unless it truly has.
 
 **Rewarded Ad Security Rule**: Replay protection (`claimId`) alone does NOT prove ad completion because web clients can forge HTTP requests. Live rewarded ads (`liveRewardedAdsEnabled`) and `/api/hearts/reward` (`source: "rewarded-ad"`) are hard-blocked on the server unless `REWARDED_AD_SSV_ENABLED="true"` is deployed alongside cryptographic provider Server-Side Verification (SSV). Never bypass or remove this guard.
-
-

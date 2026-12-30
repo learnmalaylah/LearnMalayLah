@@ -12,10 +12,10 @@ All completed, production-safe AI work has been verified and consolidated onto `
 
 | Branch / Tag | Commit | Role & Status |
 | :--- | :--- | :--- |
-| **`origin/main`** | `cd68aac` (+ final handoff doc commit) | **Canonical production branch.** Contains full 2-chapter / 20-unit / 312-lesson curriculum, **48 speaking exercises**, Speaking Experience V2 + Web Speech API fallback, `privateBetaMode` auto 10/day + owner 30/day + public 3/day tiered quotas, Gamification & Audio Sprint, Landing redesign, Owner Admin `/#/admin`, GAM GPT rewarded ad framework (disabled), and all **33 Vitest suites (195 tests)**. |
+| **`origin/main`** | `c27292c` deployed application code (docs-only commits follow; see `docs/FINAL_SUBSCRIPTION_HANDOFF.md`) | **Canonical production branch.** Contains full 2-chapter / 20-unit / 312-lesson curriculum, **48 speaking exercises**, Speaking Experience V2 + Web Speech API fallback, `privateBetaMode` auto 10/day + owner 30/day + public 3/day tiered quotas, Gamification & Audio Sprint, Landing redesign, Owner Admin `/#/admin`, GAM GPT rewarded ad framework (disabled), and all **33 Vitest suites (195 tests)**. |
 | **`origin/feature/ai-speaking-integration`** | `cde75e7` | **100% merged/ancestral into `main`** (`git log main..feature/ai-speaking-integration` = 0 unmerged commits). Preserved on GitHub for reference. |
-| **`origin/feature/ai-speech-experiments`** | `23231d2` | **Preserved research branch.** Retains historical offline ONNX/WASM speaking lab experiments and licensing research. Do not merge into `main`. |
-| **`origin/feature/animated-house-ads`** / **`origin/feature/ui-beta-refinement`** | `c7c925a` / `c2a637d` | Historical feature branches preserved on GitHub. |
+| **`origin/feature/ai-speech-experiments`** | `23231d2` (66 commits ahead / 12 behind `main`) | **Preserved research branch.** Retains historical offline ONNX/WASM speaking lab experiments and licensing research. Do not merge into `main`. |
+| **`origin/feature/animated-house-ads`** / **`origin/feature/ui-beta-refinement`** / **`origin/feature/personalized-real-life-practice`** / **`origin/feature/practical-travel-companion`** | `c7c925a` / `c2a637d` / `e6fd134` / `06c33b7` | Merged sprint branches preserved on GitHub. |
 | **`final-subscription-handoff-2026-12-30`** | Latest | Final post-subscription recovery checkpoint tag preserved on GitHub (alongside 13 earlier milestone tags). |
 
 **Production Bundle Hygiene Verified**:
@@ -28,7 +28,7 @@ All completed, production-safe AI work has been verified and consolidated onto `
 
 | Service | Live URL / Identifier | Active Configuration & Safety State |
 | :--- | :--- | :--- |
-| **Main Production Web App & API** | `https://learnmalaylah.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah` (`v0.9.1-beta (cd68aac)`), D1 `learnmalaylah-db` (`34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`), Firebase `learnmalaylah-85c6b`. `liveRewardedAdsEnabled: false`, `privateBetaMode: true`, `/ads.txt` placeholder (`HTTP 200`). |
+| **Main Production Web App & API** | `https://learnmalaylah.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah` (deployed application code `c27292c`; auto-rebuilt by Workers Builds on every push to `main`), D1 `learnmalaylah-db` (`34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`), Firebase `learnmalaylah-85c6b`. `liveRewardedAdsEnabled: false`, `privateBetaMode: true`, `/ads.txt` placeholder (`HTTP 200`). |
 | **Isolated AI Speaking API Worker** | `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah-speaking-lab-api` (`workers/speaking-api/`), native `[ai]` binding (`@cf/openai/whisper-large-v3-turbo`), SQLite Durable Object `QuotaGuardDO`. Health verified live (`ok: true`, `googleAuthRequired: true`, `privateBetaMode: true`, `disabled: false`). |
 | **Firebase Project** | `learnmalaylah-85c6b` | Spark (Free) plan — Google Sign-In + Email/Password Auth, shared across main app and speaking API JWT verification. |
 | **Cloudflare Account ID** | `3ddb499a5adc63d83f23077e65f3fc05` | Workers Free, D1 Free, Durable Objects Free (SQLite), Workers AI Free (10,000 Neurons/day; hard-capped to 8,000 Neurons/day in app). |
@@ -149,3 +149,13 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --env
 - **Rewarded Ad Forgery Security Fix**: Audited `POST /api/ads/reward-claim` (`worker/admin.ts`) and `POST /api/hearts/reward` (`worker/index.ts`). Because web GPT rewarded slots do not provide cryptographic Server-Side Verification (SSV), replay protection (`claimId`) alone cannot prove ad completion. Added a server-only `REWARDED_AD_SSV_ENABLED` deployment guard that clamps `liveRewardedAdsEnabled: false` in `GET /api/config/public` and rejects live/rewarded-ad claims with `HTTP 403` until real cryptographic provider SSV is implemented. Free Heart Recovery Practice (`+2` hearts, offline-capable) and 60-minute auto-refill remain fully operational.
 - **Final Automated Verification**: `typecheck` (0 errors), `lint` (0 errors), **25/25 Vitest suites (139/139 tests)**, `curriculum:validate` (**312 lessons, 1,614 exercises, 623 vocab**), `audio:validate -- --check-dist` (**352/352 refs, 351 valid MP3s**), and production `vite build` (`2.91s`, zero model weights in `dist/`).
 
+
+
+---
+
+## 9. Final Subscription Handoff Addendum (2026-12-30)
+
+- Speaking Worker live version `1bbaa6df-0bc9-40c8-bb42-0cd202975bf5`; `/health` reports `privateBetaMode:true`, limits `3 / 10 / 30`, `usableDailyNeuronCap: 8000`, `maxAudioSeconds: 10`. `/quota` returns 401 unauthenticated.
+- Speaking is enabled in production by **code defaults** (`src/ai/flags.ts` defaults on; speaking Worker URL is the in-code default), so Cloudflare Workers Builds auto-builds (which do not inject `VITE_*` vars) still ship working speaking. Do not change those defaults without redeploying with explicit env vars.
+- **Not validated:** Whisper accuracy on real Malaysian-Malay speakers; Web Speech fallback behaviour on physical iOS/Android; cross-device quota sync with real Google accounts on phones. Results are recognition checks, not pronunciation scores.
+- Owner must confirm `OWNER_ADMIN_UIDS` (same UID) is set on both Workers for the 30/day owner tier.

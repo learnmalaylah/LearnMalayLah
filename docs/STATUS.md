@@ -1,8 +1,17 @@
 # LearnMalayLah — Project Status Checkpoint
 
-**Last Updated**: 2026-12-30  
+**Last Updated**: 2026-12-30 (final subscription handoff)  
 **Current Phase**: Practical Learning & Travel Companion Sprint (`v0.9.1-beta`) — 312 lessons, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 12 Real-Life Practice scenarios, 104 Offline Travel Phrasebook phrases, 9 Malaysian Culture cards, Optional Placement Check, Personal Vocabulary Notebook, Interactive Destination Guide, Owner Beta Insights, 351 curriculum + 4 house ad + 16 gamification MP3s, 36/36 Vitest suites (220 tests)  
 **Incremental Spend**: AED 0  
+
+---
+
+## 0. Final Handoff Status (2026-12-30) — supersedes older verification/next-step tables below
+
+- **Deployed application code:** `c27292c` (tag `practical-travel-companion-2026-12-30`); later commits are docs-only. Final recovery tag: `final-subscription-handoff-v2-2026-12-30`.
+- **Fresh-clone verification (Node v22.23.5):** `npm ci`, `typecheck`, `lint`, `test` (**36/36 suites, 220/220 tests**), `curriculum:validate` (312 lessons / 1,614 exercises / 623 vocab, 0 errors), `build`, `audio:validate -- --check-dist` — see `docs/FINAL_SUBSCRIPTION_HANDOFF.md` §4 for the recorded results.
+- **Not verified / open:** physical-device testing, native linguistic and audio review, legal review, owner activation of `OWNER_ADMIN_UIDS`, Whisper `ms-MY` accuracy, visual browser QA of the Travel Companion sprint. Owner analytics sample the 150 most recent progress snapshots.
+- **Entry points:** `docs/START_HERE.md` (definitive), `docs/FINAL_SUBSCRIPTION_HANDOFF.md`, `NEXT_TASK.md`.
 
 ---
 
@@ -48,7 +57,7 @@
 
 ---
 
-## 2. Verification Summary (2026-12-28)
+## 2. Verification Summary (2026-12-28 — historical; superseded by §0)
 
 | Check | Result |
 | :--- | :--- |
@@ -62,7 +71,7 @@
 
 ---
 
-## 3. Next Steps
+## 3. Next Steps (historical — superseded by `NEXT_TASK.md`; the account-migration items are complete)
 
 1. **Workspace Migration to New Google Account**: Follow the 10-minute checklist in `docs/ACCOUNT_MIGRATION.md`.
 2. **One-Time Live Backend Provisioning (AED 0 Free Tier)**: Create Firebase Spark project (`docs/AUTHENTICATION_SETUP.md`) and Cloudflare D1 database (`docs/DATABASE_ARCHITECTURE.md`) when ready to turn on live cross-device accounts & leaderboards.
