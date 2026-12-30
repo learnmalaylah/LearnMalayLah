@@ -44,42 +44,42 @@ describe("Tiered Server-Authoritative AI Speaking Quotas (Public 3 / Beta 10 / O
     ).toBe("public");
   });
 
-  it("enforces 3/day public, 10/day beta, and 30/day owner allowances while protecting the 8,000-Neuron cap", () => {
+  it("grants 10/day automatically to all verified Google learners while privateBetaMode is ON, preserves 30/day for owner, and reverts to 3/day when privateBetaMode is toggled OFF", () => {
     const tracker = new QuotaTracker();
     const now = 1_767_000_000_000;
 
-    expect(tracker.getSnapshot("pub-1", now, "public").userAttemptsLimit).toBe(3);
-    expect(tracker.getSnapshot("beta-1", now, "beta").userAttemptsLimit).toBe(10);
+    // Private Beta Mode ON by default: ordinary Google learner automatically gets 10/day, owner gets 30/day
+    const betaDefaultSnap = tracker.getSnapshot("pub-1", now, "public");
+    expect(betaDefaultSnap.privateBetaMode).toBe(true);
+    expect(betaDefaultSnap.userAttemptsLimit).toBe(10);
     expect(tracker.getSnapshot("owner-1", now, "owner").userAttemptsLimit).toBe(30);
 
-    // Public user exhausts after 3 attempts
+    // Owner toggles Private Beta Mode OFF live (no redeploy!) -> ordinary Google learner immediately reverts to 3/day, owner stays 30/day
+    tracker.updateControls({ privateBetaMode: false }, now + 1000);
+    const publicSnap = tracker.getSnapshot("pub-1", now + 1000, "public");
+    expect(publicSnap.privateBetaMode).toBe(false);
+    expect(publicSnap.userAttemptsLimit).toBe(3);
+    expect(tracker.getSnapshot("beta-1", now + 1000, "beta").userAttemptsLimit).toBe(10);
+    expect(tracker.getSnapshot("owner-1", now + 1000, "owner").userAttemptsLimit).toBe(30);
+
+    // Public user exhausts after 3 attempts when privateBetaMode is OFF
     for (let i = 0; i < 3; i++) {
-      const r = tracker.reserve("pub-1", 5, `fp-pub-${i}`, now + i * 3000, "public");
+      const r = tracker.reserve("pub-1", 5, `fp-pub-${i}`, now + 2000 + i * 3000, "public");
       expect(r.allowed).toBe(true);
       if (r.allowed) {
-        tracker.settle({ userId: "pub-1", reservedNeurons: r.reservedNeurons, actualDurationSec: 5, succeeded: true, nowMs: now + i * 3000 + 500, tier: "public" });
+        tracker.settle({ userId: "pub-1", reservedNeurons: r.reservedNeurons, actualDurationSec: 5, succeeded: true, nowMs: now + 2000 + i * 3000 + 500, tier: "public" });
       }
     }
     const pub4 = tracker.reserve("pub-1", 5, "fp-pub-3", now + 15000, "public");
     expect(pub4.allowed).toBe(false);
     if (!pub4.allowed) expect(pub4.code).toBe("USER_QUOTA_EXHAUSTED");
 
-    // Beta user can complete 4+ attempts (up to 10)
-    for (let i = 0; i < 4; i++) {
-      const r = tracker.reserve("beta-1", 5, `fp-beta-${i}`, now + 20000 + i * 3000, "beta");
-      expect(r.allowed).toBe(true);
-      if (r.allowed) {
-        tracker.settle({ userId: "beta-1", reservedNeurons: r.reservedNeurons, actualDurationSec: 5, succeeded: true, nowMs: now + 20000 + i * 3000 + 500, tier: "beta" });
-      }
-    }
-    expect(tracker.getSnapshot("beta-1", now + 40000, "beta").userAttemptsRemaining).toBe(6);
-
     // Adaptive throttling scales down beta & owner when public allowance steps down
     expect(
       resolveEffectiveTierAllowance({
-        tier: "beta",
+        tier: "public",
         effectivePublicAllowance: 1,
-        controls: DEFAULT_SPEAKING_CONTROLS,
+        controls: { ...DEFAULT_SPEAKING_CONTROLS, privateBetaMode: true },
         serviceDisabled: false,
       }),
     ).toBeLessThan(10);

@@ -87,6 +87,7 @@ function makeFakeSpeakingEnv(overrides: Partial<WorkerEnv> = {}) {
     SPEAKING_INTERNAL_KEY: "test-internal-secret-key",
     ALLOWED_ORIGINS: "https://learnmalaylah.learnmalaylah.workers.dev",
     MAX_USER_ATTEMPTS_PER_DAY: "2",
+    PRIVATE_BETA_MODE: "false",
     MAX_AUDIO_SECONDS: "10",
     MAX_AUDIO_BYTES: "262144",
     DAILY_NEURON_LIMIT: "10000",
@@ -216,6 +217,7 @@ describe("Adaptive Free-Tier AI Speaking Quota Algorithm", () => {
     const tracker = new QuotaTracker(
       {
         maxUserAttemptsPerDay: 10, // Attempts to exceed public ceiling -> must clamp to 3!
+        privateBetaMode: false,
         dailyNeuronLimit: 10_000,
         neuronReserveRatio: 0.2,
         minSubmitIntervalMs: 0,

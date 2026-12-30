@@ -1366,7 +1366,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
-                  <span>Private-Beta Tester Allowance (0–10)</span>
+                  <span>Private-Beta Allowance (0–10 · auto-granted to all Google users while Private Beta Mode is ON)</span>
                   <input
                     type="number"
                     min={0}

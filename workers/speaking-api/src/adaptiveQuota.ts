@@ -38,9 +38,11 @@ export type DailyAllowanceLevel = 0 | 1 | 2 | 3;
 export interface SpeakingRuntimeControls {
   enabled: boolean;
   adaptiveEnabled: boolean;
+  /** While true, all verified Google learners automatically receive the beta allowance (default 10/day) without individual allowlisting. */
+  privateBetaMode: boolean;
   /** Public Google learner ceiling per verified UID (clamped 0..3). */
   manualMaxUserAttemptsPerDay: DailyAllowanceLevel;
-  /** Authorized private-beta tester ceiling per verified UID (clamped 0..10). */
+  /** Private-beta Google learner ceiling per verified UID (clamped 0..10). */
   betaMaxUserAttemptsPerDay: number;
   /** Verified owner testing ceiling per verified UID (clamped 0..30). */
   ownerMaxUserAttemptsPerDay: number;
@@ -55,6 +57,7 @@ export interface SpeakingRuntimeControls {
 export const DEFAULT_SPEAKING_CONTROLS: SpeakingRuntimeControls = {
   enabled: true,
   adaptiveEnabled: true,
+  privateBetaMode: true,
   manualMaxUserAttemptsPerDay: DEFAULT_USER_ATTEMPTS,
   betaMaxUserAttemptsPerDay: DEFAULT_BETA_ATTEMPTS,
   ownerMaxUserAttemptsPerDay: DEFAULT_OWNER_ATTEMPTS,
@@ -155,9 +158,15 @@ export function clampDailyNeuronBudget(
 }
 
 /**
- * Computes effective daily allowance for a server-verified user tier,
- * automatically scaling down beta and owner ceilings when adaptive throttling
- * reduces the public allowance to protect the 8,000-Neuron free-tier cap.
+ * Computes effective daily allowance for a server-verified user tier:
+ *  - Verified owner: up to `ownerMaxUserAttemptsPerDay` (default 30)
+ *  - While `controls.privateBetaMode` is true: every verified Google learner receives
+ *    up to `betaMaxUserAttemptsPerDay` (default 10) automatically without individual allowlisting
+ *  - When `controls.privateBetaMode` is false: ordinary Google learners revert to
+ *    `effectivePublicAllowance` (default 3)
+ *
+ * Automatically scales down ALL tiers when adaptive throttling reduces the public allowance
+ * to protect the 8,000-Neuron free-tier cap.
  */
 export function resolveEffectiveTierAllowance(params: {
   tier: SpeakingUserTier;
@@ -167,10 +176,18 @@ export function resolveEffectiveTierAllowance(params: {
 }): number {
   const { tier, effectivePublicAllowance, controls, serviceDisabled } = params;
   if (serviceDisabled) return 0;
-  if (tier === "public") return effectivePublicAllowance;
+
+  const effectiveTier: SpeakingUserTier =
+    tier === "owner"
+      ? "owner"
+      : tier === "beta" || controls.privateBetaMode
+        ? "beta"
+        : "public";
+
+  if (effectiveTier === "public") return effectivePublicAllowance;
 
   const tierCeiling =
-    tier === "owner"
+    effectiveTier === "owner"
       ? clampTierAllowance(
           controls.ownerMaxUserAttemptsPerDay,
           MAX_OWNER_ATTEMPTS,
@@ -187,7 +204,6 @@ export function resolveEffectiveTierAllowance(params: {
 
   const publicCap = Math.max(1, clampDailyAllowance(controls.manualMaxUserAttemptsPerDay));
   if (effectivePublicAllowance === 0) {
-    // High-demand pause: also pause beta & owner automatically to protect AED 0 free tier
     return 0;
   }
   if (effectivePublicAllowance < publicCap) {
@@ -205,6 +221,8 @@ export function sanitizeSpeakingControls(
   if (!incoming || typeof incoming !== "object") {
     return {
       ...current,
+      privateBetaMode:
+        typeof current.privateBetaMode === "boolean" ? current.privateBetaMode : true,
       manualMaxUserAttemptsPerDay: clampDailyAllowance(current.manualMaxUserAttemptsPerDay),
       betaMaxUserAttemptsPerDay: clampTierAllowance(
         current.betaMaxUserAttemptsPerDay,
@@ -227,6 +245,12 @@ export function sanitizeSpeakingControls(
       typeof incoming.adaptiveEnabled === "boolean"
         ? incoming.adaptiveEnabled
         : current.adaptiveEnabled,
+    privateBetaMode:
+      typeof incoming.privateBetaMode === "boolean"
+        ? incoming.privateBetaMode
+        : typeof current.privateBetaMode === "boolean"
+          ? current.privateBetaMode
+          : true,
     manualMaxUserAttemptsPerDay: clampDailyAllowance(
       incoming.manualMaxUserAttemptsPerDay,
       clampDailyAllowance(current.manualMaxUserAttemptsPerDay),

@@ -66,6 +66,7 @@ export interface WorkerEnv {
   MAX_USER_ATTEMPTS_PER_DAY?: string;
   BETA_USER_ATTEMPTS_PER_DAY?: string;
   OWNER_USER_ATTEMPTS_PER_DAY?: string;
+  PRIVATE_BETA_MODE?: string;
   MAX_AUDIO_SECONDS?: string;
   MAX_AUDIO_BYTES?: string;
   MAX_COMPRESSED_AUDIO_BYTES?: string;
@@ -117,6 +118,7 @@ function parseQuotaConfig(env: WorkerEnv): QuotaConfig {
     maxUserAttemptsPerDay: clampedMaxUser,
     betaMaxUserAttemptsPerDay: clampedBeta,
     ownerMaxUserAttemptsPerDay: clampedOwner,
+    privateBetaMode: env.PRIVATE_BETA_MODE !== "false",
     maxAudioSeconds: Number(
       env.MAX_AUDIO_SECONDS ?? DEFAULT_QUOTA_CONFIG.maxAudioSeconds,
     ),
@@ -251,6 +253,7 @@ export default {
           disabled: config.emergencyDisable,
           googleAuthRequired: env.REQUIRE_GOOGLE_PROVIDER !== "false",
           betaRestricted: env.REQUIRE_BETA_ALLOWLIST === "true",
+          privateBetaMode: config.privateBetaMode !== false,
           limits: {
             maxUserAttemptsPerDay: config.maxUserAttemptsPerDay,
             betaMaxUserAttemptsPerDay: config.betaMaxUserAttemptsPerDay,

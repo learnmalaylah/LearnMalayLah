@@ -132,6 +132,7 @@ describe("workers/speaking-api QuotaTracker", () => {
     const t0 = Date.UTC(2026, 11, 28, 12, 0, 0);
     const q = new QuotaTracker({
       maxUserAttemptsPerDay: 2,
+      privateBetaMode: false,
       minSubmitIntervalMs: 2000,
       dedupWindowMs: 15_000,
       dailyNeuronLimit: 100,

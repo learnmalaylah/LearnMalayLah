@@ -461,6 +461,7 @@ async function callSpeakingInternal(
 async function syncSpeakingControlsToWorker(
   env: WorkerEnv,
   ai: RuntimeConfig['aiSpeaking'],
+  privateBetaMode: boolean,
 ): Promise<boolean> {
   const res = await callSpeakingInternal(env, '/internal/controls', {
     method: 'PUT',
@@ -469,6 +470,7 @@ async function syncSpeakingControlsToWorker(
       controls: {
         enabled: ai.enabled,
         adaptiveEnabled: ai.adaptiveEnabled,
+        privateBetaMode,
         manualMaxUserAttemptsPerDay: ai.maxUserAttemptsPerDay,
         betaMaxUserAttemptsPerDay: ai.betaAttemptsPerDay,
         ownerMaxUserAttemptsPerDay: ai.ownerAttemptsPerDay,
@@ -1013,7 +1015,11 @@ export async function handlePlatformAndAdminRoutes(params: {
       .bind(next.version, JSON.stringify(next), authUser.uid, nowMs)
       .run();
 
-    const speakingSyncOk = await syncSpeakingControlsToWorker(env, next.aiSpeaking);
+    const speakingSyncOk = await syncSpeakingControlsToWorker(
+      env,
+      next.aiSpeaking,
+      next.appSettings.privateBetaMode,
+    );
 
     await writeAuditLog(
       db,

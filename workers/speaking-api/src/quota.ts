@@ -71,6 +71,7 @@ export interface QuotaConfig {
   maxUserAttemptsPerDay: number;
   betaMaxUserAttemptsPerDay?: number;
   ownerMaxUserAttemptsPerDay?: number;
+  privateBetaMode?: boolean;
   maxAudioSeconds: number;
   dailyNeuronLimit: number;
   neuronReserveRatio: number;
@@ -91,6 +92,7 @@ export const DEFAULT_QUOTA_CONFIG: QuotaConfig = {
   maxUserAttemptsPerDay: DEFAULT_USER_ATTEMPTS,
   betaMaxUserAttemptsPerDay: DEFAULT_BETA_ATTEMPTS,
   ownerMaxUserAttemptsPerDay: DEFAULT_OWNER_ATTEMPTS,
+  privateBetaMode: true,
   maxAudioSeconds: MAX_RECORDING_SECONDS,
   dailyNeuronLimit: CLOUDFLARE_FREE_NEURONS_PER_DAY,
   neuronReserveRatio: MIN_SAFETY_RESERVE_RATIO,
@@ -141,6 +143,7 @@ export interface PersistedQuotaStore {
 export interface QuotaStatusSnapshot {
   utcDay: string;
   tier?: SpeakingUserTier;
+  privateBetaMode?: boolean;
   userAttemptsUsed: number;
   userAttemptsLimit: number;
   userAttemptsRemaining: number;
@@ -297,6 +300,7 @@ export class QuotaTracker {
     const defaultControls: SpeakingRuntimeControls = {
       enabled: mergedConfig.speakingEnabled,
       adaptiveEnabled: mergedConfig.adaptiveEnabled,
+      privateBetaMode: mergedConfig.privateBetaMode !== false,
       manualMaxUserAttemptsPerDay: clampDailyAllowance(
         mergedConfig.maxUserAttemptsPerDay,
         DEFAULT_USER_ATTEMPTS,
@@ -496,11 +500,18 @@ export class QuotaTracker {
     const globalCutoffActive =
       this.state.globalCutoffTriggered || remainingNeurons < minCallCost;
     const effectiveLimit = this.effectiveAllowanceForTier(tier);
+    const effectiveTier: SpeakingUserTier =
+      tier === "owner"
+        ? "owner"
+        : tier === "beta" || this.controls.privateBetaMode
+          ? "beta"
+          : "public";
     const userUsed = user?.attempts ?? 0;
 
     return {
       utcDay: this.state.utcDay,
-      tier,
+      tier: effectiveTier,
+      privateBetaMode: this.controls.privateBetaMode,
       userAttemptsUsed: userUsed,
       userAttemptsLimit: effectiveLimit,
       userAttemptsRemaining: globalCutoffActive

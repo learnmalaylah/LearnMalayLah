@@ -13,6 +13,7 @@
 export interface OnlineQuotaSnapshot {
   utcDay: string;
   tier?: "public" | "beta" | "owner";
+  privateBetaMode?: boolean;
   userAttemptsUsed: number;
   userAttemptsLimit: number;
   userAttemptsRemaining: number;

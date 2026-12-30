@@ -109,3 +109,10 @@ The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding,
   - Distinct red ("Not quite! Try again." + word diffs + gentle SFX + 0 heart penalty), green (recognized), and neutral info (mic/silence/network errors) feedback states.
   - Added Web Speech API basic fallback (`webSpeechFallback.ts`, exact `ms-MY` / `en-US`, local-processing preference when supported, explicit browser consent, zero Cloudflare AI calls) offered once advanced quota is exhausted, plus Advanced vs. Basic comparison in Speaking Lab.
 - **Verification**: 6-step suite passed (**33 files / 195 tests**, 0 errors). Both Cloudflare Workers (`learnmalaylah-speaking-lab-api` and `learnmalaylah`) deployed.
+
+## Simplified Private Beta AI Speaking Access (2026-12-30)
+- While `privateBetaMode` is enabled (default `true`), every verified Google-authenticated learner automatically receives up to **10** advanced AI speaking attempts/day without individual allowlisting.
+- Verified owner retains up to **30** attempts/day (`OWNER_ADMIN_UIDS`).
+- Toggling `privateBetaMode` OFF in `/#/admin` immediately syncs to `QuotaGuardDO` (zero redeploy) and reverts ordinary Google learners to the configurable public allowance (**3/day**).
+- Preserved: server-side Google auth, cross-device shared UID quotas, adaptive throttling, 8,000-Neuron cap, atomic reservations, kill switch, basic Web Speech fallback, and penalty-free typing/skipping. Guests & email-only users remain excluded.
+- Verification: 6-step suite passed (**33 files / 195 tests**, 0 errors).

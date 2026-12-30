@@ -180,3 +180,7 @@ The speaking worker (`learnmalaylah-speaking-lab-api`) already has the **`BETA_T
 ### Step D — Security Verification
 - **Owner check:** Open `/#/admin` (loads dashboard) and open `/#/lesson/en-to-ms/en-ms-u1-l2b` (shows **Owner Speaking Diagnostics** and `30 of 30 speaking attempts left today`).
 - **Ordinary user check:** Sign in with a different non-beta Google account — `/#/admin` returns `403 Forbidden`, **Owner Speaking Diagnostics** does not render, and `/quota` returns `tier: "public"` with `3` attempts/day. No client header, `localStorage` flag, or request body can elevate privileges.
+
+### Simplified Private Beta Mode Note (No Individual Beta Allowlist Required)
+- While **Private Beta Mode** is **ON** in `/#/admin` → **AI & App** (default), **every verified Google-authenticated learner automatically gets up to 10 advanced AI speaking attempts/day** — you do **not** need to add individual emails to `BETA_TESTER_EMAILS`.
+- When you are ready for public launch, simply toggle **Private Beta Mode** **OFF** in `/#/admin` and click **Save** — ordinary Google learners immediately revert to the configurable public allowance (**3/day**) with **zero redeploying**, while your verified owner account keeps **30/day**.
