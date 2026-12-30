@@ -81,6 +81,10 @@
   gap: 8px;
 }
 
+.next-lesson-actions .btn-primary {
+  white-space: nowrap;
+}
+
 .locate-stop-btn {
   min-width: 78px;
   flex-shrink: 0;

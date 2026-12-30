@@ -2,8 +2,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
-  padding: 0 11px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
   border: 1.5px solid color-mix(in srgb, var(--accent-hibiscus) 35%, var(--border-subtle));
   background: color-mix(in srgb, var(--accent-hibiscus) 10%, var(--bg-surface));

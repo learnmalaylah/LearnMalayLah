@@ -25,7 +25,7 @@
 - **`main`**: Production private beta codebase (all curriculum, audio, auth, D1, admin, speaking integration).
 - **`feature/ai-speaking-integration`** (`cde75e7`): Preserved AI speaking integration research branch — do not delete.
 - **`feature/ai-speech-experiments`** (`23231d2`): Preserved offline/experimental ASR research branch — do not merge or delete.
-- **Recovery Tags**: `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
+- **Recovery Tags**: `final-private-beta-ready-2026-12-30` (latest), `release-v0.9.1-beta-ads-2026-12-29` (`5218a4c`), `post-ui-redesign-2026-12-29` (`b9d4dd9`), `stable-private-beta-2026-12-29` (`4d42735`), `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
 
 ---
 
@@ -45,10 +45,11 @@
 
 - **Navigation (Preserved)**: 4 primary tabs — `Learn`, `Review`, `Vocabulary` (`My Words`), `Settings` (plus Profile, Friends, Leaderboard, Speaking Lab, Privacy, Terms, and `/#/admin`).
 - **Curriculum**:
-  - **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; Chapters 3–5 prepared as Coming Soon).
+  - **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; Chapters 3–5 blueprinted in `docs/FUTURE_CURRICULUM_ROADMAP.md` for future Units 21–50).
   - **312 playable lessons** (`157` English → Malay, `155` Malay → English), **1,614 exercises**, **623 vocabulary items** (`REVIEW_REQUIRED`).
   - **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **44 AI Speaking exercises** (`src/curriculum/speakingExercises.ts`).
 - **Audio**: **351 verified MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 100.0% coverage across 352 references, `0` corrupt, `0` silent, `5,557.7 KB` total, `public/audio/` → `dist/audio/`).
+- **Animated House Test Ads**: 4 original 5-second full-screen Rimau promotional animations (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `src/components/HouseAdStage.tsx` / `RewardedAdModal.tsx` (zero commercial ad SDKs; previewable at `/#/lab`).
 - **Owner Admin (`/#/admin`)**:
   - **Curriculum**: Full 20-unit filtered CSV export (Course / Chapter / Unit filters, auto-supporting future Chapters 3–5), complete lossless JSON backup (`exportCurriculumJsonBackup`), non-destructive CSV draft/publish/rollback (`applyPublishedCurriculumOverlay` preserves `code-managed-preserved` advanced exercises verbatim without corrupting learner progress).
   - **Audio**: Play Normal/Slow, detect missing refs, upload `<= 128 KB` replacement recordings directly to D1 (`audio_overrides`) without Gemini TTS, and revert anytime.
@@ -119,13 +120,14 @@ npm run audio:validate -- --check-dist
 
 ---
 
-## 7. Known Limitations & Outstanding Owner-Only Tasks
+## 7. Known Limitations, Risks & Outstanding Owner-Only Tasks
 
-1. **Authorize Owner UID**: Sign in at `/#/admin`, copy your UID from the `403` screen, and set `OWNER_ADMIN_UIDS` via `wrangler secret put OWNER_ADMIN_UIDS`.
-2. **Physical Smartphone Testing**: Not yet verified on physical iPhone Safari / installed PWA or physical Android Chrome (`docs/MOBILE_TESTING_CHECKLIST.md`). Keep `REQUIRE_BETA_ALLOWLIST="true"` on `workers/speaking-api` until physical mic/audio tests pass.
+1. **Authorize Owner UID**: Sign in at `/#/admin`, copy your UID from the `403` screen, and set `OWNER_ADMIN_UIDS` via `wrangler secret put OWNER_ADMIN_UIDS` (walkthrough in `docs/OWNER_TESTING_CHECKLIST.md`).
+2. **Physical Smartphone & Cross-Engine Testing**: Automated & live QA ran in Chromium (desktop + mobile); Firefox, WebKit/Safari, and physical iPhone/Android hardware testing remain owner-only (`docs/OWNER_TESTING_CHECKLIST.md`, `docs/MOBILE_TESTING_CHECKLIST.md`). Keep `REQUIRE_BETA_ALLOWLIST="true"` on `workers/speaking-api` until physical mic/audio tests pass.
 3. **Native Malaysian Linguistic & Audio Review**: All 312 lessons / 623 vocab items remain `REVIEW_REQUIRED` (`docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`).
 4. **Advertising Activation Gate**: Client-side replay protection cannot prove ad completion. Keep `liveRewardedAdsEnabled=false` until custom domain + Google Ad Manager approval + cryptographic SSV are implemented (`docs/ADVERTISING_SETUP.md`).
-5. **Legal Review**: Draft Privacy Policy (`src/pages/PrivacyPage.tsx`) and Terms (`src/pages/TermsPage.tsx`) require owner review before public launch (`docs/PUBLIC_LAUNCH_CHECKLIST.md`).
+5. **Legal Review**: Draft Privacy Policy (`src/pages/PrivacyPage.tsx`) and Terms (`src/pages/TermsPage.tsx`) require owner & legal review before public launch (`docs/PRIVACY_AND_LEGAL_READINESS.md`, `docs/PUBLIC_LAUNCH_CHECKLIST.md`).
+6. **Dev-Only Dependency Advisories**: `npm audit --omit=dev` reports `0` production vulnerabilities; 4 moderate dev-only advisories sit inside `vite-plugin-pwa@2.0.0` → `workbox-build` → `glob`/`minimatch` (zero runtime exposure; wait for upstream `vite-plugin-pwa` update rather than `--force` downgrading).
 
 ---
 
@@ -133,9 +135,10 @@ npm run audio:validate -- --check-dist
 
 1. `AGENTS.md` — Mandatory rules & guardrails
 2. `docs/START_HERE.md` — This file (single onboarding entry point)
-3. `NEXT_TASK.md` — Latest checkpoint counts, recovery tags (`stable-private-beta-2026-12-29`), and immediate owner actions
-4. `docs/OWNER_MANUAL.md` — Operating `/#/admin`, Firebase, Cloudflare, backups, deploy & rollback
-5. `docs/CURRICULUM_AND_QA_AUDIT_2026_12_29.md` — Independent curriculum, audio, evaluator, and accessibility QA report
-6. `docs/PRIVACY_AND_LEGAL_READINESS.md` & `docs/MARKETING_LAUNCH_KIT.md` — Legal gap audit, beta tester invite, questionnaire, and AED 0 launch kit
-7. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — AED 0 quota ceilings, caching, and AI speaking architecture
-8. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Monetization security & public launch gates
+3. `NEXT_TASK.md` — Latest checkpoint counts, recovery tags (`final-private-beta-ready-2026-12-30`), and immediate owner actions
+4. `docs/OWNER_TESTING_CHECKLIST.md` & `docs/OWNER_MANUAL.md` — Step-by-step owner test guide + operating `/#/admin`, Firebase, Cloudflare, backups, deploy & rollback
+5. `docs/FUTURE_CURRICULUM_ROADMAP.md` — Detailed Chapters 3–5 (Units 21–50, A2–B1 targets) curriculum expansion blueprint
+6. `docs/MARKETING_LAUNCH_KIT.md` & `docs/PRIVATE_BETA_TESTER_GUIDE.md` — EN/BM promotional copy, social captions, outreach templates, and beta tester onboarding
+7. `docs/CURRICULUM_AND_QA_AUDIT_2026_12_29.md` & `docs/PRIVACY_AND_LEGAL_READINESS.md` — Independent curriculum/QA audit and legal gap review
+8. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — AED 0 quota ceilings, caching, and AI speaking architecture
+9. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Monetization security & public launch gates

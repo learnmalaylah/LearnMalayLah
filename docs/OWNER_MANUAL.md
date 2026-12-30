@@ -114,7 +114,12 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put B
 
 ### Instant Rollback Options
 - **Cloudflare Worker Rollback (seconds)**: `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler rollback`
-- **Git Checkpoint Rollback**: Use preserved tags `stable-private-beta-2026-12-29`, `pre-final-beta-release-2026-12-29` (`3a9a1f7`), or `pre-sprint-main-backup-2026-12-28` (`4b607dc`), then rebuild and deploy.
+- **Git Checkpoint Rollback**: Use preserved tags `final-private-beta-ready-2026-12-30`, `release-v0.9.1-beta-ads-2026-12-29` (`5218a4c`), `post-ui-redesign-2026-12-29` (`b9d4dd9`), `stable-private-beta-2026-12-29` (`4d42735`), `pre-final-beta-release-2026-12-29` (`3a9a1f7`), or `pre-sprint-main-backup-2026-12-28` (`4b607dc`), then rebuild and deploy.
+
+### Quick Companion Guides
+- **Step-by-step phone & beta testing**: `docs/OWNER_TESTING_CHECKLIST.md`
+- **Chapters 3–5 future curriculum plan (Units 21–50)**: `docs/FUTURE_CURRICULUM_ROADMAP.md`
+- **Private beta invites & social launch copy (EN + BM)**: `docs/MARKETING_LAUNCH_KIT.md`
 
 ---
 
