@@ -1,11 +1,12 @@
 import { Clock, Heart, PlayCircle, Sparkles, WifiOff, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { HEARTS_CONFIG } from '../config/heartsConfig';
 import { useAppState } from '../context/AppStateContext';
 import { getCurrentAuthIdToken } from '../engine/auth';
 import { getHeartsSnapshot } from '../engine/hearts';
+import { preloadHouseAdAudio, unlockHouseAdAudio } from '../engine/houseAdAudio';
 import {
   claimServerRewardedAd,
   fetchPublicRuntimeConfig,
@@ -13,7 +14,8 @@ import {
 } from '../engine/platformApi';
 import { getActiveRewardedAdProvider, type RewardedAdSession } from '../engine/rewardedAds';
 import { useFeedback } from '../hooks/useFeedback';
-import { RewardedAdModal } from './RewardedAdModal';
+import { HOUSE_TEST_ADS } from './houseTestAds';
+import { RewardedAdModal, type RewardedAdClaimOutcome } from './RewardedAdModal';
 import { RimauMascot } from './RimauMascot';
 import './Hearts.css';
 
@@ -35,11 +37,34 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const inFlightTxRef = useRef<Set<string>>(new Set());
+  const claimedTxRef = useRef<Set<string>>(new Set());
+  const adSessionRef = useRef<RewardedAdSession | null>(null);
+  const isOnlineRef = useRef(isOnline);
+  const isMsUi = state.profile.activeCourse === 'ms-to-en';
+  const isMsUiRef = useRef(isMsUi);
+
+  useEffect(() => {
+    adSessionRef.current = adSession;
+    isOnlineRef.current = isOnline;
+    isMsUiRef.current = isMsUi;
+  });
+
+  // Reset adSession cleanly if modal closes externally (e.g. route navigation)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (!open && adSession !== null) {
+      setAdSession(null);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
     let mounted = true;
-    const interval = window.setInterval(() => setNowMs(Date.now()), 1000);
+    // Pause the 1-second refill ticker while a full-screen ad is playing to prevent pointless re-renders
+    const interval = adSession
+      ? null
+      : window.setInterval(() => setNowMs(Date.now()), 1000);
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
@@ -49,26 +74,95 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
       void fetchPublicRuntimeConfig().then((cfg) => {
         if (mounted && cfg) setRuntimeConfig(cfg);
       });
+      // Warm lightweight local house ad soundtracks (~40 KB each) while modal is visible
+      HOUSE_TEST_ADS.forEach((ad) => {
+        void preloadHouseAdAudio(ad.id);
+      });
     }
 
     return () => {
       mounted = false;
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, [open]);
+  }, [open, adSession]);
+
+  // Memoize provider so its identity stays completely stable across renders
+  const adProvider = useMemo(
+    () => getActiveRewardedAdProvider(runtimeConfig?.advertising ?? null),
+    [runtimeConfig],
+  );
+
+  const handleAdComplete = useCallback(
+    async (transactionId: string): Promise<RewardedAdClaimOutcome> => {
+      if (claimedTxRef.current.has(transactionId)) {
+        setAdSession(null);
+        onClose();
+        return { ok: true };
+      }
+      if (inFlightTxRef.current.has(transactionId)) {
+        return { ok: false, error: 'Claim already in progress…' };
+      }
+      inFlightTxRef.current.add(transactionId);
+
+      try {
+        const mode: 'live' | 'demo' =
+          adSessionRef.current?.mode === 'google-ad-manager' ? 'live' : 'demo';
+
+        // Server-side verification & replay/daily-cap protection for signed-in users
+        const authToken = isOnlineRef.current
+          ? await getCurrentAuthIdToken().catch(() => null)
+          : null;
+        if (authToken) {
+          const serverClaim = await claimServerRewardedAd(transactionId, mode);
+          if (!serverClaim.ok) {
+            return {
+              ok: false,
+              error:
+                serverClaim.error ??
+                (isMsUiRef.current
+                  ? 'Ganjaran tidak dapat disahkan buat masa ini. Cuba lagi atau gunakan Latihan Percuma!'
+                  : 'Could not verify reward right now. Tap Retry Claim or use Free Practice!'),
+            };
+          }
+        }
+
+        const result = recoverHearts('rewarded-ad', transactionId);
+        claimedTxRef.current.add(transactionId);
+        setAdSession(null);
+        if (result.changed) {
+          playSfx('xpEarned');
+          vibrate('correct');
+        }
+        // Close HeartsModal immediately so the learner restores their exact lesson position seamlessly
+        onClose();
+        return { ok: true };
+      } finally {
+        inFlightTxRef.current.delete(transactionId);
+      }
+    },
+    [onClose, playSfx, recoverHearts, vibrate],
+  );
+
+  const handleAdCancel = useCallback((reason?: string) => {
+    setAdSession(null);
+    setFeedbackMsg(
+      reason ??
+        (isMsUiRef.current
+          ? 'Iklan dibatalkan — tiada nyawa ditambah. Cuba Latihan Percuma!'
+          : 'Ad cancelled — 0 hearts added. Free Practice is always available!'),
+    );
+  }, []);
 
   if (!open) return null;
 
-  const isMsUi = state.profile.activeCourse === 'ms-to-en';
   const snapshot = getHeartsSnapshot(state.progress.hearts, {
     nowMs,
     entitlements: state.progress.entitlements,
     heartsEnabled: featureFlags.heartsEnabled,
   });
 
-  const adProvider = getActiveRewardedAdProvider(runtimeConfig?.advertising ?? null);
   const adAvailability = adProvider.checkAvailability(isOnline);
   const showAdOption =
     !snapshot.isFull &&
@@ -84,71 +178,21 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
 
   const handleStartAd = () => {
     if (!adAvailability.available || !snapshot.canClaimRewardedAd) return;
+    // Unlock mobile Safari / Chrome audio synchronously inside the user's explicit Watch Ad tap
+    unlockHouseAdAudio();
     playSfx('tap');
     setFeedbackMsg(null);
     setAdSession(adProvider.createSession());
   };
 
-  const handleAdComplete = async (transactionId: string) => {
-    if (inFlightTxRef.current.has(transactionId)) return;
-    inFlightTxRef.current.add(transactionId);
-
-    try {
-      const mode: 'live' | 'demo' =
-        adSession?.mode === 'google-ad-manager' ? 'live' : 'demo';
-
-      // Server-side verification & replay/daily-cap protection for signed-in users
-      const authToken = isOnline ? await getCurrentAuthIdToken().catch(() => null) : null;
-      if (authToken) {
-        const serverClaim = await claimServerRewardedAd(transactionId, mode);
-        if (!serverClaim.ok) {
-          setAdSession(null);
-          setFeedbackMsg(
-            serverClaim.error ??
-              (isMsUi
-                ? 'Ganjaran tidak dapat disahkan. Cuba Latihan Percuma!'
-                : 'Reward could not be verified. Free Practice is always available!'),
-          );
-          return;
-        }
-      }
-
-      const result = recoverHearts('rewarded-ad', transactionId);
-      setAdSession(null);
-      if (result.changed) {
-        playSfx('xpEarned');
-        vibrate('correct');
-        setFeedbackMsg(
-          isMsUi
-            ? `+${result.delta} nyawa ditambah! Jom teruskan belajar.`
-            : `+${result.delta} hearts restored! Ready to keep learning.`,
-        );
-      } else {
-        setFeedbackMsg(
-          isMsUi ? 'Nyawa anda sudah penuh.' : 'Your hearts are already full.',
-        );
-      }
-    } finally {
-      inFlightTxRef.current.delete(transactionId);
-    }
-  };
-
-  const handleAdCancel = (reason?: string) => {
-    setAdSession(null);
-    setFeedbackMsg(
-      reason ??
-        (isMsUi
-          ? 'Iklan dibatalkan — tiada nyawa ditambah. Cuba Latihan Percuma!'
-          : 'Ad cancelled — 0 hearts added. Free Practice is always available!'),
-    );
-  };
-
   if (adSession) {
     const adOverlay = (
       <RewardedAdModal
+        key={adSession.transactionId}
         session={adSession}
         provider={adProvider}
         reducedMotion={effectiveReducedMotion}
+        soundEnabled={state.profile.sfxEnabled}
         onPlaySfx={playSfx}
         onComplete={handleAdComplete}
         onCancel={handleAdCancel}

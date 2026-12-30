@@ -9,49 +9,67 @@ export type HouseTestAdId =
 export interface HouseTestAdCreative {
   id: HouseTestAdId;
   title: string;
+  /** Exact voice-over narration & final headline */
   finalMessage: string;
+  /** Synchronized voice-over subtitle shown during narration for sound-off accessibility */
+  voiceOverCaption: string;
+  /** Millisecond window [startMs, endMs] when narration caption highlights */
+  voiceOverWindowMs: readonly [number, number];
   badgeText: string;
   beatCaptions: readonly [string, string, string];
   themeClass: string;
   accentCue: SoundEffectId;
+  audioPath: string;
 }
 
 export const HOUSE_TEST_ADS: readonly HouseTestAdCreative[] = [
   {
     id: 'heart-rescue',
     title: 'Heart Rescue',
-    finalMessage: 'More hearts. More learning!',
+    finalMessage: 'More hearts, more learning!',
+    voiceOverCaption: 'More hearts, more learning!',
+    voiceOverWindowMs: [2400, 4600],
     badgeText: 'TEST AD · LearnMalayLah',
-    beatCaptions: ['Catching fresh hearts…', 'Energy restored!', 'More hearts. More learning!'],
+    beatCaptions: ['Catching fresh hearts!', 'Energy restored!', 'More hearts, more learning!'],
     themeClass: 'house-ad-theme--rescue',
     accentCue: 'comboMilestone',
+    audioPath: '/audio/ads/ad-heart-rescue.mp3',
   },
   {
     id: 'discover-malaysia',
     title: 'Discover Malaysia',
-    finalMessage: 'Explore Malaysia through language.',
+    finalMessage: 'Discover Malaysia, one word at a time!',
+    voiceOverCaption: 'Discover Malaysia, one word at a time!',
+    voiceOverWindowMs: [1650, 4600],
     badgeText: 'TEST AD · LearnMalayLah',
-    beatCaptions: ['Kuala Lumpur', 'Mamak & Pasar Malam', 'Explore Malaysia through language.'],
+    beatCaptions: ['Kuala Lumpur', 'Mamak & Pasar Malam', 'Discover Malaysia, one word at a time!'],
     themeClass: 'house-ad-theme--malaysia',
     accentCue: 'comboIncrease',
+    audioPath: '/audio/ads/ad-discover-malaysia.mp3',
   },
   {
     id: 'speak-with-confidence',
     title: 'Speak With Confidence',
-    finalMessage: 'Find your voice in Malay.',
+    finalMessage: 'Find your voice in Malay!',
+    voiceOverCaption: 'Find your voice in Malay!',
+    voiceOverWindowMs: [2500, 4600],
     badgeText: 'TEST AD · LearnMalayLah',
-    beatCaptions: ['Start with one phrase…', 'Say it loud & clear!', 'Find your voice in Malay.'],
+    beatCaptions: ['Take a breath…', 'Say it loud & clear!', 'Find your voice in Malay!'],
     themeClass: 'house-ad-theme--speak',
     accentCue: 'tigerCelebrate',
+    audioPath: '/audio/ads/ad-speak-with-confidence.mp3',
   },
   {
     id: 'streak-celebration',
     title: 'Streak Celebration',
-    finalMessage: 'A little progress every day.',
+    finalMessage: 'A little progress every day!',
+    voiceOverCaption: 'A little progress every day!',
+    voiceOverWindowMs: [2000, 4600],
     badgeText: 'TEST AD · LearnMalayLah',
-    beatCaptions: ['Keep the flame alive!', 'Milestone unlocked!', 'A little progress every day.'],
+    beatCaptions: ['Spark the streak!', 'Milestone unlocked!', 'A little progress every day!'],
     themeClass: 'house-ad-theme--streak',
     accentCue: 'streakIncreased',
+    audioPath: '/audio/ads/ad-streak-celebration.mp3',
   },
 ] as const;
 

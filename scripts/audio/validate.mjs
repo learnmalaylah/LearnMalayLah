@@ -175,6 +175,50 @@ for (const item of inventory.items) {
   }
 }
 
+// Also validate the 4 original house ad soundtracks (music + SFX + Aoede narration)
+const HOUSE_AD_TRACKS = [
+  'audio/ads/ad-heart-rescue.mp3',
+  'audio/ads/ad-discover-malaysia.mp3',
+  'audio/ads/ad-speak-with-confidence.mp3',
+  'audio/ads/ad-streak-celebration.mp3',
+];
+let validAdTracks = 0;
+
+for (const relPath of HOUSE_AD_TRACKS) {
+  const publicAbs = path.join(ROOT_DIR, 'public', relPath);
+  if (!fs.existsSync(publicAbs)) {
+    errors.push(`House ad soundtrack missing on disk: public/${relPath}`);
+    continue;
+  }
+  if (inspectDist) {
+    const distAbs = path.join(distDir, relPath);
+    if (!fs.existsSync(distAbs)) {
+      missingDistMp3s += 1;
+      errors.push(`Production build missing house ad soundtrack: dist/${relPath}`);
+    }
+  }
+  const stat = fs.statSync(publicAbs);
+  if (stat.size < 10_000) {
+    errors.push(`House ad soundtrack suspiciously small (${stat.size} B): public/${relPath}`);
+    continue;
+  }
+  try {
+    const durStr = execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', publicAbs],
+      { encoding: 'utf8' },
+    ).trim();
+    const duration = Number.parseFloat(durStr);
+    if (!Number.isFinite(duration) || duration < 4.5) {
+      errors.push(`House ad soundtrack duration invalid (${durStr}s, expected >= 4.5s): public/${relPath}`);
+      continue;
+    }
+    validAdTracks += 1;
+  } catch (err) {
+    errors.push(`House ad soundtrack failed ffprobe validation (${err.message}): public/${relPath}`);
+  }
+}
+
 const pct = (n, d) => (d === 0 ? '100.0%' : `${((n / d) * 100).toFixed(1)}%`);
 
 console.log('=== LearnMalayLah Audio Coverage & Integrity Report ===');
@@ -182,6 +226,7 @@ console.log(`Unique clips:       ${Object.keys(manifest).length}/${inventory.ite
 console.log(`Vocabulary audio:   ${vocabCovered}/${vocabTotal} (${pct(vocabCovered, vocabTotal)})`);
 console.log(`Exercise audio:     ${spokenExCovered}/${spokenExTotal} (${pct(spokenExCovered, spokenExTotal)})`);
 console.log(`Listening audio:    ${listeningCovered}/${listeningTotal} (${pct(listeningCovered, listeningTotal)})`);
+console.log(`House ad tracks:    ${validAdTracks}/${HOUSE_AD_TRACKS.length} (${pct(validAdTracks, HOUSE_AD_TRACKS.length)})`);
 console.log(`Verified MP3s:      ${validMp3s} valid | ${corruptMp3s} corrupt | ${silentMp3s} silent | ${(totalBytes / 1024).toFixed(1)} KB total`);
 if (inspectDist) {
   console.log(`Production dist/:   ${missingDistMp3s === 0 ? 'ALL PRESENT' : `${missingDistMp3s} MISSING`}`);

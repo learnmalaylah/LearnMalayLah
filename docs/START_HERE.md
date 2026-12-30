@@ -25,7 +25,7 @@
 - **`main`**: Production private beta codebase (all curriculum, audio, auth, D1, admin, speaking integration).
 - **`feature/ai-speaking-integration`** (`cde75e7`): Preserved AI speaking integration research branch — do not delete.
 - **`feature/ai-speech-experiments`** (`23231d2`): Preserved offline/experimental ASR research branch — do not merge or delete.
-- **Recovery Tags**: `final-private-beta-ready-2026-12-30` (latest), `release-v0.9.1-beta-ads-2026-12-29` (`5218a4c`), `post-ui-redesign-2026-12-29` (`b9d4dd9`), `stable-private-beta-2026-12-29` (`4d42735`), `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
+- **Recovery Tags**: `rewarded-ads-v2-2026-12-30` (latest), `adaptive-ai-speaking-2026-12-30` (`397de1c`), `final-private-beta-ready-2026-12-30`, `release-v0.9.1-beta-ads-2026-12-29` (`5218a4c`), `post-ui-redesign-2026-12-29` (`b9d4dd9`), `stable-private-beta-2026-12-29` (`4d42735`), `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
 
 ---
 
@@ -48,8 +48,8 @@
   - **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; Chapters 3–5 blueprinted in `docs/FUTURE_CURRICULUM_ROADMAP.md` for future Units 21–50).
   - **312 playable lessons** (`157` English → Malay, `155` Malay → English), **1,614 exercises**, **623 vocabulary items** (`REVIEW_REQUIRED`).
   - **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **44 AI Speaking exercises** (`src/curriculum/speakingExercises.ts`).
-- **Audio**: **351 verified MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 100.0% coverage across 352 references, `0` corrupt, `0` silent, `5,557.7 KB` total, `public/audio/` → `dist/audio/`).
-- **Animated House Test Ads**: 4 original 5-second full-screen Rimau promotional animations (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `src/components/HouseAdStage.tsx` / `RewardedAdModal.tsx` (zero commercial ad SDKs; previewable at `/#/lab`).
+- **Audio**: **351 verified curriculum MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 100.0% coverage across 352 references, `0` corrupt, `0` silent, `5,557.7 KB` total) **+ 4 studio-mixed 5s house ad soundtracks** (`public/audio/ads/ad-*.mp3`, ~40 KB each, original music + SFX + Aoede voice-over, cached offline via Workbox).
+- **Animated Cartoon House Test Ads (v2)**: 4 original 5-second articulated-Rimau cartoon spots (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `src/components/ArticulatedRimau.tsx`, `HouseAdStage.tsx`, `RewardedAdModal.tsx`, `rewardedAdStateMachine.ts`, and `src/engine/houseAdAudio.ts` (one-way 7-state machine, zero restart loop, exact-position background pause/resume, discreet mute toggle, synchronized closed captions, zero commercial ad SDKs; previewable at `/#/lab`).
 - **Owner Admin (`/#/admin`)**:
   - **Curriculum**: Full 20-unit filtered CSV export (Course / Chapter / Unit filters, auto-supporting future Chapters 3–5), complete lossless JSON backup (`exportCurriculumJsonBackup`), non-destructive CSV draft/publish/rollback (`applyPublishedCurriculumOverlay` preserves `code-managed-preserved` advanced exercises verbatim without corrupting learner progress).
   - **Audio**: Play Normal/Slow, detect missing refs, upload `<= 128 KB` replacement recordings directly to D1 (`audio_overrides`) without Gemini TTS, and revert anytime.

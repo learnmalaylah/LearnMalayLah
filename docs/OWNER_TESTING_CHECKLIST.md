@@ -61,18 +61,20 @@ A single, beginner-friendly step-by-step guide so you can test everything on you
 
 ---
 
-## Step 5 — Test All 4 Full-Screen Animated Rimau Advertisements (3 Minutes)
-- [ ] Open `https://learnmalaylah.learnmalaylah.workers.dev/#/lab` on your iPhone.
-- [ ] Under **0. Full-Screen Animated House Test Ads (5s)**, tap each of the 4 buttons:
-  1. **Heart Rescue** — Rimau catches falling hearts (*"More hearts. More learning!"*)
-  2. **Discover Malaysia** — KL skyline → Mamak/Pasar Malam → Tropical Malaysia (*"Explore Malaysia through language."*)
-  3. **Speak With Confidence** — Speech bubbles & sound waves (*"Find your voice in Malay."*)
-  4. **Streak Celebration** — Confetti, stars & glowing streak flame (*"A little progress every day."*)
-- [ ] On at least one ad:
-  - Watch the full 5 seconds — confirm it fills 100% of the screen, transitions cleanly to **Claim +3 Hearts**, and **"Skip (0 Hearts)" disappears immediately** at completion.
-  - Swipe to your iPhone Home Screen mid-ad (background it for 5 seconds) and return — confirm it **pauses safely** instead of finishing in the background.
-  - Tap **Skip (0 Hearts)** on another ad — confirm it closes immediately with **0 hearts added**.
-- [ ] Confirm inside **Hearts Modal** (after losing 1 heart in a lesson) that **Free Practice (+2 hearts)** works offline and the test ad button works online.
+## Step 5 — Test All 4 Full-Screen Animated Cartoon Rimau Advertisements (4 Minutes)
+- [ ] Open `https://learnmalaylah.learnmalaylah.workers.dev/#/lab` on your iPhone (unmuted).
+- [ ] Under **0. Full-Screen Animated House Test Ads (5s)**, tap each of the 4 buttons and confirm smooth articulated Rimau animation + upbeat music + synchronized SFX + natural voice-over + closed captions:
+  1. **Heart Rescue** — Articulated Rimau runs, catches falling hearts & celebrates (*"More hearts, more learning!"*)
+  2. **Discover Malaysia** — KL skyline → Mamak/Pasar Malam → Tropical Malaysia (*"Discover Malaysia, one word at a time!"*)
+  3. **Speak With Confidence** — Rimau transforms from nervous to confident with animated Malay speech bubbles (*"Find your voice in Malay!"*)
+  4. **Streak Celebration** — Growing streak flame, stars & confetti burst (*"A little progress every day!"*)
+- [ ] Test reliability on physical iPhone/Android:
+  - Watch a full 5-second ad inside a **real lesson's Hearts Modal** (lose 1 heart first), then wait **10–30 seconds** on the completion screen — confirm the ad **stays permanently completed** (never restarts!) and **Claim +3 Hearts** remains visible until tapped.
+  - Tap **Claim +3 Hearts** — confirm hearts immediately increase, the modal closes cleanly, and you return to your exact lesson question.
+  - Test the discreet **top-right mute button** mid-ad to confirm instant mute/unmute without restarting.
+  - Swipe to your iPhone Home Screen mid-ad (background it for 5 seconds) and return — confirm animation, countdown, and audio **pause cleanly** and resume from the exact position.
+  - Tap **Skip (0 Hearts)** on another ad — confirm audio stops immediately and **0 hearts** are added.
+- [ ] Confirm inside **Hearts Modal** that **Free Practice (+2 hearts)** still works offline.
 
 ---
 

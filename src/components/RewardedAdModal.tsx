@@ -3,15 +3,23 @@ import {
   CheckCircle2,
   Heart,
   PauseCircle,
+  RotateCcw,
   ShieldCheck,
+  Volume2,
+  VolumeX,
   WifiOff,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RIMAU_MASCOT_LG_DATA_URI } from '../assets/rimauInline';
+import {
+  createHouseAdAudioController,
+  preloadHouseAdAudio,
+  type HouseAdAudioController,
+} from '../engine/houseAdAudio';
 import type { RewardedAdProvider, RewardedAdSession } from '../engine/rewardedAds';
 import type { SoundEffectId } from '../engine/soundEffects';
+import { ArticulatedRimau } from './ArticulatedRimau';
 import { HouseAdStage } from './HouseAdStage';
 import {
   getHouseTestAdById,
@@ -19,17 +27,25 @@ import {
   type HouseTestAdCreative,
   type HouseTestAdId,
 } from './houseTestAds';
+import {
+  createInitialAdMachineState,
+  rewardedAdReducer,
+} from './rewardedAdStateMachine';
 import './HouseAdOverlay.css';
+
+export type RewardedAdClaimOutcome = void | { ok: boolean; error?: string };
 
 interface RewardedAdModalProps {
   session: RewardedAdSession;
   provider?: RewardedAdProvider;
-  onComplete: (transactionId: string) => void | Promise<void>;
+  onComplete: (transactionId: string) => RewardedAdClaimOutcome | Promise<RewardedAdClaimOutcome>;
   onCancel: (reason?: string) => void;
   /** Optional explicit creative ID for lab/QA previews; gameplay uses randomized non-repeating rotation. */
   forcedAdId?: HouseTestAdId;
   /** Respect user/OS reduced motion preference. */
   reducedMotion?: boolean;
+  /** Respect user sound preference (defaults to true; learner can toggle mute discreetly). */
+  soundEnabled?: boolean;
   /** Optional SFX callback honoring user sound settings (never loads commercial audio). */
   onPlaySfx?: (cue: SoundEffectId) => void;
 }
@@ -52,29 +68,63 @@ export function RewardedAdModal({
   onCancel,
   forcedAdId,
   reducedMotion,
+  soundEnabled = true,
   onPlaySfx,
 }: RewardedAdModalProps) {
-  const totalDurationMs = Math.max(1000, Math.round(session.durationSeconds * 1000));
-  const [stage, setStage] = useState<'loading' | 'playing' | 'completed' | 'failed'>('loading');
-  const [elapsedMs, setElapsedMs] = useState<number>(0);
-  const [isPaused, setIsPaused] = useState<boolean>(
-    () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+  const [machine, dispatch] = useReducer(
+    rewardedAdReducer,
+    undefined,
+    () =>
+      createInitialAdMachineState(
+        session.transactionId,
+        session.durationSeconds,
+        typeof document !== 'undefined' && document.visibilityState === 'hidden',
+      ),
   );
   const [houseAd] = useState<HouseTestAdCreative>(() =>
     forcedAdId ? getHouseTestAdById(forcedAdId) : pickNextHouseTestAd(),
   );
-  const [statusMessage, setStatusMessage] = useState<string>(
-    'You can still earn +2 hearts offline with Free Practice!',
-  );
-  const [claiming, setClaiming] = useState(false);
+  const [muted, setMuted] = useState<boolean>(() => !soundEnabled);
 
-  const completedRef = useRef(false);
-  const claimedRef = useRef(false);
-  const lastTickRef = useRef<number>(0);
+  // Store callbacks & provider in refs so parent re-renders NEVER re-trigger ad lifecycle effects
+  const onCompleteRef = useRef(onComplete);
+  const onCancelRef = useRef(onCancel);
+  const providerRef = useRef(provider);
+  const onPlaySfxRef = useRef(onPlaySfx);
+  const sessionRef = useRef(session);
+  const mutedRef = useRef(muted);
+  const stateRef = useRef(machine.state);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+    onCancelRef.current = onCancel;
+    providerRef.current = provider;
+    onPlaySfxRef.current = onPlaySfx;
+    sessionRef.current = session;
+    mutedRef.current = muted;
+    stateRef.current = machine.state;
+  });
+
+  const initializedTxRef = useRef<string | null>(null);
+  const claimInFlightRef = useRef(false);
+  const claimedForeverRef = useRef(false);
   const playedCueRef = useRef(false);
+  const lastTickRef = useRef<number>(0);
+  const audioCtrlRef = useRef<HouseAdAudioController | null>(null);
   const isReducedMotion = detectReducedMotion(reducedMotion);
 
-  // Lock page scrolling while the full-screen ad overlay is mounted
+  // Create audio controller once and ALWAYS stop & release audio on unmount/navigation
+  useEffect(() => {
+    const ctrl = createHouseAdAudioController();
+    audioCtrlRef.current = ctrl;
+    void preloadHouseAdAudio(houseAd.id);
+    return () => {
+      ctrl.stop();
+      audioCtrlRef.current = null;
+    };
+  }, [houseAd.id]);
+
+  // Lock page scrolling while full-screen ad overlay is mounted
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const prevOverflow = document.body.style.overflow;
@@ -84,85 +134,130 @@ export function RewardedAdModal({
     };
   }, []);
 
-  // Pause timer & CSS animations immediately whenever the app enters the background
+  // Pause countdown, animation, and audio immediately when app enters background; resume from exact spot
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const handleVisibility = () => {
-      const hidden = document.visibilityState === 'hidden';
-      setIsPaused(hidden);
-      if (!hidden) {
-        lastTickRef.current = Date.now();
+    const pauseNow = () => {
+      dispatch({ type: 'SET_PAUSED', paused: true });
+      audioCtrlRef.current?.pause();
+    };
+    const resumeNow = () => {
+      lastTickRef.current = Date.now();
+      dispatch({ type: 'SET_PAUSED', paused: false });
+      if (stateRef.current === 'playing') {
+        audioCtrlRef.current?.resume();
       }
     };
-    const handlePageHide = () => setIsPaused(true);
-    const handlePageShow = () => {
-      setIsPaused(false);
-      lastTickRef.current = Date.now();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        pauseNow();
+      } else {
+        resumeNow();
+      }
     };
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('pagehide', handlePageHide);
-    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('pagehide', pauseNow);
+    window.addEventListener('pageshow', resumeNow);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('pagehide', handlePageHide);
-      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('pagehide', pauseNow);
+      window.removeEventListener('pageshow', resumeNow);
     };
   }, []);
 
-  // Initialize session (simulated house test ad vs future live GAM adapter)
+  // STRICT ONE-SHOT SESSION INITIALIZER keyed ONLY on `session.transactionId`!
+  // Never depends on parent callback/provider identities -> mathematically impossible to restart on parent re-renders.
   useEffect(() => {
+    if (initializedTxRef.current === session.transactionId) {
+      return;
+    }
+    initializedTxRef.current = session.transactionId;
     let active = true;
+    const activeSession = sessionRef.current;
+    const activeProvider = providerRef.current;
 
-    if (session.mode === 'google-ad-manager' && provider?.showRewardedAd) {
-      void provider
-        .showRewardedAd(session, {
+    if (activeSession.mode === 'google-ad-manager' && activeProvider?.showRewardedAd) {
+      void activeProvider
+        .showRewardedAd(activeSession, {
           consentGranted: true,
-          nonPersonalizedOnly: session.nonPersonalizedOnly,
-          underAgeRestricted: session.underAgeRestricted,
+          nonPersonalizedOnly: activeSession.nonPersonalizedOnly,
+          underAgeRestricted: activeSession.underAgeRestricted,
         })
         .then((outcome) => {
           if (!active) return;
           if (outcome.status === 'completed') {
-            completedRef.current = true;
-            setStage('completed');
+            dispatch({ type: 'MARK_COMPLETED' });
           } else if (outcome.status === 'cancelled') {
-            onCancel(outcome.message);
+            dispatch({ type: 'CANCEL' });
+            onCancelRef.current(outcome.message);
           } else {
-            setStatusMessage(outcome.message);
-            setStage('failed');
+            dispatch({ type: 'LOAD_FAILED', message: outcome.message });
           }
         })
         .catch(() => {
           if (!active) return;
-          setStatusMessage('Ad could not be loaded. Earn +2 hearts anytime with Free Practice!');
-          setStage('failed');
+          dispatch({
+            type: 'LOAD_FAILED',
+            message: 'Ad could not be loaded. Earn +2 hearts anytime with Free Practice!',
+          });
         });
       return () => {
         active = false;
       };
     }
 
-    // Simulated Private Beta house test ad flow (never loads commercial ad SDKs)
+    // Simulated Private Beta house test ad flow (zero commercial SDKs)
     const loadTimer = window.setTimeout(() => {
       if (!active) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setStatusMessage('You are offline. Free Practice restores +2 hearts offline!');
-        setStage('failed');
+        dispatch({
+          type: 'LOAD_FAILED',
+          message: 'You are offline. Free Practice restores +2 hearts offline!',
+        });
         return;
       }
       lastTickRef.current = Date.now();
-      setStage('playing');
-    }, 220);
+      dispatch({ type: 'START_PLAYING' });
+    }, 180);
 
     return () => {
       active = false;
       window.clearTimeout(loadTimer);
     };
-  }, [session, provider, onCancel]);
+  }, [session.transactionId]);
 
-  // Monotonic foreground-only countdown ticker — transitions directly to 'completed' at 0ms (never shows 0s + Skip)
+  // Synchronize soundtrack start/stop with state transitions (never overlaps lesson audio; stops cleanly on completion)
   useEffect(() => {
-    if (session.mode !== 'simulated' || stage !== 'playing' || isPaused) return;
+    if (session.mode !== 'simulated') return;
+
+    if (machine.state === 'playing') {
+      audioCtrlRef.current?.start(houseAd.id, {
+        muted: mutedRef.current,
+        offsetSec: machine.elapsedMs / 1000,
+      });
+      if (machine.paused) {
+        audioCtrlRef.current?.pause();
+      }
+    } else {
+      // Stop and release ad soundtrack immediately on completed, claiming, claimed, cancelled, or error
+      audioCtrlRef.current?.stop();
+    }
+
+    if (machine.state === 'completed' && !playedCueRef.current) {
+      playedCueRef.current = true;
+      if (!mutedRef.current) {
+        onPlaySfxRef.current?.(houseAd.accentCue);
+      }
+    }
+    // Intentionally triggers only on state transitions, not every 50ms tick
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [machine.state, houseAd.id, houseAd.accentCue, session.mode]);
+
+  // Monotonic foreground-only countdown ticker — permanently clears the instant state leaves 'playing'
+  useEffect(() => {
+    if (session.mode !== 'simulated' || machine.state !== 'playing' || machine.paused) {
+      return;
+    }
     lastTickRef.current = Date.now();
 
     const interval = window.setInterval(() => {
@@ -173,42 +268,67 @@ export function RewardedAdModal({
       const now = Date.now();
       const delta = Math.max(0, Math.min(250, now - lastTickRef.current));
       lastTickRef.current = now;
-
-      setElapsedMs((prev) => {
-        const next = prev + delta;
-        if (next >= totalDurationMs) {
-          if (!completedRef.current) {
-            completedRef.current = true;
-            setStage('completed');
-            if (!playedCueRef.current) {
-              playedCueRef.current = true;
-              onPlaySfx?.(houseAd.accentCue);
-            }
-          }
-          return totalDurationMs;
-        }
-        return next;
-      });
+      dispatch({ type: 'TICK', deltaMs: delta });
     }, 50);
 
     return () => window.clearInterval(interval);
-  }, [session.mode, stage, isPaused, totalDurationMs, onPlaySfx, houseAd.accentCue]);
+  }, [session.mode, machine.state, machine.paused]);
+
+  const handleToggleMute = () => {
+    setMuted((prev) => {
+      const next = !prev;
+      mutedRef.current = next;
+      audioCtrlRef.current?.setMuted(next);
+      return next;
+    });
+  };
+
+  const handleCancel = (reason?: string) => {
+    audioCtrlRef.current?.stop();
+    dispatch({ type: 'CANCEL' });
+    onCancelRef.current(reason);
+  };
 
   const handleClaim = async () => {
-    if (claimedRef.current || claiming || stage !== 'completed') return;
-    claimedRef.current = true;
-    setClaiming(true);
+    if (claimInFlightRef.current || claimedForeverRef.current) return;
+    const canClaim =
+      machine.state === 'completed' ||
+      (machine.state === 'error' && machine.errorKind === 'claim' && machine.hasCompletedWatch);
+    if (!canClaim) return;
+
+    claimInFlightRef.current = true;
+    audioCtrlRef.current?.stop();
+    dispatch({ type: 'START_CLAIM' });
+
     try {
-      await onComplete(session.transactionId);
+      const outcome = await onCompleteRef.current(session.transactionId);
+      if (outcome && outcome.ok === false) {
+        dispatch({
+          type: 'CLAIM_FAILED',
+          message:
+            outcome.error ??
+            'Could not confirm your hearts right now. Tap Retry Claim — your completed ad is saved!',
+        });
+      } else {
+        claimedForeverRef.current = true;
+        dispatch({ type: 'CLAIM_SUCCEEDED' });
+      }
+    } catch (err) {
+      dispatch({
+        type: 'CLAIM_FAILED',
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Network interruption while claiming hearts. Tap Retry Claim to finish!',
+      });
     } finally {
-      setClaiming(false);
+      claimInFlightRef.current = false;
     }
   };
 
-  const remainingMs = Math.max(0, totalDurationMs - elapsedMs);
-  // Display 5..1 while playing; transition immediately to 'completed' when remainingMs === 0
+  const remainingMs = Math.max(0, machine.totalDurationMs - machine.elapsedMs);
   const displaySeconds = Math.max(1, Math.ceil(remainingMs / 1000));
-  const progressPct = Math.min(100, Math.round((elapsedMs / totalDurationMs) * 100));
+  const progressPct = Math.min(100, Math.round((machine.elapsedMs / machine.totalDurationMs) * 100));
   const beat: 1 | 2 | 3 = progressPct < 34 ? 1 : progressPct < 68 ? 2 : 3;
 
   const ringRadius = 16;
@@ -220,12 +340,14 @@ export function RewardedAdModal({
 
   const overlay = (
     <div
-      className={`house-ad-fullscreen ${themeClass} ${isPaused ? 'house-ad-fullscreen--paused' : ''}`}
+      className={`house-ad-fullscreen ${themeClass} ${machine.paused ? 'house-ad-fullscreen--paused' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="rewarded-ad-title"
-      data-ad-stage={stage}
-      data-ad-paused={isPaused ? 'true' : 'false'}
+      data-ad-stage={machine.state}
+      data-ad-paused={machine.paused ? 'true' : 'false'}
+      data-ad-muted={muted ? 'true' : 'false'}
+      data-ad-tx={session.transactionId}
     >
       {/* Top Discreet HUD */}
       <div className="house-ad-topbar">
@@ -234,43 +356,60 @@ export function RewardedAdModal({
         </span>
 
         <div className="house-ad-topbar-right">
-          {stage === 'playing' && (
-            <div
-              className="house-ad-countdown-ring"
-              aria-label={`${displaySeconds} seconds remaining`}
-            >
-              <svg viewBox="0 0 38 38" aria-hidden="true">
-                <circle
-                  cx="19"
-                  cy="19"
-                  r={ringRadius}
-                  fill="rgba(15,23,42,0.45)"
-                  stroke="rgba(255,255,255,0.25)"
-                  strokeWidth="3"
-                />
-                <circle
-                  cx="19"
-                  cy="19"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="#fde047"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={ringDashOffset}
-                />
-              </svg>
-              <span className="house-ad-countdown-num">{displaySeconds}</span>
-            </div>
+          {machine.state === 'playing' && (
+            <>
+              <button
+                type="button"
+                className="house-ad-hud-btn"
+                onClick={handleToggleMute}
+                aria-label={muted ? 'Unmute advertisement audio' : 'Mute advertisement audio'}
+                aria-pressed={muted}
+                title={muted ? 'Unmute audio' : 'Mute audio'}
+              >
+                {muted ? <VolumeX size={19} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
+              </button>
+
+              <div
+                className="house-ad-countdown-ring"
+                aria-label={`${displaySeconds} seconds remaining`}
+              >
+                <svg viewBox="0 0 38 38" aria-hidden="true">
+                  <circle
+                    cx="19"
+                    cy="19"
+                    r={ringRadius}
+                    fill="rgba(15,23,42,0.45)"
+                    stroke="rgba(255,255,255,0.25)"
+                    strokeWidth="3"
+                  />
+                  <circle
+                    cx="19"
+                    cy="19"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="#fde047"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={ringDashOffset}
+                  />
+                </svg>
+                <span className="house-ad-countdown-num">{displaySeconds}</span>
+              </div>
+            </>
           )}
 
-          {stage !== 'completed' && (
+          {machine.state !== 'claiming' && machine.state !== 'claimed' && (
             <button
               type="button"
               className="house-ad-close-btn"
-              onClick={() => onCancel()}
-              aria-label="Cancel rewarded ad"
-              title="Close without earning hearts"
+              onClick={() => handleCancel()}
+              aria-label={
+                machine.state === 'completed'
+                  ? 'Dismiss without claiming hearts'
+                  : 'Cancel rewarded ad'
+              }
+              title="Close"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -280,14 +419,9 @@ export function RewardedAdModal({
 
       {/* Main Full-Screen Stage */}
       <div className="house-ad-main">
-        {stage === 'loading' && (
+        {machine.state === 'ready' && (
           <div className="house-ad-reward-screen">
-            <img
-              src={RIMAU_MASCOT_LG_DATA_URI}
-              alt=""
-              className="house-ad-rimau-img"
-              style={{ width: 120, height: 120 }}
-            />
+            <ArticulatedRimau pose="crouch" expression="happy" />
             <h2 id="rewarded-ad-title" style={{ margin: 0, fontSize: '1.25rem', color: '#ffffff' }}>
               {session.mode === 'google-ad-manager'
                 ? 'Loading optional rewarded ad…'
@@ -310,7 +444,7 @@ export function RewardedAdModal({
           </div>
         )}
 
-        {stage === 'playing' && (
+        {machine.state === 'playing' && (
           <>
             <h2 id="rewarded-ad-title" className="sr-only">
               LearnMalayLah Test Advertisement: {houseAd.title}
@@ -318,11 +452,13 @@ export function RewardedAdModal({
             <HouseAdStage
               creative={houseAd}
               beat={beat}
+              elapsedMs={machine.elapsedMs}
               progressPct={progressPct}
               rewardHearts={session.rewardHearts}
               reducedMotion={isReducedMotion}
+              muted={muted}
             />
-            {isPaused && (
+            {machine.paused && (
               <div className="house-ad-paused-banner" role="status">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                   <PauseCircle size={18} aria-hidden="true" />
@@ -333,14 +469,9 @@ export function RewardedAdModal({
           </>
         )}
 
-        {stage === 'completed' && (
+        {(machine.state === 'completed' || machine.state === 'claiming' || machine.state === 'claimed') && (
           <div className="house-ad-reward-screen" data-testid="ad-reward-complete">
-            <img
-              src={RIMAU_MASCOT_LG_DATA_URI}
-              alt="Rimau celebrating"
-              className="house-ad-rimau-img"
-              style={{ width: 140, height: 140 }}
-            />
+            <ArticulatedRimau pose="celebrate" expression="celebrating" />
             <span className="house-ad-reward-pill">
               <CheckCircle2 size={20} aria-hidden="true" />
               <Heart size={18} fill="currentColor" aria-hidden="true" />
@@ -349,22 +480,26 @@ export function RewardedAdModal({
             <h2 id="rewarded-ad-title" style={{ margin: 0, fontSize: '1.45rem', fontWeight: 900, color: '#ffffff' }}>
               {session.mode === 'simulated' ? houseAd.finalMessage : `+${session.rewardHearts} Hearts Ready!`}
             </h2>
-            <p style={{ margin: 0, fontSize: '0.86rem', color: 'rgba(255,255,255,0.86)' }}>
-              Test advertisement completed. Claim your hearts once and jump back in!
+            <p style={{ margin: 0, fontSize: '0.86rem', color: 'rgba(255,255,255,0.88)' }}>
+              Test advertisement completed. Claim your hearts once and jump right back into your lesson!
             </p>
             <button
               type="button"
               className="house-ad-claim-btn"
-              disabled={claiming}
+              disabled={machine.state !== 'completed'}
               onClick={() => void handleClaim()}
             >
-              {claiming ? 'Verifying reward…' : `Claim +${session.rewardHearts} Hearts`}
+              {machine.state === 'claiming'
+                ? 'Claiming hearts…'
+                : machine.state === 'claimed'
+                  ? 'Hearts Claimed!'
+                  : `Claim +${session.rewardHearts} Hearts`}
             </button>
           </div>
         )}
 
-        {stage === 'failed' && (
-          <div className="house-ad-reward-screen">
+        {machine.state === 'error' && (
+          <div className="house-ad-reward-screen" data-testid="ad-error-screen">
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#fde68a' }}>
               {typeof navigator !== 'undefined' && navigator.onLine === false ? (
                 <WifiOff size={24} aria-hidden="true" />
@@ -372,16 +507,28 @@ export function RewardedAdModal({
                 <AlertTriangle size={24} aria-hidden="true" />
               )}
               <h2 id="rewarded-ad-title" style={{ margin: 0, fontSize: '1.25rem', color: '#ffffff' }}>
-                Ad Unavailable Right Now
+                {machine.errorKind === 'claim' ? 'Could Not Claim Yet' : 'Ad Unavailable Right Now'}
               </h2>
             </div>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(255,255,255,0.88)' }}>
-              {statusMessage}
+            <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)' }}>
+              {machine.errorMessage ?? 'You can still earn +2 hearts offline with Free Practice!'}
             </p>
+            {machine.errorKind === 'claim' && machine.hasCompletedWatch && (
+              <button
+                type="button"
+                className="house-ad-claim-btn"
+                onClick={() => void handleClaim()}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <RotateCcw size={18} aria-hidden="true" />
+                  <span>Retry Claim (+{session.rewardHearts} Hearts)</span>
+                </span>
+              </button>
+            )}
             <button
               type="button"
-              className="house-ad-claim-btn"
-              onClick={() => onCancel(statusMessage)}
+              className={machine.errorKind === 'claim' ? 'house-ad-secondary-btn' : 'house-ad-claim-btn'}
+              onClick={() => handleCancel(machine.errorMessage ?? undefined)}
             >
               Back to Hearts
             </button>
@@ -391,7 +538,7 @@ export function RewardedAdModal({
 
       {/* Bottom Progress & Discreet Skip (ONLY while actively playing) */}
       <div className="house-ad-footer">
-        {stage === 'playing' ? (
+        {machine.state === 'playing' ? (
           <>
             <div className="house-ad-progress-bar" aria-hidden="true">
               <div
@@ -404,14 +551,14 @@ export function RewardedAdModal({
               <button
                 type="button"
                 className="house-ad-skip-link"
-                onClick={() => onCancel()}
+                onClick={() => handleCancel()}
               >
                 Skip (0 Hearts)
               </button>
             </div>
           </>
         ) : (
-          <div style={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.68)' }}>
+          <div style={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.72)' }}>
             LearnMalayLah Private Beta · Demo House Preview (No commercial ad network)
           </div>
         )}

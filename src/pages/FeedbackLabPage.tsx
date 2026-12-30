@@ -38,6 +38,7 @@ import { useAppState } from '../context/AppStateContext';
 import { getLessonById } from '../curriculum';
 import { DEFAULT_COMBO_MILESTONES, type ComboMilestoneConfig } from '../engine/combo';
 import { getHapticSupport, triggerHaptic, type HapticPattern } from '../engine/haptics';
+import { unlockHouseAdAudio } from '../engine/houseAdAudio';
 import { SimulatedRewardedAdProvider, type RewardedAdSession } from '../engine/rewardedAds';
 import { SOUND_EFFECT_CATALOG, type SoundEffectId } from '../engine/soundEffects';
 import { useFeedback } from '../hooks/useFeedback';
@@ -85,6 +86,7 @@ export default function FeedbackLabPage() {
   const [lastAdPreviewStatus, setLastAdPreviewStatus] = useState<string>('Tap any creative to preview full-screen');
 
   const launchLabHouseAd = (id: HouseTestAdId) => {
+    unlockHouseAdAudio();
     const provider = new SimulatedRewardedAdProvider(3);
     setPreviewAd({ id, session: provider.createSession() });
   };
@@ -365,9 +367,11 @@ export default function FeedbackLabPage() {
 
         {previewAd && (
           <RewardedAdModal
+            key={previewAd.session.transactionId}
             session={previewAd.session}
             forcedAdId={previewAd.id}
             reducedMotion={effectiveReducedMotion}
+            soundEnabled={state.profile.sfxEnabled}
             onPlaySfx={playSfx}
             onComplete={(txId) => {
               setPreviewAd(null);
