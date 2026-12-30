@@ -208,3 +208,15 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 \
   ```
 - **Schema migrations** are version-controlled in `migrations/0001..0005*.sql` so an empty D1 database can always be initialized cleanly via `npx wrangler d1 migrations apply learnmalaylah-db --remote`.
 
+
+## 9. Practical Learning & Travel Companion (Placement, Phrasebook, Culture, Notebook, Destination Guide, Insights)
+
+Quick owner test path (use a real phone for the PWA/offline steps):
+
+1. **Placement check** — `/#/placement` (also offered on onboarding step 2 and in Profile). 8 questions from existing curriculum. It is a *learning recommendation, not a CEFR exam* and awards **no** XP, lessons, streaks, stamps or seals. A signed-in learner may apply the suggested starting unit (unlock override only).
+2. **Travel Phrasebook** — `/#/phrasebook`: 104 phrases in 8 categories, search, favourites, normal/slow audio. Works as a guest. Use **Download for offline** once on Wi-Fi, then switch to airplane mode and confirm audio still plays.
+3. **Culture & Etiquette** — `/#/culture`: 9 cards.
+4. **Vocabulary Notebook** — Reference page: favourites, collections, filters, flashcards, "Practise Difficult Words" (links to Review), CSV/JSON export.
+5. **Destination Guide** — tap the **Guide** chip on a unit banner (Learn) or a passport stamp (Profile).
+6. **Beta Insights** — `/#/admin` → Overview → **Learning & Private Beta Insights**. Aggregate counts only (7-day lesson starts/completions, heart recoveries, ad-preview claims, daily quests, commonly missed exercises, difficult topics, feedback trends). No UIDs or personal data; it scans only the 150 most recently updated progress snapshots, so treat numbers as indicative for ~10 testers.
+7. **Native review** — all new phrases, culture cards and placement questions are `REVIEW_REQUIRED`. After a qualified Malaysian speaker approves an item, change it to `NATIVE_REVIEWED` in `src/curriculum/` and redeploy.

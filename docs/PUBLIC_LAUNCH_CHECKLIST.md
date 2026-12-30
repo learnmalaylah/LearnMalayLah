@@ -33,3 +33,9 @@
 - [ ] Post-beta custom domain + verified `public/ads.txt` + approved Google Ad Manager account + **cryptographic Server-Side Verification (SSV)** implemented before enabling live rewarded ads (`docs/ADVERTISING_SETUP.md`)
 - [ ] Hold public promotion (`docs/MARKETING_LAUNCH_KIT.md` Sections 4–6) until physical QA, linguistic review, and legal sign-off are complete
 
+
+## 5. Practical Learning & Travel Companion Sign-off
+- [ ] Native Malaysian review of the 104 phrasebook phrases (`src/curriculum/travelPhrasebook.ts`), 9 culture cards (`cultureCards.ts`) and the placement question set
+- [ ] Physical-phone test of offline phrasebook audio caching (download → airplane mode → playback) and the placement flow
+- [ ] Confirm placement wording clearly states it is a learning recommendation, not a certified CEFR exam
+- [ ] Review Admin → Beta Insights after real testers have used the app; confirm it shows aggregate data only
