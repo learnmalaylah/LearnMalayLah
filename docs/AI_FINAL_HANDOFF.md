@@ -1,6 +1,6 @@
 # LearnMalayLah — Final AI Development Consolidation & Handoff (`docs/AI_FINAL_HANDOFF.md`)
 
-> **Date**: 2026-12-29
+> **Date**: 2026-12-30
 > **Canonical Branch**: `main` (consolidated from `feature/ai-speaking-integration` and production-safe parts of `feature/ai-speech-experiments`)
 > **Budget Status**: **AED 0** — Zero paid APIs, zero billing enabled, zero custom domain purchases, live ads and payments strictly disabled (`liveRewardedAdsEnabled: false`).
 
@@ -12,10 +12,11 @@ All completed, production-safe AI work has been verified and consolidated onto `
 
 | Branch / Tag | Commit | Role & Status |
 | :--- | :--- | :--- |
-| **`origin/main`** | `ea88401` (+ this handoff commit) | **Canonical production branch.** Contains full 2-chapter / 20-unit / 312-lesson curriculum, 44 speaking exercises, Cloudflare Whisper speaking integration, Owner Admin `/#/admin`, GAM GPT rewarded ad framework (disabled), and all 25 Vitest suites. |
-| **`origin/feature/ai-speaking-integration`** | `cde75e7` | **100% merged/ancestral into `main`** (`git log main..feature/ai-speaking-integration` = 0 unmerged commits; worktree clean). Preserved on GitHub for reference. |
-| **`origin/feature/ai-speech-experiments`** | `23231d2` | **Preserved research branch.** Retains historical offline ONNX/WASM speaking lab experiments and licensing research. Every production-safe improvement (pre-inference WebM/MP4/WAV duration parsing, Durable Object quota guard, Opus/AAC mobile recording, `SpeakingExerciseCard`, `audioSession` restoration, production CORS) is already integrated and strictly newer on `main`. |
-| **`pre-sprint-main-backup-2026-12-28`** | `4b607dc` | Pre-sprint rollback checkpoint tag preserved on GitHub. |
+| **`origin/main`** | `cd68aac` (+ final handoff doc commit) | **Canonical production branch.** Contains full 2-chapter / 20-unit / 312-lesson curriculum, **48 speaking exercises**, Speaking Experience V2 + Web Speech API fallback, `privateBetaMode` auto 10/day + owner 30/day + public 3/day tiered quotas, Gamification & Audio Sprint, Landing redesign, Owner Admin `/#/admin`, GAM GPT rewarded ad framework (disabled), and all **33 Vitest suites (195 tests)**. |
+| **`origin/feature/ai-speaking-integration`** | `cde75e7` | **100% merged/ancestral into `main`** (`git log main..feature/ai-speaking-integration` = 0 unmerged commits). Preserved on GitHub for reference. |
+| **`origin/feature/ai-speech-experiments`** | `23231d2` | **Preserved research branch.** Retains historical offline ONNX/WASM speaking lab experiments and licensing research. Do not merge into `main`. |
+| **`origin/feature/animated-house-ads`** / **`origin/feature/ui-beta-refinement`** | `c7c925a` / `c2a637d` | Historical feature branches preserved on GitHub. |
+| **`final-subscription-handoff-2026-12-30`** | Latest | Final post-subscription recovery checkpoint tag preserved on GitHub (alongside 13 earlier milestone tags). |
 
 **Production Bundle Hygiene Verified**:
 - Zero `.onnx`, `.wasm`, `.bin`, or `.pt` model weight files exist in `dist/` or `public/`.
@@ -27,8 +28,8 @@ All completed, production-safe AI work has been verified and consolidated onto `
 
 | Service | Live URL / Identifier | Active Configuration & Safety State |
 | :--- | :--- | :--- |
-| **Main Production Web App & API** | `https://learnmalaylah.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah` (Version `2a5494ab-97cd-4a75-8f21-685c61345287`), D1 `learnmalaylah-db`, Firebase `learnmalaylah-85c6b`. `liveRewardedAdsEnabled: false`, `aiSpeaking.enabled: false` (beta allowlist only), `/ads.txt` placeholder (`HTTP 200`). |
-| **Isolated AI Speaking API Worker** | `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah-speaking-lab-api` (`workers/speaking-api/`), native `[ai]` binding (`@cf/openai/whisper-large-v3-turbo`), SQLite Durable Object `QuotaGuardDO`. Health endpoint verified live (`ok: true`, `betaRestricted: true`, `disabled: false`). |
+| **Main Production Web App & API** | `https://learnmalaylah.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah` (`v0.9.1-beta (cd68aac)`), D1 `learnmalaylah-db` (`34a639d8-dbb0-43fe-a2f5-89e16b30d8bb`), Firebase `learnmalaylah-85c6b`. `liveRewardedAdsEnabled: false`, `privateBetaMode: true`, `/ads.txt` placeholder (`HTTP 200`). |
+| **Isolated AI Speaking API Worker** | `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev` | Cloudflare Worker `learnmalaylah-speaking-lab-api` (`workers/speaking-api/`), native `[ai]` binding (`@cf/openai/whisper-large-v3-turbo`), SQLite Durable Object `QuotaGuardDO`. Health verified live (`ok: true`, `googleAuthRequired: true`, `privateBetaMode: true`, `disabled: false`). |
 | **Firebase Project** | `learnmalaylah-85c6b` | Spark (Free) plan — Google Sign-In + Email/Password Auth, shared across main app and speaking API JWT verification. |
 | **Cloudflare Account ID** | `3ddb499a5adc63d83f23077e65f3fc05` | Workers Free, D1 Free, Durable Objects Free (SQLite), Workers AI Free (10,000 Neurons/day; hard-capped to 8,000 Neurons/day in app). |
 
@@ -36,26 +37,32 @@ All completed, production-safe AI work has been verified and consolidated onto `
 
 ## 3. Implemented AI Speaking Architecture & Non-Negotiable Protections
 
-### 3.1 Production Online Speaking Stack
+### 3.1 Production Online Speaking Stack (Speaking Experience V2)
 - **Model**: `@cf/openai/whisper-large-v3-turbo` via Cloudflare Workers AI native binding (no third-party API key exposed in client).
-- **Curriculum**: **44** curated complete-phrase speaking exercises (2–6 words) in `src/curriculum/speakingExercises.ts`, placed at the end of selected lessons across Chapters 1 & 2 after vocabulary introduction, all tagged `reviewStatus: 'REVIEW_REQUIRED'`.
+- **Basic Recognition Fallback (`src/ai/speech/webSpeechFallback.ts`)**: Browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) offered only when the advanced daily quota is exhausted. Strictly enforces exact `ms-MY` / `en-US` language codes, prefers local processing where supported, obtains explicit user consent before browser recognition, performs lightweight local transcript matching, and **never** calls Cloudflare AI or paid APIs.
+- **Curriculum**: **48** curated complete-phrase speaking exercises (2–6 words) across 24 lessons in `src/curriculum/speakingExercises.ts` — including Displayed Unit 1 Lesson 4 in both courses (`en-ms-u1-l2b` *"Saying Where You Live"* and `ms-en-u1-l3` *"Perkataan Harian Penting"*), placed synchronously and deterministically at `startLesson()`, all tagged `reviewStatus: 'REVIEW_REQUIRED'`.
 - **Client Recording Pipeline (`src/ai/speech/audio.ts`)**:
   - Explicit user interaction required; microphone tracks stopped immediately on stop/cancel.
   - Restores `navigator.audioSession.type = 'playback'` via `ensurePlaybackAudioSession()` after mic release so iOS lesson audio continues cleanly.
   - Prefers compressed Opus/WebM (`~15 KB` per 5s clip) with AAC/M4A & lightweight WAV fallback.
   - Silence/empty-recording guard before upload.
-- **Lesson UI (`src/components/SpeakingExerciseCard.tsx`, `src/components/LessonSpeakingExercise.tsx`)**:
-  - Normal & slow reference audio, Record/Stop/Retry, word-by-word encouraging comparison (explicitly distinguished from phoneme-level pronunciation assessment), **Type instead** fallback, and **Skip speaking** button.
-  - **Zero heart loss, zero streak penalty, zero blocked progression** on skip, quota exhaustion, mic denial, or offline state.
+- **Lesson UI (`src/components/LessonSpeakingExercise.tsx`, `src/components/SpeakingExerciseCard.css`)**:
+  - Simplified single-card mobile-first UI: 1 clear instruction, large target phrase, normal & slow playback, central mic button, discreet remaining-attempt counter, distinct red (`"Not quite! Try again."` + word diffs), green (recognized), and neutral info (mic/silence/network) feedback states, **Type instead** fallback, and **Skip speaking** button.
+  - **Zero heart loss, zero streak penalty, zero blocked progression** on mismatch, skip, quota exhaustion, mic denial, or offline state.
   - Duplicate speaking XP prevented on retries; 0 XP awarded on skipped exercises.
 
 ### 3.2 Enforced Server-Side Safeguards (`workers/speaking-api/wrangler.toml`)
 - **Access gate**: Server-side Firebase RS256 JWT verification AND `firebase.sign_in_provider === "google.com"` (`REQUIRE_GOOGLE_PROVIDER = "true"`, `REQUIRE_BETA_ALLOWLIST = "false"`). Guests (`401`) and email/password accounts (`403`) are rejected before inference.
-- **Adaptive per-user daily cap**: Default & absolute ceiling **`MAX_USER_ATTEMPTS_PER_DAY = "2"`** (shared across all devices via Firebase `uid` in `QuotaGuardDO`), with rolling 7-day demand forecasting (`workers/speaking-api/src/adaptiveQuota.ts`) locking tomorrow's allowance to `0`, `1`, or `2` at `00:00 UTC` while holding intraday allowance stable unless the global safety cutoff or owner kill switch fires.
+- **Server-Authoritative Tiered & Private-Beta Quotas**:
+  - **Verified Owner (`OWNER_ADMIN_UIDS`)**: up to **30** attempts/day (configurable `0–30` in `/#/admin`).
+  - **Private Beta Mode ON (`privateBetaMode: true`, default)**: every verified Google-authenticated learner automatically receives up to **10** attempts/day without individual allowlisting (configurable `0–10`).
+  - **Public Launch (`privateBetaMode: false`)**: toggling `privateBetaMode` OFF in `/#/admin` syncs immediately to `QuotaGuardDO` (zero redeploy) and reverts ordinary Google learners to the configurable public allowance (**3/day**, `0–3`), while optional `BETA_TESTER_UIDS` / `BETA_TESTER_EMAILS` still receive the beta tier.
+  - **Adaptive Throttling**: Rolling 7-day demand forecasting (`workers/speaking-api/src/adaptiveQuota.ts`) automatically scales down daily allowances whenever demand threatens the free-tier Neuron budget.
 - **Global daily budget**: `DAILY_NEURON_LIMIT = "10000"` with `NEURON_RESERVE_RATIO = "0.20"` (**8,000 usable Neurons/day**, leaving >= 2,000 Neurons safety reserve).
 - **Concurrency-safe atomic reservation**: SQLite Durable Object (`QuotaGuardDO`) enforces a per-user in-flight lock (`CONCURRENT_REQUEST`), atomically reserves worst-case Neurons before inference, deduplicates (`DEDUP_WINDOW_MS = "15000"`), rate-limits (`MIN_SUBMIT_INTERVAL_MS = "2000"`), reconciles conservatively on completion/failure, and fails closed (`503 QUOTA_UNAVAILABLE`) if storage is unreachable.
 - **Pre-inference duration & size validation (`workers/speaking-api/src/audioValidation.ts`)**: Parses WebM EBML, MP4/M4A `mvhd`, and WAV headers **before** calling Workers AI — rejects > `10s` (`MAX_AUDIO_SECONDS = "10"`), > `128 KB` compressed (`MAX_COMPRESSED_AUDIO_BYTES = "131072"`), or > `256 KB` raw (`MAX_AUDIO_BYTES = "262144"`) without consuming any learner attempt or Neurons.
 - **Privacy & Owner Analytics**: Zero persistent storage of raw learner audio or transcripts; zero audio/transcript logging; never sends the expected answer as an initial Whisper prompt; aggregated 7-day/30-day metrics & instant kill switch synced with `/#/admin` over Cloudflare's free `SPEAKING_API` Service Binding (`SPEAKING_INTERNAL_KEY`).
+
 
 ---
 

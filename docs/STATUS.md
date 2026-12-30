@@ -1,7 +1,7 @@
 # LearnMalayLah — Project Status Checkpoint
 
-**Last Updated**: 2026-12-28  
-**Current Phase**: Milestones 1–4 + Adventure Roadmap + Simplified UX/Offline + Microlearning/Grammar + Guided Listen & Learn & Pre-Beta Audit Sprint completed  
+**Last Updated**: 2026-12-30  
+**Current Phase**: Final Subscription Handoff & Private Beta Ready (`v0.9.1-beta`) — 312 lessons, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 351 curriculum + 4 house ad + 10 gamification MP3s, 33/33 Vitest suites (195 tests)  
 **Incremental Spend**: AED 0  
 
 ---

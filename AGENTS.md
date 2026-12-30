@@ -43,12 +43,14 @@ Verify responsive mobile and desktop layouts in a real browser when UI changes a
 ## 4. Post-Subscription Continuity & Production Security Guardrails
 
 A new AI assistant (free Antigravity, Codex, Claude, Cursor, etc.) starting fresh without prior chat history should read these files in order:
-1. `docs/START_HERE.md` — Single onboarding entry point covering architecture, live infrastructure, env vars, commands, and known limitations.
-2. `NEXT_TASK.md` — Live URLs, current counts (**312 lessons, 20 units, 2 chapters, 1,614 exercises, 623 vocab, 351 MP3s**), rollback tags (`final-private-beta-ready-2026-12-30`), and immediate owner actions.
-3. `docs/OWNER_MANUAL.md` & `docs/OWNER_TESTING_CHECKLIST.md` — How to operate `/#/admin`, activate owner UID, test on physical iPhone/Android, manage Firebase (`learnmalaylah-85c6b`) + Cloudflare Workers/D1 (`learnmalaylah` + `learnmalaylah-speaking-lab-api`), deploy, rollback, and monitor AED 0 quotas.
-4. `docs/FUTURE_CURRICULUM_ROADMAP.md` & `docs/MARKETING_LAUNCH_KIT.md` — Detailed Chapters 3–5 (Units 21–50, A2–B1 learning targets) roadmap and private-beta launch copy (EN + BM).
-5. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — Free-tier capacity guide, Google Sign-In adaptive AI speaking architecture (`@cf/openai/whisper-large-v3-turbo`), Durable Object quota guard (default `2/user/day` hard ceiling, rolling 7-day adaptive `0–2`, `8,000 Neurons/day` >= 20% reserve), and preserved research branches.
-6. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Rewarded-ad security gates and public launch prerequisites.
+1. `docs/FINAL_SUBSCRIPTION_HANDOFF.md` — Complete post-subscription handoff covering latest architecture, feature history, infrastructure identifiers, owner activation, private D1 backup commands, unresolved physical-device limitations, and fresh-agent prompts.
+2. `docs/START_HERE.md` — Single onboarding entry point covering architecture, live infrastructure, env vars, commands, and known limitations.
+3. `NEXT_TASK.md` — Live URLs, current counts (**312 lessons, 20 units, 2 chapters, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 351 curriculum MP3s + 4 house ad MP3s + 10 gamification MP3s**), rollback tags (`final-subscription-handoff-2026-12-30`), and immediate owner actions.
+4. `docs/OWNER_MANUAL.md` & `docs/OWNER_TESTING_CHECKLIST.md` — How to operate `/#/admin`, activate `OWNER_ADMIN_UIDS` on both Workers, test on physical iPhone/Android, manage Firebase (`learnmalaylah-85c6b`) + Cloudflare Workers/D1 (`learnmalaylah` + `learnmalaylah-speaking-lab-api`), deploy, rollback, back up D1 privately, and monitor AED 0 quotas.
+5. `docs/FUTURE_CURRICULUM_ROADMAP.md` & `docs/MARKETING_LAUNCH_KIT.md` — Detailed Chapters 3–5 (Units 21–50, A2–B1 learning targets) roadmap and private-beta launch copy (EN + BM).
+6. `docs/FREE_TIER_OPTIMIZATION.md` & `docs/AI_FINAL_HANDOFF.md` — Free-tier capacity guide, Speaking Experience V2 (`@cf/openai/whisper-large-v3-turbo` + Web Speech API basic fallback), Durable Object quota guard (`privateBetaMode` auto **10/day** for verified Google learners, **30/day** verified owner, **3/day** configurable public default, rolling 7-day adaptive throttling, `8,000 Neurons/day` >= 20% reserve), and preserved research branches.
+7. `docs/ADVERTISING_SETUP.md` & `docs/PUBLIC_LAUNCH_CHECKLIST.md` — Rewarded-ad security gates and public launch prerequisites.
 
 **Rewarded Ad Security Rule**: Replay protection (`claimId`) alone does NOT prove ad completion because web clients can forge HTTP requests. Live rewarded ads (`liveRewardedAdsEnabled`) and `/api/hearts/reward` (`source: "rewarded-ad"`) are hard-blocked on the server unless `REWARDED_AD_SSV_ENABLED="true"` is deployed alongside cryptographic provider Server-Side Verification (SSV). Never bypass or remove this guard.
+
 

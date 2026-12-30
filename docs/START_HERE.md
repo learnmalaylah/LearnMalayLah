@@ -25,7 +25,7 @@
 - **`main`**: Production private beta codebase (all curriculum, audio, auth, D1, admin, speaking integration).
 - **`feature/ai-speaking-integration`** (`cde75e7`): Preserved AI speaking integration research branch — do not delete.
 - **`feature/ai-speech-experiments`** (`23231d2`): Preserved offline/experimental ASR research branch — do not merge or delete.
-- **Recovery Tags**: `rewarded-ads-v2-2026-12-30` (latest), `adaptive-ai-speaking-2026-12-30` (`397de1c`), `final-private-beta-ready-2026-12-30`, `release-v0.9.1-beta-ads-2026-12-29` (`5218a4c`), `post-ui-redesign-2026-12-29` (`b9d4dd9`), `stable-private-beta-2026-12-29` (`4d42735`), `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
+- **Recovery Tags**: `final-subscription-handoff-2026-12-30` (latest), `speaking-private-beta-auto-2026-12-30` (`cd68aac`), `speaking-v2-2026-12-30` (`c76430f`), `speaking-deterministic-2026-12-30` (`8a41a36`), `gamification-audio-sprint-2026-12-30` (`5ff43a0`), `landing-redesign-2026-12-30` (`4e57b61`), `rewarded-ads-v2-2026-12-30`, `adaptive-ai-speaking-2026-12-30` (`397de1c`), `final-private-beta-ready-2026-12-30`, `release-v0.9.1-beta-ads-2026-12-29` (`5218a4c`), `post-ui-redesign-2026-12-29` (`b9d4dd9`), `stable-private-beta-2026-12-29` (`4d42735`), `pre-final-beta-release-2026-12-29` (`3a9a1f7`), `pre-sprint-main-backup-2026-12-28` (`4b607dc`).
 
 ---
 
@@ -43,17 +43,20 @@
 
 ## 3. Complete Feature & Content Inventory
 
-- **Navigation (Preserved)**: 4 primary tabs — `Learn`, `Review`, `Vocabulary` (`My Words`), `Settings` (plus Profile, Friends, Leaderboard, Speaking Lab, Privacy, Terms, and `/#/admin`).
+- **Navigation**: 5 primary destinations — `Learn`, `Review`, `Vocabulary` (`My Words`), `Leaderboard`, `Profile` (with Settings, Friends, Speaking Lab, Privacy, Terms, and `/#/admin`).
 - **Curriculum**:
   - **2 Published Chapters** (`Chapter 1: Selamat Datang!` Units 1–10; `Chapter 2: Jom Belajar!` Units 11–20; Chapters 3–5 blueprinted in `docs/FUTURE_CURRICULUM_ROADMAP.md` for future Units 21–50).
   - **312 playable lessons** (`157` English → Malay, `155` Malay → English), **1,614 exercises**, **623 vocabulary items** (`REVIEW_REQUIRED`).
-  - **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **44 AI Speaking exercises** (`src/curriculum/speakingExercises.ts`).
-- **Audio**: **351 verified curriculum MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 100.0% coverage across 352 references, `0` corrupt, `0` silent, `5,557.7 KB` total) **+ 4 studio-mixed 5s house ad soundtracks** (`public/audio/ads/ad-*.mp3`, ~40 KB each, original music + SFX + Aoede voice-over, cached offline via Workbox).
+  - **40 Grammar lessons**, **40 Read & Understand lessons**, **44 Listen & Learn lessons**, **48 AI Speaking exercises** across 24 lessons (`src/curriculum/speakingExercises.ts`, including Displayed Unit 1 Lesson 4 in both courses: `en-ms-u1-l2b` and `ms-en-u1-l3`).
+- **Audio**: **351 verified curriculum MP3 clips** (`201 ms-MY` Kore, `150 en-US` Aoede; 100.0% coverage across 352 references, `0` corrupt, `0` silent) **+ 4 studio-mixed 5s house ad soundtracks** (`public/audio/ads/ad-*.mp3`) **+ 10 original gamification celebration MP3s** (`public/audio/gamification/`, 264 KB total), all cached offline via Workbox.
+- **Gamification & Hearts**: Blocking 0-heart modal, `+1` heart per 3 consecutive correct answers, unlimited Private Beta Free Heart Gift (`+2` hearts), `+3` ad reward (max `5`), centralized `GamificationFeedbackProvider` + `GamificationCelebrationOverlay` (daily streak & 3/7/14/30/50/100/365 milestones, 3 heart animations, unit/chapter completion; showcase in `/#/lab`).
 - **Animated Cartoon House Test Ads (v2)**: 4 original 5-second articulated-Rimau cartoon spots (`Heart Rescue`, `Discover Malaysia`, `Speak With Confidence`, `Streak Celebration`) in `src/components/ArticulatedRimau.tsx`, `HouseAdStage.tsx`, `RewardedAdModal.tsx`, `rewardedAdStateMachine.ts`, and `src/engine/houseAdAudio.ts` (one-way 7-state machine, zero restart loop, exact-position background pause/resume, discreet mute toggle, synchronized closed captions, zero commercial ad SDKs; previewable at `/#/lab`).
+- **Speaking Experience V2 & Private Beta Auto-Tiered Quotas**: Simplified mobile-first speaking card (`LessonSpeakingExercise.tsx`), red/green/info feedback, Web Speech API basic fallback (`webSpeechFallback.ts`, exact `ms-MY`/`en-US`, zero Cloudflare AI calls) when advanced quota is exhausted, and server-authoritative tiered quotas (`privateBetaMode: true` auto-grants **10/day** to all verified Google learners; verified owner gets **30/day**; public launch reverts to **3/day** via `/#/admin` with zero redeploy; `<= 8,000 Neurons/day` hard cap + adaptive throttling).
 - **Owner Admin (`/#/admin`)**:
   - **Curriculum**: Full 20-unit filtered CSV export (Course / Chapter / Unit filters, auto-supporting future Chapters 3–5), complete lossless JSON backup (`exportCurriculumJsonBackup`), non-destructive CSV draft/publish/rollback (`applyPublishedCurriculumOverlay` preserves `code-managed-preserved` advanced exercises verbatim without corrupting learner progress).
   - **Audio**: Play Normal/Slow, detect missing refs, upload `<= 128 KB` replacement recordings directly to D1 (`audio_overrides`) without Gemini TTS, and revert anytime.
-  - **Users / Hearts / Ads / AI / Feedback / Maintenance Mode**: Search users, server-enforced suspension (`403`), preview tier toggles, heart rules, live **AI Speaking Analytics & Adaptive Quota** (7-day & 30-day history, tomorrow forecast, `0–2/user/day` hard ceiling, `<= 8,000 Neurons/day` cap, adaptive toggle, immediate kill switch), feedback triage, and maintenance mode.
+  - **Users / Hearts / Ads / AI / Feedback / Maintenance Mode**: Search users, server-enforced suspension (`403`), preview tier toggles, heart rules, live **AI Speaking Analytics & Adaptive Quota** (7-day & 30-day history, tomorrow forecast, `privateBetaMode` toggle, Public `0–3` / Beta `0–10` / Owner `0–30` ceilings, `<= 8,000 Neurons/day` cap, adaptive toggle, immediate kill switch), feedback triage, and maintenance mode.
+
 
 ---
 
