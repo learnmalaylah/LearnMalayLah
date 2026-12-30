@@ -157,7 +157,8 @@ export function LessonSpeakingExercise({
         baseUrl: apiUrl,
         getAuthToken: getIdToken,
       });
-      const res = await client.transcribeBlob(rec.blob, "ms");
+      const transcribeLang = exercise.audioLang === "en-US" ? "en" : "ms";
+      const res = await client.transcribeBlob(rec.blob, transcribeLang);
       if (res.quota) onQuotaUpdate(res.quota);
       setUploadKb(Number((res.audioBytes / 1024).toFixed(1)));
 

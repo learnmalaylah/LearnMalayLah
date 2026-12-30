@@ -94,7 +94,7 @@ describe('Owner independence: live curriculum overlay, CSV/JSON export, and audi
     expect(backup.summary.vocabulary).toBe(623);
     expect(backup.summary.readingLessons).toBe(40);
     expect(backup.summary.listeningLessons).toBe(44);
-    expect(backup.summary.speakingExercises).toBe(44);
+    expect(backup.summary.speakingExercises).toBe(48);
 
     // Verify JSON roundtrip preserves reading passages, listening transcripts, and speaking exercises
     const parsed = JSON.parse(JSON.stringify(backup)) as typeof backup;

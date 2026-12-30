@@ -51,6 +51,7 @@ import {
 import { evaluateExerciseResponse, type EvaluationResult } from '../engine/evaluator';
 import { useSpeakingBetaAccess } from '../ai/speech/useSpeakingBetaAccess';
 import { LessonSpeakingExercise } from '../components/LessonSpeakingExercise';
+import { OwnerSpeakingDiagnostics } from '../components/OwnerSpeakingDiagnostics';
 import { HEARTS_CONFIG } from '../config/heartsConfig';
 import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import { getLessonSpeakingExercises } from '../curriculum/speakingExercises';
@@ -238,24 +239,6 @@ function LessonSession({
     setOverlayEvent(null);
     setSpeakingReadyToContinue(false);
   };
-
-  // Fix speaking-exercise race condition (e.g. Unit 1 Lesson 4):
-  // If `useSpeakingBetaAccess()` finishes authorizing AFTER the learner taps "Start Lesson",
-  // idempotently append the lesson's speaking exercises to the active queue so they are never missed.
-  const [speakingInjectedForPlay, setSpeakingInjectedForPlay] = useState(false);
-  if (phase !== 'playing' && speakingInjectedForPlay) {
-    setSpeakingInjectedForPlay(false);
-  } else if (phase === 'playing' && lesson && speakingAccess.authorized && !speakingInjectedForPlay) {
-    setSpeakingInjectedForPlay(true);
-    const speakingItems = getLessonSpeakingExercises(lesson.id);
-    if (speakingItems.length > 0) {
-      const existingIds = new Set(queue.map((item) => item.id));
-      const missing = speakingItems.filter((item) => !existingIds.has(item.id));
-      if (missing.length > 0) {
-        setQueue([...queue, ...missing]);
-      }
-    }
-  }
 
   const startLesson = () => {
     if (!lesson) return;
@@ -898,6 +881,16 @@ function LessonSession({
           exerciseId: phase === 'playing' ? currentExercise?.id : undefined,
         }}
         isMsUi={lesson.courseId === 'ms-to-en'}
+      />
+
+      <OwnerSpeakingDiagnostics
+        lessonId={lesson.id}
+        lessonTitle={lesson.title}
+        courseId={lesson.courseId}
+        speakingExerciseCount={getLessonSpeakingExercises(lesson.id).length}
+        queuedSpeakingCount={queue.filter((ex) => ex.type === 'speaking').length}
+        phase={phase}
+        speakingAccess={speakingAccess}
       />
 
       <main

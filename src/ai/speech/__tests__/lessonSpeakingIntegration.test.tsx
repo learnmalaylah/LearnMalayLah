@@ -14,6 +14,8 @@ describe("curated Unit 1-20 speaking exercises", () => {
   it("contains 2 complete multi-word ms-MY phrases per selected lesson with REVIEW_REQUIRED", () => {
     const lessonIds = Object.keys(LESSON_SPEAKING_EXERCISES);
     expect(lessonIds).toEqual([
+      "en-ms-u1-l2b",
+      "ms-en-u1-l3",
       "en-ms-u1-l4",
       "en-ms-u2-l8",
       "en-ms-u2-l10",
@@ -40,11 +42,12 @@ describe("curated Unit 1-20 speaking exercises", () => {
 
     for (const lid of lessonIds) {
       const items = getLessonSpeakingExercises(lid);
+      const expectedLang = lid.startsWith("ms-en-") ? "en-US" : "ms-MY";
       expect(items).toHaveLength(2);
       for (const ex of items) {
         expect(ex.type).toBe("speaking");
         expect(ex.reviewStatus).toBe("REVIEW_REQUIRED");
-        expect(ex.audioLang).toBe("ms-MY");
+        expect(ex.audioLang).toBe(expectedLang);
         expect(ex.audioId).toBeTruthy();
         expect(ex.standardAnswer.trim().split(/\s+/).length).toBeGreaterThanOrEqual(2);
       }

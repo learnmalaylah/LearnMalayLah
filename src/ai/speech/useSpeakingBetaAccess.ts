@@ -1,14 +1,17 @@
 /**
  * Adaptive free-tier AI speaking access hook for Google-authenticated learners.
  *
- * Access & security rules:
+ * Deterministic placement & security rules:
  *  - Guests (`!user`) and non-Google providers (`user.mode !== "google"`) remain excluded.
- *  - Server-side `GET ${SPEAKING_API_URL}/quota` independently verifies the Firebase RS256 JWT
- *    AND `firebase.sign_in_provider === "google.com"`.
- *  - Immediately clears cached quota on sign-out or account switch (`user.uid` change) so
- *    device/account switching always reflects the active Firebase UID's server-authoritative quota.
- *  - Respects owner runtime controls (`enabled`, `emergencyDisable`) and offline state cleanly:
- *    offline Google learners still see speaking exercises with instant Type instead / Skip fallbacks.
+ *  - For eligible Google-authenticated learners when `SPEAKING_LESSONS_ENABLED` is true,
+ *    `authorized` is synchronously `true` immediately so lessons ALWAYS include speaking
+ *    exercises deterministically without waiting on async `/quota` fetches.
+ *  - Even when daily quota is exhausted (`remaining === 0`), offline, or `/quota` fails,
+ *    speaking exercises remain visible with "Type instead" and "Skip speaking" fallbacks.
+ *  - Server-side `GET ${SPEAKING_API_URL}/quota` and `POST /transcribe` still independently
+ *    verify Firebase RS256 JWT + `firebase.sign_in_provider === "google.com"`, enforce the
+ *    adaptive 0–2 daily attempt ceiling, and protect the 8,000-Neuron global cap.
+ *  - Exposes safe non-PII `diagnostics` for the owner-only diagnostic panel (never raw tokens).
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -22,8 +25,22 @@ import {
   type OnlineQuotaSnapshot,
 } from "./cloudflareProvider";
 
+export interface SpeakingDiagnosticsSnapshot {
+  buildSpeakingEnabled: boolean;
+  apiUrl: string;
+  isAuthenticated: boolean;
+  authMode: string;
+  isGoogleUser: boolean;
+  runtimeEnabled: boolean | null;
+  runtimeEmergencyDisabled: boolean | null;
+  runtimeMaxUserAttemptsPerDay: number | null;
+  runtimeGlobalNeuronBudget: number | null;
+  quotaStatus: "idle" | "checking" | "ready" | "exhausted" | "offline" | "error" | "paused";
+  lastErrorCode: string | null;
+}
+
 export interface SpeakingBetaAccess {
-  /** True when the active learner is Google-authenticated and eligible for speaking exercises. */
+  /** Synchronously true for eligible Google learners unless explicitly paused/disabled by runtime or server auth rejection. */
   authorized: boolean;
   /** True while checking `/quota` after sign-in or account switch. */
   checking: boolean;
@@ -33,6 +50,8 @@ export interface SpeakingBetaAccess {
   quota: OnlineQuotaSnapshot | null;
   /** Configured isolated Cloudflare Worker URL. */
   apiUrl: string;
+  /** Safe non-PII diagnostic state for owner-only inspection. */
+  diagnostics: SpeakingDiagnosticsSnapshot;
   /** Update cached quota snapshot after a speaking attempt. */
   setQuota: (q: OnlineQuotaSnapshot | null) => void;
   /** Re-fetch quota from the Worker. */
@@ -45,20 +64,32 @@ export function useSpeakingBetaAccess(): SpeakingBetaAccess {
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
   const userUid = user?.uid ?? null;
-  const isGoogleUser = user?.mode === "google";
+  const authMode = user?.mode ?? "guest";
+  const isGoogleUser = authMode === "google";
+  const baseEligible = Boolean(SPEAKING_LESSONS_ENABLED && userUid && isGoogleUser);
 
   const [accessState, setAccessState] = useState<{
     uid: string | null;
-    authorized: boolean;
+    serverBlocked: boolean;
     checking: boolean;
     offline: boolean;
     quota: OnlineQuotaSnapshot | null;
+    runtimeEnabled: boolean | null;
+    runtimeEmergencyDisabled: boolean | null;
+    runtimeMaxUserAttemptsPerDay: number | null;
+    runtimeGlobalNeuronBudget: number | null;
+    lastErrorCode: string | null;
   }>({
     uid: null,
-    authorized: false,
+    serverBlocked: false,
     checking: false,
     offline: false,
     quota: null,
+    runtimeEnabled: null,
+    runtimeEmergencyDisabled: null,
+    runtimeMaxUserAttemptsPerDay: null,
+    runtimeGlobalNeuronBudget: null,
+    lastErrorCode: null,
   });
 
   const client = useMemo(
@@ -72,57 +103,111 @@ export function useSpeakingBetaAccess(): SpeakingBetaAccess {
     [],
   );
 
-  const loadQuotaForUser = useCallback(async (): Promise<{
-    authorized: boolean;
-    offline: boolean;
-    quota: OnlineQuotaSnapshot | null;
-  }> => {
+  const loadQuotaForUser = useCallback(async () => {
+    const runtimeCfg = await fetchPublicRuntimeConfig().catch(() => null);
+    const runtimeEnabled = runtimeCfg ? runtimeCfg.aiSpeaking.enabled : null;
+    const runtimeEmergencyDisabled = runtimeCfg
+      ? runtimeCfg.aiSpeaking.emergencyDisable
+      : null;
+    const runtimeMaxUserAttemptsPerDay = runtimeCfg
+      ? runtimeCfg.aiSpeaking.maxUserAttemptsPerDay
+      : null;
+    const runtimeGlobalNeuronBudget = runtimeCfg
+      ? runtimeCfg.aiSpeaking.globalDailyNeuronBudget
+      : null;
+
     if (!SPEAKING_LESSONS_ENABLED || !client || !userUid || !isGoogleUser) {
-      return { authorized: false, offline: false, quota: null };
+      return {
+        serverBlocked: true,
+        offline: false,
+        quota: null as OnlineQuotaSnapshot | null,
+        runtimeEnabled,
+        runtimeEmergencyDisabled,
+        runtimeMaxUserAttemptsPerDay,
+        runtimeGlobalNeuronBudget,
+        lastErrorCode: !isGoogleUser ? "GOOGLE_SIGNIN_REQUIRED" : null,
+      };
     }
 
-    // Respect owner runtime config (enabled / emergencyDisable) when reachable
-    const runtimeCfg = await fetchPublicRuntimeConfig().catch(() => null);
-    if (
-      runtimeCfg &&
-      (!runtimeCfg.aiSpeaking.enabled || runtimeCfg.aiSpeaking.emergencyDisable)
-    ) {
-      return { authorized: false, offline: false, quota: null };
+    if (runtimeEnabled === false || runtimeEmergencyDisabled === true) {
+      return {
+        serverBlocked: true,
+        offline: false,
+        quota: null as OnlineQuotaSnapshot | null,
+        runtimeEnabled,
+        runtimeEmergencyDisabled,
+        runtimeMaxUserAttemptsPerDay,
+        runtimeGlobalNeuronBudget,
+        lastErrorCode: "RUNTIME_DISABLED",
+      };
     }
 
     const browserOffline =
       typeof navigator !== "undefined" && navigator.onLine === false;
     if (browserOffline) {
-      return { authorized: true, offline: true, quota: null };
+      return {
+        serverBlocked: false,
+        offline: true,
+        quota: null as OnlineQuotaSnapshot | null,
+        runtimeEnabled,
+        runtimeEmergencyDisabled,
+        runtimeMaxUserAttemptsPerDay,
+        runtimeGlobalNeuronBudget,
+        lastErrorCode: "OFFLINE",
+      };
     }
 
     try {
       const q = await client.fetchQuota();
       if (q.emergencyDisabled || q.speakingEnabled === false) {
-        return { authorized: false, offline: false, quota: q };
-      }
-      return { authorized: true, offline: false, quota: q };
-    } catch (err) {
-      if (err instanceof OnlineSpeechError) {
-        // Strictly honor server-side rejection of guests, non-Google providers, or invalid tokens
-        if (
-          err.code === "AUTH_REQUIRED" ||
-          err.code === "AUTH_EXPIRED" ||
-          err.code === "AUTH_INVALID" ||
-          err.code === "GOOGLE_SIGNIN_REQUIRED" ||
-          err.code === "BETA_ACCESS_REQUIRED"
-        ) {
-          return { authorized: false, offline: false, quota: null };
-        }
-        // If quota tracking is unavailable or network failed, keep lesson exercises accessible via Type/Skip
         return {
-          authorized: true,
-          offline: err.code === "NETWORK_ERROR" || err.status === 0,
-          quota: err.quota ?? null,
+          serverBlocked: true,
+          offline: false,
+          quota: q,
+          runtimeEnabled,
+          runtimeEmergencyDisabled,
+          runtimeMaxUserAttemptsPerDay,
+          runtimeGlobalNeuronBudget,
+          lastErrorCode: "SERVICE_PAUSED",
         };
       }
-      // Network error while offline: keep speaking exercise available with typed/skip fallbacks
-      return { authorized: true, offline: true, quota: null };
+      return {
+        serverBlocked: false,
+        offline: false,
+        quota: q,
+        runtimeEnabled,
+        runtimeEmergencyDisabled,
+        runtimeMaxUserAttemptsPerDay,
+        runtimeGlobalNeuronBudget,
+        lastErrorCode: null,
+      };
+    } catch (err) {
+      if (err instanceof OnlineSpeechError) {
+        // Strictly block only explicit provider/allowlist rejection; keep visible on token-refresh/network/quota errors with Type/Skip fallback
+        const hardReject =
+          err.code === "GOOGLE_SIGNIN_REQUIRED" ||
+          err.code === "BETA_ACCESS_REQUIRED";
+        return {
+          serverBlocked: hardReject,
+          offline: err.code === "NETWORK_ERROR" || err.status === 0,
+          quota: err.quota ?? null,
+          runtimeEnabled,
+          runtimeEmergencyDisabled,
+          runtimeMaxUserAttemptsPerDay,
+          runtimeGlobalNeuronBudget,
+          lastErrorCode: err.code,
+        };
+      }
+      return {
+        serverBlocked: false,
+        offline: true,
+        quota: null as OnlineQuotaSnapshot | null,
+        runtimeEnabled,
+        runtimeEmergencyDisabled,
+        runtimeMaxUserAttemptsPerDay,
+        runtimeGlobalNeuronBudget,
+        lastErrorCode: "NETWORK_ERROR",
+      };
     }
   }, [client, isGoogleUser, userUid]);
 
@@ -134,61 +219,94 @@ export function useSpeakingBetaAccess(): SpeakingBetaAccess {
   );
 
   const refreshQuota = useCallback(async () => {
-    if (!SPEAKING_LESSONS_ENABLED || !client || !userUid || !isGoogleUser) {
-      setAccessState({
-        uid: userUid,
-        authorized: false,
-        checking: false,
-        offline: false,
-        quota: null,
-      });
-      return;
-    }
-
     setAccessState((prev) => ({ ...prev, uid: userUid, checking: true }));
     const result = await loadQuotaForUser();
     setAccessState({
       uid: userUid,
-      authorized: result.authorized,
+      serverBlocked: result.serverBlocked,
       checking: false,
       offline: result.offline,
       quota: result.quota,
+      runtimeEnabled: result.runtimeEnabled,
+      runtimeEmergencyDisabled: result.runtimeEmergencyDisabled,
+      runtimeMaxUserAttemptsPerDay: result.runtimeMaxUserAttemptsPerDay,
+      runtimeGlobalNeuronBudget: result.runtimeGlobalNeuronBudget,
+      lastErrorCode: result.lastErrorCode,
     });
-  }, [client, isGoogleUser, loadQuotaForUser, userUid]);
+  }, [loadQuotaForUser, userUid]);
 
   useEffect(() => {
     let active = true;
-    if (!SPEAKING_LESSONS_ENABLED || !client || !userUid || !isGoogleUser) {
-      return () => {
-        active = false;
-      };
-    }
-
     void loadQuotaForUser().then((result) => {
       if (!active) return;
       setAccessState({
         uid: userUid,
-        authorized: result.authorized,
+        serverBlocked: result.serverBlocked,
         checking: false,
         offline: result.offline,
         quota: result.quota,
+        runtimeEnabled: result.runtimeEnabled,
+        runtimeEmergencyDisabled: result.runtimeEmergencyDisabled,
+        runtimeMaxUserAttemptsPerDay: result.runtimeMaxUserAttemptsPerDay,
+        runtimeGlobalNeuronBudget: result.runtimeGlobalNeuronBudget,
+        lastErrorCode: result.lastErrorCode,
       });
     });
 
     return () => {
       active = false;
     };
-  }, [client, isGoogleUser, loadQuotaForUser, userUid]);
+  }, [loadQuotaForUser, userUid]);
 
-  const matchesActiveGoogleUser =
-    Boolean(userUid) && isGoogleUser && accessState.uid === userUid;
+  const matchesActiveUser = accessState.uid === userUid;
+  const checking = matchesActiveUser ? accessState.checking : baseEligible;
+  const offline = matchesActiveUser ? accessState.offline : false;
+  const quota = matchesActiveUser ? accessState.quota : null;
+  const serverBlocked = matchesActiveUser ? accessState.serverBlocked : false;
+
+  // Deterministic synchronous eligibility for Google learners (never waits for /quota to resolve!)
+  const authorized = baseEligible && !serverBlocked;
+
+  const quotaStatus: SpeakingDiagnosticsSnapshot["quotaStatus"] =
+    !baseEligible
+      ? "idle"
+      : serverBlocked
+        ? "paused"
+        : checking
+          ? "checking"
+          : offline
+            ? "offline"
+            : quota
+              ? quota.userAttemptsRemaining <= 0 || quota.globalCutoffActive
+                ? "exhausted"
+                : "ready"
+              : matchesActiveUser && accessState.lastErrorCode
+                ? "error"
+                : "idle";
+
+  const diagnostics: SpeakingDiagnosticsSnapshot = {
+    buildSpeakingEnabled: SPEAKING_LESSONS_ENABLED,
+    apiUrl: SPEAKING_API_URL,
+    isAuthenticated: Boolean(userUid),
+    authMode,
+    isGoogleUser,
+    runtimeEnabled: matchesActiveUser ? accessState.runtimeEnabled : null,
+    runtimeEmergencyDisabled: matchesActiveUser ? accessState.runtimeEmergencyDisabled : null,
+    runtimeMaxUserAttemptsPerDay: matchesActiveUser
+      ? accessState.runtimeMaxUserAttemptsPerDay
+      : null,
+    runtimeGlobalNeuronBudget: matchesActiveUser ? accessState.runtimeGlobalNeuronBudget : null,
+    quotaStatus,
+    lastErrorCode: matchesActiveUser ? accessState.lastErrorCode : null,
+  };
 
   return {
-    authorized: matchesActiveGoogleUser ? accessState.authorized : false,
-    checking: matchesActiveGoogleUser ? accessState.checking : Boolean(userUid && isGoogleUser),
-    offline: matchesActiveGoogleUser ? accessState.offline : false,
-    quota: matchesActiveGoogleUser ? accessState.quota : null,
+    authorized,
+    checking,
+    offline,
+    quota,
     apiUrl: SPEAKING_API_URL,
+    diagnostics,
     setQuota,
     refreshQuota,
     getIdToken: getCurrentAuthIdToken,

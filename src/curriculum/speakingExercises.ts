@@ -13,7 +13,79 @@
 import type { SpeakingExercise } from './types';
 
 export const LESSON_SPEAKING_EXERCISES: Record<string, SpeakingExercise[]> = {
-  // End of Unit 1 — Yes, No & Simple Questions
+  // EN->MS Displayed Unit 1 Lesson 4 — Saying Where You Live
+  'en-ms-u1-l2b': [
+    {
+      id: 'en-ms-u1-l2b-spk-1',
+      type: 'speaking',
+      speakingVariant: 'listen-repeat',
+      prompt: 'Listen and say where you live aloud',
+      meaning: 'I live in Kuala Lumpur.',
+      register: 'standard',
+      standardAnswer: 'Saya tinggal di Kuala Lumpur.',
+      acceptedVariants: ['saya tinggal di kuala lumpur', 'saya duduk di kl', 'saya tinggal di kl'],
+      explanation: 'Natural Malaysian Malay for introducing where you live: "Saya tinggal di..."',
+      audioId: 'ms-my-saya-tinggal-di-kl',
+      audioText: 'Saya tinggal di Kuala Lumpur',
+      audioLang: 'ms-MY',
+      sourceNotes: 'DBP standard residence phrase; reuses verified audio ms-my-saya-tinggal-di-kl.',
+      reviewStatus: 'REVIEW_REQUIRED',
+    },
+    {
+      id: 'en-ms-u1-l2b-spk-2',
+      type: 'speaking',
+      speakingVariant: 'read-aloud',
+      prompt: 'Read this Malaysian city sentence aloud',
+      meaning: 'I live in Penang.',
+      register: 'standard',
+      standardAnswer: 'Saya tinggal di Pulau Pinang.',
+      acceptedVariants: ['saya tinggal di pulau pinang', 'saya tinggal di penang'],
+      explanation: 'Pulau Pinang is the authentic Malay name for Penang.',
+      audioId: 'ms-my-saya-tinggal-di-pulau-pinang',
+      audioText: 'Saya tinggal di Pulau Pinang',
+      audioLang: 'ms-MY',
+      sourceNotes: 'Authentic Malaysian place-name usage; reuses verified audio ms-my-saya-tinggal-di-pulau-pinang.',
+      reviewStatus: 'REVIEW_REQUIRED',
+    },
+  ],
+
+  // MS->EN Displayed Unit 1 Lesson 4 — Perkataan Harian Penting
+  'ms-en-u1-l3': [
+    {
+      id: 'ms-en-u1-l3-spk-1',
+      type: 'speaking',
+      speakingVariant: 'listen-repeat',
+      prompt: 'Dengar dan sebut soalan harian ini dengan lantang',
+      meaning: 'Di manakah telefon saya?',
+      register: 'both',
+      standardAnswer: 'Where is my phone?',
+      acceptedVariants: ['where is my phone', "where's my phone"],
+      explanation: 'Soalan ringkas Bahasa Inggeris yang sangat berguna dalam kehidupan seharian.',
+      audioId: 'en-us-where-is-my-phone',
+      audioText: 'Where is my phone?',
+      audioLang: 'en-US',
+      sourceNotes: 'Natural everyday English question; reuses verified audio en-us-where-is-my-phone.',
+      reviewStatus: 'REVIEW_REQUIRED',
+    },
+    {
+      id: 'ms-en-u1-l3-spk-2',
+      type: 'speaking',
+      speakingVariant: 'read-aloud',
+      prompt: 'Baca ayat Bahasa Inggeris ini dengan jelas',
+      meaning: 'Rumah saya dekat dengan taman.',
+      register: 'standard',
+      standardAnswer: 'My house is near the park.',
+      acceptedVariants: ['my house is near the park'],
+      explanation: 'Gunakan "near the park" untuk menerangkan lokasi berdekatan taman.',
+      audioId: 'en-us-my-house-near-park',
+      audioText: 'My house is near the park.',
+      audioLang: 'en-US',
+      sourceNotes: 'Everyday English location sentence; reuses verified audio en-us-my-house-near-park.',
+      reviewStatus: 'REVIEW_REQUIRED',
+    },
+  ],
+
+  // EN->MS Displayed Unit 1 Lesson 9 (internal ID en-ms-u1-l4) — Yes, No & Simple Questions
   'en-ms-u1-l4': [
     {
       id: 'en-ms-u1-l4-spk-1',

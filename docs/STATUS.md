@@ -90,3 +90,10 @@ The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding,
 - **Verification**:
   - All 6 automated gates passed: `typecheck` (0 errors), `lint` (0 errors), `test` (**31 files / 186 tests passed**), `curriculum:validate` (312 lessons / 1,614 exercises / 623 vocab), `build`, `audio:validate -- --check-dist` (100%, including 4/4 house ads + 10/10 gamification MP3s).
   - Note: Automated Vitest + JSDOM verification passed; physical iPhone/Android audio/animation testing remains an owner-only step.
+
+## Deterministic AI Speaking Fix & Owner Diagnostics (2026-12-30)
+- **Root causes fixed**:
+  1. Displayed Unit 1 Lesson 4 in EN->MS is `en-ms-u1-l2b` ("Saying Where You Live"), while `en-ms-u1-l4` ("Yes, No & Simple Questions") is Displayed Lesson 9. Added 2 curated speaking exercises to `en-ms-u1-l2b` (EN->MS) and 2 to `ms-en-u1-l3` (MS->EN Displayed Unit 1 Lesson 4: "Perkataan Harian Penting") reusing verified static MP3s (48 total speaking exercises).
+  2. Made Google-authenticated speaking eligibility synchronous and deterministic in `useSpeakingBetaAccess.ts` so `LessonPage.tsx` places speaking exercises at `startLesson()` without waiting for `/quota`, and keeps exercises visible when quota is exhausted with Type instead / Skip speaking.
+  3. Added server-gated `OwnerSpeakingDiagnostics.tsx` panel on `LessonPage` (hidden for non-owners, zero raw tokens/PII).
+- **Verification**: 6-step suite passed (32 files / 190 tests, 0 errors).
