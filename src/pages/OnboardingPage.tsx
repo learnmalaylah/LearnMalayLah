@@ -266,6 +266,23 @@ export function OnboardingPage() {
               </button>
             </div>
 
+            <div style={{ textAlign: 'center' }}>
+              <button
+                type="button"
+                id="onboarding-placement-btn"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  updateProfile({ activeCourse: course });
+                  navigate(`/placement?course=${course}&from=onboarding`);
+                }}
+                style={{ minHeight: '44px', fontSize: '0.86rem' }}
+              >
+                {course === 'ms-to-en'
+                  ? 'Sudah tahu sedikit? Cuba semakan penempatan pilihan (~2 min)'
+                  : 'Already know some Malay? Take an optional 2-min placement check'}
+              </button>
+            </div>
+
             <div className="onboarding-actions">
               <button
                 type="button"

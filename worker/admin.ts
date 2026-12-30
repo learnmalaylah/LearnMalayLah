@@ -950,6 +950,7 @@ export async function handlePlatformAndAdminRoutes(params: {
     const dayAgo = nowMs - 24 * 60 * 60 * 1000;
     const weekAgo = nowMs - 7 * 24 * 60 * 60 * 1000;
     const todayKey = getDateKey(nowMs);
+    const weekAgoKey = getDateKey(weekAgo);
 
     const [
       totalUsersRow,
@@ -958,7 +959,10 @@ export async function handlePlatformAndAdminRoutes(params: {
       newUsersWeekRow,
       feedbackOpenRow,
       todayAdClaimsRow,
+      weekAdClaimsRow,
       recentAnalytics,
+      feedbackTrendsRows,
+      recentSnapshots,
     ] = await Promise.all([
       db.prepare('SELECT COUNT(*) as c FROM users').first<{ c: number }>(),
       db.prepare('SELECT COUNT(*) as c FROM user_progress WHERE updated_at >= ?').bind(dayAgo).first<{ c: number }>(),
@@ -966,6 +970,7 @@ export async function handlePlatformAndAdminRoutes(params: {
       db.prepare('SELECT COUNT(*) as c FROM users WHERE created_at >= ?').bind(weekAgo).first<{ c: number }>(),
       db.prepare("SELECT COUNT(*) as c FROM feedback_reports WHERE status IN ('new', 'investigating')").first<{ c: number }>(),
       db.prepare('SELECT COUNT(*) as c FROM rewarded_ad_claims WHERE date_key = ?').bind(todayKey).first<{ c: number }>(),
+      db.prepare('SELECT COUNT(*) as c FROM rewarded_ad_claims WHERE date_key >= ?').bind(weekAgoKey).first<{ c: number }>(),
       db
         .prepare(
           `SELECT date_key, event_name, SUM(count) as total
@@ -974,7 +979,118 @@ export async function handlePlatformAndAdminRoutes(params: {
            ORDER BY date_key DESC LIMIT 50`,
         )
         .all<{ date_key: string; event_name: string; total: number }>(),
+      db
+        .prepare(
+          `SELECT category,
+                  COUNT(*) as total,
+                  SUM(CASE WHEN status IN ('new', 'investigating') THEN 1 ELSE 0 END) as open_count
+           FROM feedback_reports
+           GROUP BY category
+           ORDER BY total DESC
+           LIMIT 20`,
+        )
+        .all<{ category: string; total: number; open_count: number }>(),
+      // Bounded aggregate scan (no UIDs selected, no PII returned) for mistake & quest insights
+      db
+        .prepare(
+          `SELECT state_json
+           FROM user_progress
+           ORDER BY updated_at DESC
+           LIMIT 150`,
+        )
+        .all<{ state_json: string }>()
+        .catch(() => ({ results: [] as Array<{ state_json: string }> })),
     ]);
+
+    // Aggregate 7-day event counters from analytics_daily_events
+    let lessonStarts7d = 0;
+    let lessonCompletions7d = 0;
+    let heartRecoveries7d = 0;
+    for (const row of recentAnalytics.results) {
+      if (row.date_key < weekAgoKey) continue;
+      if (row.event_name === 'lesson_started' || row.event_name === 'lesson_start') {
+        lessonStarts7d += row.total;
+      } else if (row.event_name === 'lesson_completed') {
+        lessonCompletions7d += row.total;
+      } else if (row.event_name === 'heart_recovered' || row.event_name === 'heart_reward') {
+        heartRecoveries7d += row.total;
+      }
+    }
+
+    // Aggregate privacy-safe learning patterns from bounded snapshots (strictly anonymous counts)
+    const exerciseMissMap = new Map<string, { exerciseId: string; lessonId: string; category: string; count: number }>();
+    const topicMissMap = new Map<string, number>();
+    let dailyQuestParticipants = 0;
+    let dailyQuestsClaimed = 0;
+    let totalCompletedLessonsAggregate = 0;
+
+    for (const snap of recentSnapshots.results) {
+      try {
+        const parsed = JSON.parse(snap.state_json) as {
+          progress?: {
+            lessons?: Record<string, { status?: string }>;
+            mistakeHistory?: Array<{ exerciseId?: string; lessonId?: string; category?: string }>;
+            dailyQuestState?: {
+              lessonsCompleted?: number;
+              vocabPractised?: number;
+              claimedQuestIds?: string[];
+            };
+          };
+        };
+        const prog = parsed?.progress;
+        if (!prog) continue;
+
+        if (prog.lessons && typeof prog.lessons === 'object') {
+          for (const rec of Object.values(prog.lessons)) {
+            if (rec?.status === 'completed' || rec?.status === 'mastered') {
+              totalCompletedLessonsAggregate += 1;
+            }
+          }
+        }
+
+        if (prog.dailyQuestState) {
+          const claimed = Array.isArray(prog.dailyQuestState.claimedQuestIds)
+            ? prog.dailyQuestState.claimedQuestIds.length
+            : 0;
+          const active =
+            (prog.dailyQuestState.lessonsCompleted ?? 0) > 0 ||
+            (prog.dailyQuestState.vocabPractised ?? 0) > 0 ||
+            claimed > 0;
+          if (active) dailyQuestParticipants += 1;
+          dailyQuestsClaimed += claimed;
+        }
+
+        if (Array.isArray(prog.mistakeHistory)) {
+          for (const m of prog.mistakeHistory) {
+            const cat = typeof m.category === 'string' && m.category ? m.category : 'vocab';
+            topicMissMap.set(cat, (topicMissMap.get(cat) ?? 0) + 1);
+            if (typeof m.exerciseId === 'string' && m.exerciseId) {
+              const prev = exerciseMissMap.get(m.exerciseId);
+              if (prev) {
+                prev.count += 1;
+              } else {
+                exerciseMissMap.set(m.exerciseId, {
+                  exerciseId: m.exerciseId,
+                  lessonId: typeof m.lessonId === 'string' ? m.lessonId : '',
+                  category: cat,
+                  count: 1,
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // Skip malformed snapshots safely
+      }
+    }
+
+    const commonlyMissedExercises = Array.from(exerciseMissMap.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+    const difficultTopics = Array.from(topicMissMap.entries())
+      .map(([topic, count]) => ({ topic, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
 
     return json({
       ownerUid: authUser.uid,
@@ -985,6 +1101,21 @@ export async function handlePlatformAndAdminRoutes(params: {
         newRegistrations7d: newUsersWeekRow?.c ?? 0,
         openFeedbackReports: feedbackOpenRow?.c ?? 0,
         rewardedAdClaimsToday: todayAdClaimsRow?.c ?? 0,
+      },
+      insights: {
+        lessonStarts7d,
+        lessonCompletions7d: Math.max(lessonCompletions7d, totalCompletedLessonsAggregate),
+        heartRecoveries7d,
+        adPreviewClaims7d: weekAdClaimsRow?.c ?? 0,
+        dailyQuestParticipants,
+        dailyQuestsClaimed,
+        commonlyMissedExercises,
+        difficultTopics,
+        feedbackTrends: feedbackTrendsRows.results.map((r) => ({
+          category: r.category,
+          total: r.total,
+          open: r.open_count ?? 0,
+        })),
       },
       analytics: recentAnalytics.results,
       config,

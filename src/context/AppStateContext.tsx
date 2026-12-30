@@ -51,6 +51,7 @@ import type {
   GuestAppState,
   MistakeRecord,
   PassportStampRecord,
+  PlacementRecommendationRecord,
   SyncEventRecord,
   UserProfile,
 } from '../storage/types';
@@ -128,6 +129,15 @@ interface AppStateContextValue {
   replaceAppState: (nextState: GuestAppState) => void;
   importStateJson: (rawJson: string, mode?: 'replace' | 'merge') => boolean;
   resetAllProgress: () => Promise<void>;
+  toggleFavouritePhrase: (phraseId: string) => void;
+  toggleFavouriteVocab: (vocabId: string) => void;
+  createVocabCollection: (name: string) => string | null;
+  toggleVocabInCollection: (collectionId: string, vocabId: string) => void;
+  deleteVocabCollection: (collectionId: string) => void;
+  savePlacementRecommendation: (
+    record: PlacementRecommendationRecord,
+    applyUnitOverride?: boolean,
+  ) => void;
 }
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
@@ -957,6 +967,152 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [state],
   );
 
+  const toggleFavouritePhrase = useCallback((phraseId: string) => {
+    setState((prev) => {
+      const current = prev.progress.favouritePhraseIds ?? [];
+      const exists = current.includes(phraseId);
+      const nextIds = exists
+        ? current.filter((id) => id !== phraseId)
+        : [...current, phraseId];
+      const next: GuestAppState = {
+        ...prev,
+        updatedAt: Date.now(),
+        progress: {
+          ...prev.progress,
+          favouritePhraseIds: nextIds,
+        },
+      };
+      void saveGuestState(next, scopeRef.current);
+      return next;
+    });
+  }, []);
+
+  const toggleFavouriteVocab = useCallback((vocabId: string) => {
+    setState((prev) => {
+      const current = prev.progress.favouriteVocabIds ?? [];
+      const exists = current.includes(vocabId);
+      const nextIds = exists
+        ? current.filter((id) => id !== vocabId)
+        : [...current, vocabId];
+      const next: GuestAppState = {
+        ...prev,
+        updatedAt: Date.now(),
+        progress: {
+          ...prev.progress,
+          favouriteVocabIds: nextIds,
+        },
+      };
+      void saveGuestState(next, scopeRef.current);
+      return next;
+    });
+  }, []);
+
+  const createVocabCollection = useCallback((rawName: string): string | null => {
+    const trimmed = rawName.trim().slice(0, 48);
+    if (!trimmed) return null;
+    const id = `col-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    setState((prev) => {
+      const existing = prev.progress.vocabCollections ?? [];
+      if (existing.length >= 20) return prev;
+      const next: GuestAppState = {
+        ...prev,
+        updatedAt: Date.now(),
+        progress: {
+          ...prev.progress,
+          vocabCollections: [
+            ...existing,
+            { id, name: trimmed, vocabIds: [], createdAt: Date.now() },
+          ],
+        },
+      };
+      void saveGuestState(next, scopeRef.current);
+      return next;
+    });
+    return id;
+  }, []);
+
+  const toggleVocabInCollection = useCallback((collectionId: string, vocabId: string) => {
+    setState((prev) => {
+      const existing = prev.progress.vocabCollections ?? [];
+      const nextCollections = existing.map((col) => {
+        if (col.id !== collectionId) return col;
+        const has = col.vocabIds.includes(vocabId);
+        return {
+          ...col,
+          vocabIds: has
+            ? col.vocabIds.filter((id) => id !== vocabId)
+            : [...col.vocabIds, vocabId],
+        };
+      });
+      const next: GuestAppState = {
+        ...prev,
+        updatedAt: Date.now(),
+        progress: {
+          ...prev.progress,
+          vocabCollections: nextCollections,
+        },
+      };
+      void saveGuestState(next, scopeRef.current);
+      return next;
+    });
+  }, []);
+
+  const deleteVocabCollection = useCallback((collectionId: string) => {
+    setState((prev) => {
+      const existing = prev.progress.vocabCollections ?? [];
+      const next: GuestAppState = {
+        ...prev,
+        updatedAt: Date.now(),
+        progress: {
+          ...prev.progress,
+          vocabCollections: existing.filter((col) => col.id !== collectionId),
+        },
+      };
+      void saveGuestState(next, scopeRef.current);
+      return next;
+    });
+  }, []);
+
+  const savePlacementRecommendation = useCallback(
+    (record: PlacementRecommendationRecord, applyUnitOverride = false) => {
+      setState((prev) => {
+        // Placement strictly records a recommendation (and optional starting-unit unlock for signed-in learners).
+        // It NEVER grants XP, completed lessons, streaks, passport stamps, or chapter mastery seals.
+        let nextOverrides = prev.progress.unlockedOverrides;
+        if (applyUnitOverride && record.recommendedUnitOrder > 1) {
+          const course = getCourse(record.courseId);
+          const targetUnit = course.units.find((u) => u.order === record.recommendedUnitOrder);
+          const firstLessonId = targetUnit?.lessons[0]?.id;
+          if (firstLessonId) {
+            const currentList = prev.progress.unlockedOverrides?.[record.courseId] ?? [];
+            const merged = currentList.includes(firstLessonId)
+              ? currentList
+              : [...currentList, firstLessonId];
+            nextOverrides = {
+              ...(prev.progress.unlockedOverrides ?? {}),
+              [record.courseId]: merged,
+            };
+          }
+        }
+        const next: GuestAppState = {
+          ...prev,
+          updatedAt: Date.now(),
+          progress: {
+            ...prev.progress,
+            unlockedOverrides: nextOverrides,
+            placementRecommendations: {
+              ...(prev.progress.placementRecommendations ?? {}),
+              [record.courseId]: record,
+            },
+          },
+        };
+        void saveGuestState(next, scopeRef.current);
+        return next;
+      });
+    },
+    [],
+  );
+
   const resetAllProgress = useCallback(async () => {
     recordedTokensRef.current.clear();
     const fresh = await clearGuestState(scopeRef.current);
@@ -990,6 +1146,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       replaceAppState,
       importStateJson,
       resetAllProgress,
+      toggleFavouritePhrase,
+      toggleFavouriteVocab,
+      createVocabCollection,
+      toggleVocabInCollection,
+      deleteVocabCollection,
+      savePlacementRecommendation,
     }),
     [
       state,
@@ -1017,6 +1179,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       replaceAppState,
       importStateJson,
       resetAllProgress,
+      toggleFavouritePhrase,
+      toggleFavouriteVocab,
+      createVocabCollection,
+      toggleVocabInCollection,
+      deleteVocabCollection,
+      savePlacementRecommendation,
     ],
   );
 

@@ -47,6 +47,12 @@ The live production app does **not** depend on any Antigravity account, Google A
   - **12 interactive branching Real-Life Practice scenarios** (6 EN→MS + 6 MS→EN, all `REVIEW_REQUIRED`, zero Indonesian comparisons) in `src/curriculum/realLifeScenarios.ts` + `RealLifePracticeSession.tsx`.
   - Casual (5m) / Regular (10m) / Committed (15m) daily goals & 3 achievable daily quests (`src/engine/dailyQuests.ts`, `DailyQuestsCard.tsx`, zero mic/ad requirements, idempotent claims).
   - **51 Malaysian vocabulary illustrations** (`ILLUSTRATION_CATALOG`) and extended Rimau learning companion reactions (`rimauStates.ts`, `rimauCompanion.ts`).
+- **Practical Learning & Travel Companion (`practical-travel-companion-2026-12-30`)**:
+  - **Optional Placement Assessment (`/placement`)**: Available in Onboarding & Profile; draws real vocabulary, grammar, reading/dialogue, and listening items from existing curriculum; recommends starting unit with honest non-CEFR disclaimer; grants zero XP/lessons/streaks/stamps/seals; preserves guest Unit 1 restrictions.
+  - **Offline Travel Phrasebook (`/phrasebook`) & Malaysian Culture & Etiquette (`/culture`)**: **104 Malaysian Malay phrases** across 8 categories (favourites, normal/slow audio reusing bundled MP3s, Cache Storage offline audio download) + **9 illustrated cultural cards** (all `REVIEW_REQUIRED`, zero Indonesian comparisons); guest-accessible without login.
+  - **Personal Vocabulary Notebook (`/vocabulary`)**: Saved/favourite words, personal collections, search & filters, illustrated flashcards, direct Smart Review difficult-word practice, and safe CSV/JSON export.
+  - **Interactive Destination Guide (`DestinationGuideModal.tsx`)**: Optional modal from unit headers and Profile Travel Passport stamps reusing `RoadmapScenery` + `PassportStamp` + local foods/phrases/cultural facts.
+  - **Owner Beta Insights (`worker/admin.ts` + `AdminPage.tsx`)**: Privacy-conscious aggregated 7d lesson starts/completions, daily quest participation, heart recoveries & ad-preview claims, commonly missed exercises, difficult topics, and beta feedback trends (zero PII, zero stored recordings).
 - **Minimalist Mobile-First Landing Page (`4e57b61`)**:
   - Clean hero with Rimau, clear value props, 3-step how-it-works, honest mission, discreet footer, and direct **"Continue Learning"** for returning/signed-in learners.
 - **Full-Screen Articulated-Rimau House Test Ads (v2)**:
