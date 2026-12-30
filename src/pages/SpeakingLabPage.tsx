@@ -1357,6 +1357,35 @@ export default function SpeakingLabPage() {
             </p>
           ) : null}
         </section>
+
+        <section className="lab-card" aria-label="Advanced vs Basic Speech Recognition Comparison">
+          <h2>Advanced AI vs. Basic Browser Recognition</h2>
+          <p className="lab-muted">
+            LearnMalayLah uses Cloudflare Workers AI Whisper as the primary recognition engine
+            (Public 3/day, Authorized Beta 10/day, Owner 30/day within the 8,000-Neuron cap),
+            and offers browser Web Speech API as a zero-quota fallback once advanced attempts are used.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", marginTop: "10px" }}>
+            <div style={{ padding: "12px", borderRadius: "12px", border: "1px solid var(--border-subtle)" }}>
+              <strong>Advanced AI (Cloudflare Whisper)</strong>
+              <ul style={{ margin: "6px 0 0", paddingLeft: "18px", fontSize: "0.86rem", lineHeight: 1.5 }}>
+                <li>Model: <code>@cf/openai/whisper-large-v3-turbo</code></li>
+                <li>Server-verified Google sign-in + tiered daily quota</li>
+                <li>Atomic 8,000-Neuron free-tier cap &amp; 10s audio limit</li>
+                <li>Consistent Malay (<code>ms</code>) &amp; English (<code>en</code>) accuracy</li>
+              </ul>
+            </div>
+            <div style={{ padding: "12px", borderRadius: "12px", border: "1px solid var(--border-subtle)" }}>
+              <strong>Basic Fallback (Web Speech API)</strong>
+              <ul style={{ margin: "6px 0 0", paddingLeft: "18px", fontSize: "0.86rem", lineHeight: 1.5 }}>
+                <li>Uses exact <code>ms-MY</code> / <code>en-US</code> with local preference when supported</li>
+                <li>Zero Cloudflare AI calls &amp; zero advanced quota usage</li>
+                <li>Requires explicit browser consent; availability varies by browser/OS</li>
+                <li>Always paired with Type Instead &amp; penalty-free Skip</li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );

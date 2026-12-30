@@ -234,6 +234,46 @@ export function enforceBetaAllowlist(
   );
 }
 
+export function isAuthorizedBetaTester(
+  user: VerifiedUser,
+  env: {
+    BETA_TESTER_EMAILS?: string;
+    BETA_TESTER_UIDS?: string;
+  },
+): boolean {
+  const allowedUids = new Set(
+    (env.BETA_TESTER_UIDS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  if (allowedUids.has(user.uid)) return true;
+
+  const allowedEmails = new Set(
+    (env.BETA_TESTER_EMAILS ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (user.email && user.emailVerified && allowedEmails.has(user.email)) {
+    return true;
+  }
+  return false;
+}
+
+export function resolveUserSpeakingTier(
+  user: VerifiedUser,
+  env: {
+    OWNER_ADMIN_UIDS?: string;
+    BETA_TESTER_EMAILS?: string;
+    BETA_TESTER_UIDS?: string;
+  },
+): "owner" | "beta" | "public" {
+  if (isAuthorizedOwnerUid(user.uid, env)) return "owner";
+  if (isAuthorizedBetaTester(user, env)) return "beta";
+  return "public";
+}
+
 export function isAuthorizedOwnerUid(
   uid: string | undefined,
   env: { OWNER_ADMIN_UIDS?: string },

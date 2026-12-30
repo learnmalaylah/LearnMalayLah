@@ -261,7 +261,7 @@ describe('Isolated Admin Dashboard & Production Reliability QA (Ephemeral SQLite
     expect(pubCfgJson.config.appSettings.maintenanceMode).toBe(true);
     expect(pubCfgJson.rewardedAdSsvConfigured).toBe(false);
     expect(pubCfgJson.config.advertising.liveRewardedAdsEnabled).toBe(false);
-    expect(pubCfgJson.config.aiSpeaking.maxUserAttemptsPerDay).toBe(2);
+    expect(pubCfgJson.config.aiSpeaking.maxUserAttemptsPerDay).toBe(3);
     expect(pubCfgJson.config.aiSpeaking.globalDailyNeuronBudget).toBe(8000);
 
     // Suspend temporary learner & verify server-side 403 enforcement

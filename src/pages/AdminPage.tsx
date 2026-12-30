@@ -1347,11 +1347,11 @@ export default function AdminPage() {
               </h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                 <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
-                  <span>Max Daily Speaking Attempts / User (0–2 Hard Ceiling)</span>
+                  <span>Public Daily Speaking Allowance (0–3)</span>
                   <input
                     type="number"
                     min={0}
-                    max={2}
+                    max={3}
                     className="auth-input"
                     value={configDraft.aiSpeaking.maxUserAttemptsPerDay}
                     onChange={(e) =>
@@ -1359,7 +1359,45 @@ export default function AdminPage() {
                         ...configDraft,
                         aiSpeaking: {
                           ...configDraft.aiSpeaking,
-                          maxUserAttemptsPerDay: Math.max(0, Math.min(2, Number(e.target.value))),
+                          maxUserAttemptsPerDay: Math.max(0, Math.min(3, Number(e.target.value))),
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                  <span>Private-Beta Tester Allowance (0–10)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    className="auth-input"
+                    value={configDraft.aiSpeaking.betaAttemptsPerDay ?? 10}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: {
+                          ...configDraft.aiSpeaking,
+                          betaAttemptsPerDay: Math.max(0, Math.min(10, Number(e.target.value))),
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                  <span>Verified Owner Testing Allowance (0–30)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    className="auth-input"
+                    value={configDraft.aiSpeaking.ownerAttemptsPerDay ?? 30}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: {
+                          ...configDraft.aiSpeaking,
+                          ownerAttemptsPerDay: Math.max(0, Math.min(30, Number(e.target.value))),
                         },
                       })
                     }

@@ -12,10 +12,11 @@
 
 export interface OnlineQuotaSnapshot {
   utcDay: string;
+  tier?: "public" | "beta" | "owner";
   userAttemptsUsed: number;
   userAttemptsLimit: number;
   userAttemptsRemaining: number;
-  announcedAllowance?: 0 | 1 | 2;
+  announcedAllowance?: 0 | 1 | 2 | 3;
   adaptiveEnabled?: boolean;
   speakingEnabled?: boolean;
   globalCutoffActive?: boolean;

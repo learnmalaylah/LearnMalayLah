@@ -97,3 +97,15 @@ The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding,
   2. Made Google-authenticated speaking eligibility synchronous and deterministic in `useSpeakingBetaAccess.ts` so `LessonPage.tsx` places speaking exercises at `startLesson()` without waiting for `/quota`, and keeps exercises visible when quota is exhausted with Type instead / Skip speaking.
   3. Added server-gated `OwnerSpeakingDiagnostics.tsx` panel on `LessonPage` (hidden for non-owners, zero raw tokens/PII).
 - **Verification**: 6-step suite passed (32 files / 190 tests, 0 errors).
+
+## Speaking Experience V2 & Tiered Quotas (2026-12-30)
+- **Server-Authoritative Tiered AI Speaking Allowances**:
+  - Public Google learners: **3** attempts/day (0–3 configurable in Owner Dashboard).
+  - Authorized Private-Beta testers: **10** attempts/day (0–10 configurable; server-verified via `BETA_TESTER_UIDS` / `BETA_TESTER_EMAILS`).
+  - Verified Owner: **30** attempts/day (0–30 configurable; server-verified via `OWNER_ADMIN_UIDS`).
+  - Adaptive forecasting, automatic scale-down under high demand, hard 8,000-Neuron cap, 10s audio limit, atomic reservation, and emergency kill switch all preserved.
+- **Speaking Experience V2**:
+  - Redesigned `LessonSpeakingExercise.tsx` + `SpeakingExerciseCard.css` with simplified layout (1 instruction, large phrase, Listen/Slow, central mic, discreet counter, 1 feedback card, minimal Type Instead & Skip).
+  - Distinct red ("Not quite! Try again." + word diffs + gentle SFX + 0 heart penalty), green (recognized), and neutral info (mic/silence/network errors) feedback states.
+  - Added Web Speech API basic fallback (`webSpeechFallback.ts`, exact `ms-MY` / `en-US`, local-processing preference when supported, explicit browser consent, zero Cloudflare AI calls) offered once advanced quota is exhausted, plus Advanced vs. Basic comparison in Speaking Lab.
+- **Verification**: 6-step suite passed (**33 files / 195 tests**, 0 errors). Both Cloudflare Workers (`learnmalaylah-speaking-lab-api` and `learnmalaylah`) deployed.

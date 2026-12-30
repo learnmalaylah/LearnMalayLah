@@ -14,7 +14,12 @@ export interface RuntimeConfig {
   aiSpeaking: {
     enabled: boolean;
     adaptiveEnabled: boolean;
+    /** Public Google learner daily allowance (default 3, clamped 0..3) */
     maxUserAttemptsPerDay: number;
+    /** Authorized private-beta tester daily allowance (default 10, clamped 0..10) */
+    betaAttemptsPerDay: number;
+    /** Verified owner testing daily allowance (default 30, clamped 0..30) */
+    ownerAttemptsPerDay: number;
     globalDailyNeuronBudget: number;
     emergencyDisable: boolean;
     maintenanceMessage: string;
@@ -57,7 +62,9 @@ export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
   aiSpeaking: {
     enabled: true,
     adaptiveEnabled: true,
-    maxUserAttemptsPerDay: 2,
+    maxUserAttemptsPerDay: 3,
+    betaAttemptsPerDay: 10,
+    ownerAttemptsPerDay: 30,
     globalDailyNeuronBudget: 8000,
     emergencyDisable: false,
     maintenanceMessage: '',
@@ -312,8 +319,10 @@ export function sanitizeRuntimeConfig(
         typeof ai.adaptiveEnabled === 'boolean'
           ? ai.adaptiveEnabled
           : current.aiSpeaking.adaptiveEnabled,
-      // Hard AED 0 free-tier ceilings: absolute max 2 attempts/user/day, max 8,000 Neurons/day
-      maxUserAttemptsPerDay: clampInt(ai.maxUserAttemptsPerDay, 0, 2, current.aiSpeaking.maxUserAttemptsPerDay),
+      // Hard AED 0 free-tier ceilings: Public 0-3, Beta 0-10, Owner 0-30, max 8,000 Neurons/day
+      maxUserAttemptsPerDay: clampInt(ai.maxUserAttemptsPerDay, 0, 3, current.aiSpeaking.maxUserAttemptsPerDay),
+      betaAttemptsPerDay: clampInt(ai.betaAttemptsPerDay, 0, 10, current.aiSpeaking.betaAttemptsPerDay),
+      ownerAttemptsPerDay: clampInt(ai.ownerAttemptsPerDay, 0, 30, current.aiSpeaking.ownerAttemptsPerDay),
       globalDailyNeuronBudget: clampInt(ai.globalDailyNeuronBudget, 500, 8000, current.aiSpeaking.globalDailyNeuronBudget),
       emergencyDisable:
         typeof ai.emergencyDisable === 'boolean'
@@ -411,7 +420,9 @@ export async function loadRuntimeConfig(db: D1Database): Promise<RuntimeConfig> 
       hearts: { ...DEFAULT_RUNTIME_CONFIG.hearts, ...(parsed.hearts ?? {}) },
       aiSpeaking: {
         ...mergedAi,
-        maxUserAttemptsPerDay: clampInt(mergedAi.maxUserAttemptsPerDay, 0, 2, 2),
+        maxUserAttemptsPerDay: clampInt(mergedAi.maxUserAttemptsPerDay, 0, 3, 3),
+        betaAttemptsPerDay: clampInt(mergedAi.betaAttemptsPerDay, 0, 10, 10),
+        ownerAttemptsPerDay: clampInt(mergedAi.ownerAttemptsPerDay, 0, 30, 30),
         globalDailyNeuronBudget: clampInt(mergedAi.globalDailyNeuronBudget, 500, 8000, 8000),
       },
       advertising: { ...DEFAULT_RUNTIME_CONFIG.advertising, ...(parsed.advertising ?? {}) },
@@ -459,6 +470,8 @@ async function syncSpeakingControlsToWorker(
         enabled: ai.enabled,
         adaptiveEnabled: ai.adaptiveEnabled,
         manualMaxUserAttemptsPerDay: ai.maxUserAttemptsPerDay,
+        betaMaxUserAttemptsPerDay: ai.betaAttemptsPerDay,
+        ownerMaxUserAttemptsPerDay: ai.ownerAttemptsPerDay,
         globalDailyNeuronBudget: ai.globalDailyNeuronBudget,
         emergencyDisable: ai.emergencyDisable,
         maintenanceMessage: ai.maintenanceMessage,

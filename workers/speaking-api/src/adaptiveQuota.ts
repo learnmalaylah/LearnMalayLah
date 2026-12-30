@@ -8,12 +8,21 @@
  *  - Cloudflare Workers AI Free Allocation: 10,000 Neurons / UTC day (verified Dec 2026)
  *  - Minimum Safety Reserve: >= 20% (hard cap <= 8,000 usable Neurons / day)
  *  - Model: `@cf/openai/whisper-large-v3-turbo` (46.63 Neurons / audio minute)
- *  - Absolute per-user ceiling: 2 attempts / day (only 0, 1, or 2 allowed)
+ *  - Tiered server-authorized ceilings:
+ *      - Public Google learners: default 3 attempts/day (clamped 0–3, adaptive 0–3)
+ *      - Authorized Private-Beta testers: default 10 attempts/day (clamped 0–10)
+ *      - Verified Owner: default 30 attempts/day (clamped 0–30)
+ *  - Automatically scales down ALL tiers when demand threatens the 8,000-Neuron budget.
  *  - Privacy-first: aggregates only; zero recordings, zero transcripts, zero PII.
  */
 
-export const ABSOLUTE_MAX_USER_ATTEMPTS = 2 as const;
-export const DEFAULT_USER_ATTEMPTS = 2 as const;
+export const ABSOLUTE_MAX_USER_ATTEMPTS = 3 as const;
+export const DEFAULT_USER_ATTEMPTS = 3 as const;
+export const DEFAULT_BETA_ATTEMPTS = 10 as const;
+export const MAX_BETA_ATTEMPTS = 10 as const;
+export const DEFAULT_OWNER_ATTEMPTS = 30 as const;
+export const MAX_OWNER_ATTEMPTS = 30 as const;
+
 export const CLOUDFLARE_FREE_NEURONS_PER_DAY = 10_000;
 export const MIN_SAFETY_RESERVE_RATIO = 0.2;
 export const MAX_USABLE_DAILY_NEURONS = 8_000;
@@ -23,13 +32,18 @@ export const MAX_RECORDING_SECONDS = 10;
 export const ROLLING_WINDOW_DAYS = 7;
 export const MAX_HISTORY_DAYS = 30;
 
-export type DailyAllowanceLevel = 0 | 1 | 2;
+export type SpeakingUserTier = "public" | "beta" | "owner";
+export type DailyAllowanceLevel = 0 | 1 | 2 | 3;
 
 export interface SpeakingRuntimeControls {
   enabled: boolean;
   adaptiveEnabled: boolean;
-  /** Manual ceiling per verified Google UID (strictly clamped to 0, 1, or 2). */
+  /** Public Google learner ceiling per verified UID (clamped 0..3). */
   manualMaxUserAttemptsPerDay: DailyAllowanceLevel;
+  /** Authorized private-beta tester ceiling per verified UID (clamped 0..10). */
+  betaMaxUserAttemptsPerDay: number;
+  /** Verified owner testing ceiling per verified UID (clamped 0..30). */
+  ownerMaxUserAttemptsPerDay: number;
   /** Global usable daily Neuron budget (strictly clamped to 500..8,000). */
   globalDailyNeuronBudget: number;
   /** Immediate emergency kill switch; blocks all inference before calling Workers AI. */
@@ -42,6 +56,8 @@ export const DEFAULT_SPEAKING_CONTROLS: SpeakingRuntimeControls = {
   enabled: true,
   adaptiveEnabled: true,
   manualMaxUserAttemptsPerDay: DEFAULT_USER_ATTEMPTS,
+  betaMaxUserAttemptsPerDay: DEFAULT_BETA_ATTEMPTS,
+  ownerMaxUserAttemptsPerDay: DEFAULT_OWNER_ATTEMPTS,
   globalDailyNeuronBudget: MAX_USABLE_DAILY_NEURONS,
   emergencyDisable: false,
   maintenanceMessage: "",
@@ -51,19 +67,13 @@ export const DEFAULT_SPEAKING_CONTROLS: SpeakingRuntimeControls = {
 export interface DailySpeakingMetrics {
   utcDay: string;
   uniqueUsers: number;
-  /** Accepted + rejected speaking attempts (excluding pre-inference auth failures). */
   totalAttempts: number;
   acceptedRequests: number;
   rejectedRequests: number;
-  /** Attempts denied due to user daily limit or global budget exhaustion (signals unmet demand). */
   deniedDemandAttempts: number;
-  /** Pre-inference audio validation rejections (never consume a learner attempt or Neurons). */
   validationRejectedRequests: number;
-  /** Upstream Workers AI inference errors (learner attempt refunded). */
   failedInferences: number;
-  /** Total worst-case estimated Neurons reserved across accepted attempts. */
   estimatedNeurons: number;
-  /** Conservatively reconciled actual Neuron consumption. */
   actualNeurons: number;
   totalAudioSeconds: number;
   avgDurationSec: number;
@@ -82,8 +92,10 @@ export interface AdaptiveForecast {
   predictedUsersTomorrow: number;
   predictedAttemptsAt1: number;
   predictedAttemptsAt2: number;
+  predictedAttemptsAt3: number;
   predictedNeuronsAt1: number;
   predictedNeuronsAt2: number;
+  predictedNeuronsAt3: number;
   availableDailyBudget: number;
   recommendedAllowance: DailyAllowanceLevel;
   adaptiveEnabled: boolean;
@@ -116,7 +128,18 @@ export function clampDailyAllowance(
   const rounded = Math.round(n);
   if (rounded <= 0) return 0;
   if (rounded === 1) return 1;
+  if (rounded === 2) return 2;
   return ABSOLUTE_MAX_USER_ATTEMPTS;
+}
+
+export function clampTierAllowance(
+  value: unknown,
+  max: number,
+  fallback: number,
+): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return Math.max(0, Math.min(max, Math.round(fallback)));
+  return Math.max(0, Math.min(max, Math.round(n)));
 }
 
 export function clampDailyNeuronBudget(
@@ -131,6 +154,49 @@ export function clampDailyNeuronBudget(
   );
 }
 
+/**
+ * Computes effective daily allowance for a server-verified user tier,
+ * automatically scaling down beta and owner ceilings when adaptive throttling
+ * reduces the public allowance to protect the 8,000-Neuron free-tier cap.
+ */
+export function resolveEffectiveTierAllowance(params: {
+  tier: SpeakingUserTier;
+  effectivePublicAllowance: DailyAllowanceLevel;
+  controls: SpeakingRuntimeControls;
+  serviceDisabled: boolean;
+}): number {
+  const { tier, effectivePublicAllowance, controls, serviceDisabled } = params;
+  if (serviceDisabled) return 0;
+  if (tier === "public") return effectivePublicAllowance;
+
+  const tierCeiling =
+    tier === "owner"
+      ? clampTierAllowance(
+          controls.ownerMaxUserAttemptsPerDay,
+          MAX_OWNER_ATTEMPTS,
+          DEFAULT_OWNER_ATTEMPTS,
+        )
+      : clampTierAllowance(
+          controls.betaMaxUserAttemptsPerDay,
+          MAX_BETA_ATTEMPTS,
+          DEFAULT_BETA_ATTEMPTS,
+        );
+
+  if (tierCeiling === 0) return 0;
+  if (!controls.adaptiveEnabled) return tierCeiling;
+
+  const publicCap = Math.max(1, clampDailyAllowance(controls.manualMaxUserAttemptsPerDay));
+  if (effectivePublicAllowance === 0) {
+    // High-demand pause: also pause beta & owner automatically to protect AED 0 free tier
+    return 0;
+  }
+  if (effectivePublicAllowance < publicCap) {
+    const scale = effectivePublicAllowance / publicCap;
+    return Math.max(effectivePublicAllowance, Math.floor(tierCeiling * scale));
+  }
+  return tierCeiling;
+}
+
 export function sanitizeSpeakingControls(
   incoming: Partial<SpeakingRuntimeControls> | undefined,
   current: SpeakingRuntimeControls = DEFAULT_SPEAKING_CONTROLS,
@@ -140,6 +206,16 @@ export function sanitizeSpeakingControls(
     return {
       ...current,
       manualMaxUserAttemptsPerDay: clampDailyAllowance(current.manualMaxUserAttemptsPerDay),
+      betaMaxUserAttemptsPerDay: clampTierAllowance(
+        current.betaMaxUserAttemptsPerDay,
+        MAX_BETA_ATTEMPTS,
+        DEFAULT_BETA_ATTEMPTS,
+      ),
+      ownerMaxUserAttemptsPerDay: clampTierAllowance(
+        current.ownerMaxUserAttemptsPerDay,
+        MAX_OWNER_ATTEMPTS,
+        DEFAULT_OWNER_ATTEMPTS,
+      ),
       globalDailyNeuronBudget: clampDailyNeuronBudget(current.globalDailyNeuronBudget),
     };
   }
@@ -154,6 +230,16 @@ export function sanitizeSpeakingControls(
     manualMaxUserAttemptsPerDay: clampDailyAllowance(
       incoming.manualMaxUserAttemptsPerDay,
       clampDailyAllowance(current.manualMaxUserAttemptsPerDay),
+    ),
+    betaMaxUserAttemptsPerDay: clampTierAllowance(
+      incoming.betaMaxUserAttemptsPerDay,
+      MAX_BETA_ATTEMPTS,
+      current.betaMaxUserAttemptsPerDay ?? DEFAULT_BETA_ATTEMPTS,
+    ),
+    ownerMaxUserAttemptsPerDay: clampTierAllowance(
+      incoming.ownerMaxUserAttemptsPerDay,
+      MAX_OWNER_ATTEMPTS,
+      current.ownerMaxUserAttemptsPerDay ?? DEFAULT_OWNER_ATTEMPTS,
     ),
     globalDailyNeuronBudget: clampDailyNeuronBudget(
       incoming.globalDailyNeuronBudget,
@@ -181,7 +267,7 @@ export interface AdaptiveForecastParams {
 }
 
 /**
- * Computes tomorrow's conservative demand forecast and recommended allowance (0, 1, or 2)
+ * Computes tomorrow's conservative demand forecast and recommended public allowance (0, 1, 2, or 3)
  * using rolling 7-day history + today's live demand (so sudden spikes today protect tomorrow).
  */
 export function computeAdaptiveForecast(
@@ -199,7 +285,6 @@ export function computeAdaptiveForecast(
   const availableDailyBudget = clampDailyNeuronBudget(controls.globalDailyNeuronBudget);
   const manualCap = clampDailyAllowance(controls.manualMaxUserAttemptsPerDay);
 
-  // Combine up to last 7 completed days plus today if today has any activity or is the only day.
   const sortedHistory = [...history].sort((a, b) => a.utcDay.localeCompare(b.utcDay));
   const recentCompleted = sortedHistory.slice(-ROLLING_WINDOW_DAYS);
   const windowDays: DailySpeakingMetrics[] = [...recentCompleted];
@@ -216,7 +301,6 @@ export function computeAdaptiveForecast(
 
   const windowDaysUsed = windowDays.length;
 
-  // 1. Conservative Neurons per attempt
   let totalAccepted = 0;
   let totalActualNeurons = 0;
   let totalAudioSec = 0;
@@ -237,7 +321,6 @@ export function computeAdaptiveForecast(
   const observedAvgNeurons =
     totalAccepted > 0 ? totalActualNeurons / totalAccepted : minNeuronsPerCall;
   const durationBasedNeurons = (avgDurationSec / 60) * neuronsPerAudioMinute;
-  // Blend with +15% safety margin and never go below the worst-case floor (`minNeuronsPerCall`).
   const conservativeNeuronsPerAttempt = Number(
     Math.max(
       minNeuronsPerCall,
@@ -246,7 +329,6 @@ export function computeAdaptiveForecast(
     ).toFixed(2),
   );
 
-  // 2. Rolling 7-day user demand, peak, denied demand, and growth slope
   const userCounts = windowDays.map((d) => d.uniqueUsers);
   const rolling7dAvgUsers =
     windowDaysUsed > 0
@@ -255,7 +337,6 @@ export function computeAdaptiveForecast(
   const rolling7dPeakUsers = userCounts.length > 0 ? Math.max(...userCounts) : 0;
   const latestUsers = userCounts.length > 0 ? userCounts[userCounts.length - 1] : 0;
 
-  // Detect positive growth velocity across the rolling window (recent half vs earlier half)
   let growthSlope = 0;
   if (userCounts.length >= 2) {
     const split = Math.floor(userCounts.length / 2);
@@ -266,12 +347,9 @@ export function computeAdaptiveForecast(
     growthSlope = Math.max(0, recentAvg - earlierAvg);
   }
 
-  // Factor in suppressed demand if users hit global cutoffs or quota walls
   const avgDeniedPerDay = windowDaysUsed > 0 ? totalDeniedDemand / windowDaysUsed : 0;
   const suppressedUserEquiv = avgDeniedPerDay > 0 ? Math.ceil(avgDeniedPerDay / 2) : 0;
 
-  // Conservative user forecast: anchor to highest of mean, 85% of peak, or latest day,
-  // then add a growth cushion (at least +25%, trend amplification, or +5 new users).
   const baseUsers = Math.max(
     rolling7dAvgUsers,
     rolling7dPeakUsers * 0.85,
@@ -285,7 +363,6 @@ export function computeAdaptiveForecast(
     baseUsers + growthCushion + suppressedUserEquiv,
   );
 
-  // Conservative utilization factor (always assume at least 85% of allowed attempts are used)
   const observedUtilization =
     windowDaysUsed > 0
       ? windowDays.reduce((acc, d) => {
@@ -298,14 +375,17 @@ export function computeAdaptiveForecast(
 
   const predictedAttemptsAt1 = Math.ceil(predictedUsersTomorrow * 1 * utilizationFactor);
   const predictedAttemptsAt2 = Math.ceil(predictedUsersTomorrow * 2 * utilizationFactor);
+  const predictedAttemptsAt3 = Math.ceil(predictedUsersTomorrow * 3 * utilizationFactor);
   const predictedNeuronsAt1 = Number(
     (predictedAttemptsAt1 * conservativeNeuronsPerAttempt).toFixed(2),
   );
   const predictedNeuronsAt2 = Number(
     (predictedAttemptsAt2 * conservativeNeuronsPerAttempt).toFixed(2),
   );
+  const predictedNeuronsAt3 = Number(
+    (predictedAttemptsAt3 * conservativeNeuronsPerAttempt).toFixed(2),
+  );
 
-  // Target <= 90% of usable daily budget (which is itself <= 80% of Cloudflare's 10,000 free tier)
   const safeForecastCeiling = availableDailyBudget * 0.9;
 
   let recommendedAllowance: DailyAllowanceLevel;
@@ -323,12 +403,15 @@ export function computeAdaptiveForecast(
     recommendedAllowance = manualCap;
     reason = `Adaptive mode is off; holding manual limit of ${manualCap} attempt${manualCap === 1 ? "" : "s"}/user/day (global ${availableDailyBudget} Neuron safety cutoff still active).`;
   } else {
-    if (manualCap >= 2 && predictedNeuronsAt2 <= safeForecastCeiling) {
+    if (manualCap >= 3 && predictedNeuronsAt3 <= safeForecastCeiling) {
+      recommendedAllowance = 3;
+      reason = `Healthy free-tier capacity: forecasted ${predictedUsersTomorrow} users × 3 attempts (~${Math.round(predictedNeuronsAt3)} Neurons) fits safely inside the ${availableDailyBudget} Neuron daily cap.`;
+    } else if (manualCap >= 2 && predictedNeuronsAt2 <= safeForecastCeiling) {
       recommendedAllowance = 2;
-      reason = `Healthy free-tier capacity: forecasted ${predictedUsersTomorrow} users × 2 attempts (~${Math.round(predictedNeuronsAt2)} Neurons) fits safely inside the ${availableDailyBudget} Neuron daily cap.`;
+      reason = `Forecasted demand (${predictedUsersTomorrow} users) fits safely at 2 attempts/user (~${Math.round(predictedNeuronsAt2)} Neurons) within the ${availableDailyBudget} Neuron daily cap.`;
     } else if (manualCap >= 1 && predictedNeuronsAt1 <= safeForecastCeiling) {
       recommendedAllowance = 1;
-      reason = `Demand forecast (${predictedUsersTomorrow} users, ~${Math.round(predictedNeuronsAt2)} Neurons at 2/day) exceeds the safe 2-attempt ceiling — stepping down to 1 attempt/user tomorrow (~${Math.round(predictedNeuronsAt1)} Neurons).`;
+      reason = `Demand forecast (${predictedUsersTomorrow} users, ~${Math.round(predictedNeuronsAt2)} Neurons at 2/day) exceeds the safe ceiling — stepping down to 1 attempt/user tomorrow (~${Math.round(predictedNeuronsAt1)} Neurons).`;
     } else {
       recommendedAllowance = 0;
       reason = `High forecasted demand (${predictedUsersTomorrow} users, ~${Math.round(predictedNeuronsAt1)} Neurons even at 1/day) exceeds the safe ${Math.round(safeForecastCeiling)} Neuron target — pausing tomorrow's speaking allowance to protect AED 0 free tier.`;
@@ -345,8 +428,10 @@ export function computeAdaptiveForecast(
     predictedUsersTomorrow,
     predictedAttemptsAt1,
     predictedAttemptsAt2,
+    predictedAttemptsAt3,
     predictedNeuronsAt1,
     predictedNeuronsAt2,
+    predictedNeuronsAt3,
     availableDailyBudget,
     recommendedAllowance,
     adaptiveEnabled: controls.adaptiveEnabled,

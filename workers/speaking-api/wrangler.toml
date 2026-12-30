@@ -21,7 +21,9 @@ new_sqlite_classes = ["QuotaGuardDO"]
 
 [vars]
 # Adaptive free-tier defaults (AED 0 strictly enforced)
-MAX_USER_ATTEMPTS_PER_DAY = "2"
+MAX_USER_ATTEMPTS_PER_DAY = "3"
+BETA_USER_ATTEMPTS_PER_DAY = "10"
+OWNER_USER_ATTEMPTS_PER_DAY = "30"
 MAX_AUDIO_SECONDS = "10"
 MAX_AUDIO_BYTES = "262144"
 MAX_COMPRESSED_AUDIO_BYTES = "131072"

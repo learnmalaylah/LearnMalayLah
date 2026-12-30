@@ -19,6 +19,7 @@ import {
   authenticateRequest,
   AuthError,
   isAuthorizedOwnerUid,
+  resolveUserSpeakingTier,
   verifyFirebaseIdToken,
   verifyInternalServiceKey,
 } from "./auth";
@@ -29,7 +30,11 @@ import {
 } from "./audioValidation";
 import {
   ABSOLUTE_MAX_USER_ATTEMPTS,
+  DEFAULT_BETA_ATTEMPTS,
+  DEFAULT_OWNER_ATTEMPTS,
   DEFAULT_QUOTA_CONFIG,
+  MAX_BETA_ATTEMPTS,
+  MAX_OWNER_ATTEMPTS,
   QuotaGuardDO,
   type QuotaConfig,
   type QuotaStatusSnapshot,
@@ -59,6 +64,8 @@ export interface WorkerEnv {
     get(id: unknown): { fetch(input: RequestInfo, init?: RequestInit): Promise<Response> };
   };
   MAX_USER_ATTEMPTS_PER_DAY?: string;
+  BETA_USER_ATTEMPTS_PER_DAY?: string;
+  OWNER_USER_ATTEMPTS_PER_DAY?: string;
   MAX_AUDIO_SECONDS?: string;
   MAX_AUDIO_BYTES?: string;
   MAX_COMPRESSED_AUDIO_BYTES?: string;
@@ -96,8 +103,20 @@ function parseQuotaConfig(env: WorkerEnv): QuotaConfig {
     ? Math.max(0, Math.min(ABSOLUTE_MAX_USER_ATTEMPTS, Math.round(rawMaxUser)))
     : ABSOLUTE_MAX_USER_ATTEMPTS;
 
+  const rawBeta = Number(env.BETA_USER_ATTEMPTS_PER_DAY ?? DEFAULT_BETA_ATTEMPTS);
+  const clampedBeta = Number.isFinite(rawBeta)
+    ? Math.max(0, Math.min(MAX_BETA_ATTEMPTS, Math.round(rawBeta)))
+    : DEFAULT_BETA_ATTEMPTS;
+
+  const rawOwner = Number(env.OWNER_USER_ATTEMPTS_PER_DAY ?? DEFAULT_OWNER_ATTEMPTS);
+  const clampedOwner = Number.isFinite(rawOwner)
+    ? Math.max(0, Math.min(MAX_OWNER_ATTEMPTS, Math.round(rawOwner)))
+    : DEFAULT_OWNER_ATTEMPTS;
+
   return {
     maxUserAttemptsPerDay: clampedMaxUser,
+    betaMaxUserAttemptsPerDay: clampedBeta,
+    ownerMaxUserAttemptsPerDay: clampedOwner,
     maxAudioSeconds: Number(
       env.MAX_AUDIO_SECONDS ?? DEFAULT_QUOTA_CONFIG.maxAudioSeconds,
     ),
@@ -234,6 +253,8 @@ export default {
           betaRestricted: env.REQUIRE_BETA_ALLOWLIST === "true",
           limits: {
             maxUserAttemptsPerDay: config.maxUserAttemptsPerDay,
+            betaMaxUserAttemptsPerDay: config.betaMaxUserAttemptsPerDay,
+            ownerMaxUserAttemptsPerDay: config.ownerMaxUserAttemptsPerDay,
             maxAudioSeconds: config.maxAudioSeconds,
             maxAudioBytes: Number(env.MAX_AUDIO_BYTES ?? 262_144),
             maxCompressedAudioBytes: Number(env.MAX_COMPRESSED_AUDIO_BYTES ?? 131_072),
@@ -312,8 +333,10 @@ export default {
     if (url.pathname === "/quota" && request.method === "GET") {
       try {
         const user = await authenticateRequest(request, env);
+        const tier = resolveUserSpeakingTier(user, env);
         const snapshot = await callQuotaDO<QuotaStatusSnapshot>(env, "/status", {
           userId: user.uid,
+          tier,
           config,
         });
         return jsonResponse({ quota: snapshot }, 200, headers);
@@ -348,12 +371,14 @@ export default {
     if (url.pathname === "/transcribe" && request.method === "POST") {
       const started = Date.now();
       let userUid = "";
+      let userTier: "owner" | "beta" | "public";
       let reservedNeurons = 0;
       let inferenceInvoked = false;
 
       try {
         const user = await authenticateRequest(request, env);
         userUid = user.uid;
+        userTier = resolveUserSpeakingTier(user, env);
 
         const langParam = (url.searchParams.get("lang") ?? "ms").toLowerCase();
         const language: "ms" | "en" = langParam === "en" ? "en" : "ms";
@@ -369,6 +394,7 @@ export default {
         // Atomic pre-inference reservation inside serialized QuotaGuardDO (fails closed on DO error)
         const decision = await callQuotaDO<ReserveDecision>(env, "/reserve", {
           userId: user.uid,
+          tier: userTier,
           estimatedDurationSec: validated.estimatedDurationSec,
           fingerprint: validated.fingerprint,
           config,
@@ -420,6 +446,7 @@ export default {
           "/settle",
           {
             userId: user.uid,
+            tier: userTier,
             reservedNeurons,
             actualDurationSec,
             reportedNeurons,

@@ -20,9 +20,13 @@
 import {
   ABSOLUTE_MAX_USER_ATTEMPTS,
   CLOUDFLARE_FREE_NEURONS_PER_DAY,
+  DEFAULT_BETA_ATTEMPTS,
+  DEFAULT_OWNER_ATTEMPTS,
   DEFAULT_SPEAKING_CONTROLS,
   DEFAULT_USER_ATTEMPTS,
+  MAX_BETA_ATTEMPTS,
   MAX_HISTORY_DAYS,
+  MAX_OWNER_ATTEMPTS,
   MAX_RECORDING_SECONDS,
   MAX_USABLE_DAILY_NEURONS,
   MIN_SAFETY_RESERVE_RATIO,
@@ -30,25 +34,34 @@ import {
   WHISPER_TURBO_NEURONS_PER_MINUTE,
   clampDailyAllowance,
   clampDailyNeuronBudget,
+  clampTierAllowance,
   computeAdaptiveForecast,
+  resolveEffectiveTierAllowance,
   sanitizeSpeakingControls,
   type DailyAllowanceLevel,
   type DailySpeakingMetrics,
   type SpeakingAnalyticsReport,
   type SpeakingRuntimeControls,
+  type SpeakingUserTier,
 } from "./adaptiveQuota";
 
 export {
   ABSOLUTE_MAX_USER_ATTEMPTS,
   CLOUDFLARE_FREE_NEURONS_PER_DAY,
+  DEFAULT_BETA_ATTEMPTS,
+  DEFAULT_OWNER_ATTEMPTS,
   DEFAULT_SPEAKING_CONTROLS,
+  MAX_BETA_ATTEMPTS,
+  MAX_OWNER_ATTEMPTS,
   MAX_USABLE_DAILY_NEURONS,
   computeAdaptiveForecast,
+  resolveEffectiveTierAllowance,
   sanitizeSpeakingControls,
   type DailyAllowanceLevel,
   type DailySpeakingMetrics,
   type SpeakingAnalyticsReport,
   type SpeakingRuntimeControls,
+  type SpeakingUserTier,
 };
 
 export const SPEAKING_EXHAUSTED_FRIENDLY_MESSAGE =
@@ -56,6 +69,8 @@ export const SPEAKING_EXHAUSTED_FRIENDLY_MESSAGE =
 
 export interface QuotaConfig {
   maxUserAttemptsPerDay: number;
+  betaMaxUserAttemptsPerDay?: number;
+  ownerMaxUserAttemptsPerDay?: number;
   maxAudioSeconds: number;
   dailyNeuronLimit: number;
   neuronReserveRatio: number;
@@ -74,6 +89,8 @@ export interface QuotaConfig {
 
 export const DEFAULT_QUOTA_CONFIG: QuotaConfig = {
   maxUserAttemptsPerDay: DEFAULT_USER_ATTEMPTS,
+  betaMaxUserAttemptsPerDay: DEFAULT_BETA_ATTEMPTS,
+  ownerMaxUserAttemptsPerDay: DEFAULT_OWNER_ATTEMPTS,
   maxAudioSeconds: MAX_RECORDING_SECONDS,
   dailyNeuronLimit: CLOUDFLARE_FREE_NEURONS_PER_DAY,
   neuronReserveRatio: MIN_SAFETY_RESERVE_RATIO,
@@ -123,6 +140,7 @@ export interface PersistedQuotaStore {
 
 export interface QuotaStatusSnapshot {
   utcDay: string;
+  tier?: SpeakingUserTier;
   userAttemptsUsed: number;
   userAttemptsLimit: number;
   userAttemptsRemaining: number;
@@ -282,6 +300,16 @@ export class QuotaTracker {
       manualMaxUserAttemptsPerDay: clampDailyAllowance(
         mergedConfig.maxUserAttemptsPerDay,
         DEFAULT_USER_ATTEMPTS,
+      ),
+      betaMaxUserAttemptsPerDay: clampTierAllowance(
+        mergedConfig.betaMaxUserAttemptsPerDay,
+        MAX_BETA_ATTEMPTS,
+        DEFAULT_BETA_ATTEMPTS,
+      ),
+      ownerMaxUserAttemptsPerDay: clampTierAllowance(
+        mergedConfig.ownerMaxUserAttemptsPerDay,
+        MAX_OWNER_ATTEMPTS,
+        DEFAULT_OWNER_ATTEMPTS,
       ),
       globalDailyNeuronBudget: Math.min(MAX_USABLE_DAILY_NEURONS, envUsable),
       emergencyDisable: mergedConfig.emergencyDisable,
@@ -443,7 +471,20 @@ export class QuotaTracker {
     this.state.rejectedRequests += 1;
   }
 
-  getSnapshot(userId: string, nowMs = Date.now()): QuotaStatusSnapshot {
+  private effectiveAllowanceForTier(tier: SpeakingUserTier = "public"): number {
+    return resolveEffectiveTierAllowance({
+      tier,
+      effectivePublicAllowance: this.effectiveAllowanceToday(),
+      controls: this.controls,
+      serviceDisabled: this.isServiceDisabled(),
+    });
+  }
+
+  getSnapshot(
+    userId: string,
+    nowMs = Date.now(),
+    tier: SpeakingUserTier = "public",
+  ): QuotaStatusSnapshot {
     this.rolloverIfNeeded(nowMs);
     const user = this.state.users[userId];
     const usable = this.effectiveDailyBudget();
@@ -454,11 +495,12 @@ export class QuotaTracker {
     const minCallCost = estimateNeurons(1, this.config);
     const globalCutoffActive =
       this.state.globalCutoffTriggered || remainingNeurons < minCallCost;
-    const effectiveLimit = this.effectiveAllowanceToday();
+    const effectiveLimit = this.effectiveAllowanceForTier(tier);
     const userUsed = user?.attempts ?? 0;
 
     return {
       utcDay: this.state.utcDay,
+      tier,
       userAttemptsUsed: userUsed,
       userAttemptsLimit: effectiveLimit,
       userAttemptsRemaining: globalCutoffActive
@@ -529,6 +571,7 @@ export class QuotaTracker {
     estimatedDurationSec: number,
     fingerprint: string,
     nowMs = Date.now(),
+    tier: SpeakingUserTier = "public",
   ): ReserveDecision {
     this.rolloverIfNeeded(nowMs);
 
@@ -542,7 +585,7 @@ export class QuotaTracker {
           this.controls.maintenanceMessage ||
           "Online speaking practice is temporarily paused. You can still continue with Type instead or Skip speaking!",
         fallback: "typed",
-        snapshot: this.getSnapshot(userId, nowMs),
+        snapshot: this.getSnapshot(userId, nowMs, tier),
       };
     }
 
@@ -579,7 +622,7 @@ export class QuotaTracker {
         retryAfterSec: Math.ceil(
           (this.config.dedupWindowMs - (nowMs - user.lastFingerprintAtMs)) / 1000,
         ),
-        snapshot: this.getSnapshot(userId, nowMs),
+        snapshot: this.getSnapshot(userId, nowMs, tier),
       };
     }
 
@@ -597,7 +640,7 @@ export class QuotaTracker {
         retryAfterSec: Math.ceil(
           (this.config.minSubmitIntervalMs - (nowMs - user.lastSubmitAtMs)) / 1000,
         ),
-        snapshot: this.getSnapshot(userId, nowMs),
+        snapshot: this.getSnapshot(userId, nowMs, tier),
       };
     }
 
@@ -612,11 +655,11 @@ export class QuotaTracker {
           "Another speaking check is already in progress for your account. Please wait a moment.",
         fallback: "retry_later",
         retryAfterSec: 2,
-        snapshot: this.getSnapshot(userId, nowMs),
+        snapshot: this.getSnapshot(userId, nowMs, tier),
       };
     }
 
-    const effectiveLimit = this.effectiveAllowanceToday();
+    const effectiveLimit = this.effectiveAllowanceForTier(tier);
     if (user.attempts >= effectiveLimit) {
       this.state.rejectedRequests += 1;
       this.state.deniedDemandAttempts += 1;
@@ -626,7 +669,7 @@ export class QuotaTracker {
         code: "USER_QUOTA_EXHAUSTED",
         message: SPEAKING_EXHAUSTED_FRIENDLY_MESSAGE,
         fallback: "typed",
-        snapshot: this.getSnapshot(userId, nowMs),
+        snapshot: this.getSnapshot(userId, nowMs, tier),
       };
     }
 
@@ -690,6 +733,7 @@ export class QuotaTracker {
     inferenceInvoked?: boolean;
     succeeded: boolean;
     nowMs?: number;
+    tier?: SpeakingUserTier;
   }): QuotaStatusSnapshot {
     const nowMs = params.nowMs ?? Date.now();
     this.rolloverIfNeeded(nowMs);
@@ -742,7 +786,7 @@ export class QuotaTracker {
       }
     }
 
-    return this.getSnapshot(params.userId, nowMs);
+    return this.getSnapshot(params.userId, nowMs, params.tier ?? "public");
   }
 }
 
@@ -786,10 +830,14 @@ export class QuotaGuardDO {
     const config = (body.config ?? {}) as Partial<QuotaConfig>;
     const tracker = await this.loadTracker(config);
 
+    const tier: SpeakingUserTier =
+      body.tier === "owner" || body.tier === "beta" ? body.tier : "public";
+
     if (url.pathname === "/status") {
       const snapshot = tracker.getSnapshot(
         String(body.userId ?? ""),
         typeof body.nowMs === "number" ? body.nowMs : undefined,
+        tier,
       );
       return Response.json(snapshot);
     }
@@ -800,6 +848,7 @@ export class QuotaGuardDO {
         Number(body.estimatedDurationSec ?? MAX_RECORDING_SECONDS),
         String(body.fingerprint ?? ""),
         typeof body.nowMs === "number" ? body.nowMs : undefined,
+        tier,
       );
       await this.persist(tracker);
       return Response.json(decision);
@@ -820,6 +869,7 @@ export class QuotaGuardDO {
         inferenceInvoked: Boolean(body.inferenceInvoked),
         succeeded: Boolean(body.succeeded),
         nowMs: typeof body.nowMs === "number" ? body.nowMs : undefined,
+        tier,
       });
       await this.persist(tracker);
       return Response.json(snapshot);

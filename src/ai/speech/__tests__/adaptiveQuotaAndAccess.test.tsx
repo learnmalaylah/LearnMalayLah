@@ -176,7 +176,7 @@ describe("Adaptive Free-Tier AI Speaking Quota Algorithm", () => {
       history: [],
       controls: DEFAULT_SPEAKING_CONTROLS,
     });
-    expect(cold.recommendedAllowance).toBe(2);
+    expect(cold.recommendedAllowance).toBe(3);
 
     const moderate = computeAdaptiveForecast({
       history: [
@@ -215,7 +215,7 @@ describe("Adaptive Free-Tier AI Speaking Quota Algorithm", () => {
     const day1 = Date.UTC(2026, 11, 29, 10, 0, 0);
     const tracker = new QuotaTracker(
       {
-        maxUserAttemptsPerDay: 10, // Attempts to exceed absolute ceiling -> must clamp to 2!
+        maxUserAttemptsPerDay: 10, // Attempts to exceed public ceiling -> must clamp to 3!
         dailyNeuronLimit: 10_000,
         neuronReserveRatio: 0.2,
         minSubmitIntervalMs: 0,
@@ -224,8 +224,8 @@ describe("Adaptive Free-Tier AI Speaking Quota Algorithm", () => {
       day1,
     );
 
-    // Absolute ceiling of 2 enforced
-    expect(tracker.getSnapshot("u-1", day1).userAttemptsLimit).toBe(2);
+    // Public ceiling of 3 enforced
+    expect(tracker.getSnapshot("u-1", day1).userAttemptsLimit).toBe(3);
 
     // Manually shrink global budget to 18 Neurons -> enough for 2 attempts (2 * 7.77 = 15.54), 3rd triggers global cutoff!
     tracker.updateControls({ globalDailyNeuronBudget: 500 }, day1);
