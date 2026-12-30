@@ -1,4 +1,5 @@
 import type { Exercise } from '../curriculum/types';
+import type { MistakeCategory } from '../storage/types';
 
 export interface EvaluationResult {
   isCorrect: boolean;
@@ -8,6 +9,12 @@ export interface EvaluationResult {
   acceptedWithTypo?: boolean;
   /** Discreet correction shown when acceptedWithTypo is true */
   typoCorrection?: string;
+  /** Deterministic category for wrong answers (used by Smart Review & diagnostic UI) */
+  mistakeCategory?: MistakeCategory;
+  /** Beginner-friendly explanation of why an answer was incorrect */
+  diagnosticExplanation?: string;
+  /** Short example showing correct natural Malaysian usage */
+  correctExample?: string;
 }
 
 export interface TextEvaluationOptions {
@@ -203,6 +210,120 @@ function measurePhraseTypoDistance(normalizedInput: string, normalizedExpected: 
   return totalEdits > 0 ? totalEdits : null;
 }
 
+const CONFUSABLE_PAIR_NOTES: Record<string, string> = {
+  'kita|kami': '"Kita" means "we" (including the listener), while "kami" means "we" (excluding the listener).',
+  'air|ais': '"Air" means "water", while "ais" means "ice".',
+  'nak|tak': '"Nak" is casual for "want", while "tak" is casual for "not / no".',
+  'mahu|tahu': '"Mahu" means "want", while "tahu" means "know".',
+  'kiri|kari': '"Kiri" means "left", while "kari" means "curry".',
+  'panas|penat': '"Panas" means "hot", while "penat" means "tired".',
+  'manis|masin': '"Manis" means "sweet", while "masin" means "salty".',
+  'baru|biru': '"Baru" means "new / just now", while "biru" means "blue".',
+  'sini|sana': '"Sini" means "here", while "sana" means "over there".',
+  'ini|itu': '"Ini" means "this", while "itu" means "that".',
+  'beli|beri': '"Beli" means "to buy", while "beri" means "to give".',
+  'mahal|mahu': '"Mahal" means "expensive", while "mahu" means "want".',
+  'hari|hati': '"Hari" means "day", while "hati" means "heart / careful".',
+  'jalan|jangan': '"Jalan" means "road / walk", while "jangan" means "don\'t".',
+};
+
+const FORMAL_INFORMAL_MAP: ReadonlyArray<readonly [string, string, string]> = [
+  ['mahu', 'nak', '"Mahu" is standard/formal Malay for "want", while "nak" is everyday conversational Malay.'],
+  ['tidak', 'tak', '"Tidak" is standard/formal Malay for "no/not", while "tak" is everyday conversational Malay.'],
+  ['hendak', 'nak', '"Hendak" is formal Malay for "want", while "nak" is everyday Malaysian speech.'],
+  ['anda', 'awak', '"Anda" is polite formal "you", while "awak" is friendly everyday "you".'],
+  ['saya', 'aku', '"Saya" is polite/neutral "I", while "aku" is only used with very close friends.'],
+  ['bolehkah', 'boleh', '"Bolehkah" is formal question form, while "boleh...?" is natural in everyday conversation.'],
+];
+
+function lookupConfusableNote(a: string, b: string): string | null {
+  return CONFUSABLE_PAIR_NOTES[`${a}|${b}`] ?? CONFUSABLE_PAIR_NOTES[`${b}|${a}`] ?? null;
+}
+
+export function diagnoseTextMistake(
+  userInput: string,
+  standardAnswer: string,
+): {
+  mistakeCategory: MistakeCategory;
+  diagnosticExplanation: string;
+  correctExample: string;
+} {
+  const inWords = normalizeAnswer(userInput).split(' ').filter(Boolean);
+  const expWords = normalizeAnswer(standardAnswer).split(' ').filter(Boolean);
+  const example = `Example: "${standardAnswer}"`;
+
+  // 1. Check meaning-changing protected word pairs first
+  const minLen = Math.min(inWords.length, expWords.length);
+  for (let i = 0; i < minLen; i += 1) {
+    if (inWords[i] !== expWords[i] && isProtectedConfusablePair(inWords[i], expWords[i])) {
+      const note =
+        lookupConfusableNote(inWords[i], expWords[i]) ??
+        `"${inWords[i]}" and "${expWords[i]}" are two different words with different meanings.`;
+      return {
+        mistakeCategory: 'spelling',
+        diagnosticExplanation: `Watch out for meaning-changing spelling: ${note}`,
+        correctExample: example,
+      };
+    }
+  }
+
+  // 2. Check formal vs. informal register swap
+  for (const [formal, casual, note] of FORMAL_INFORMAL_MAP) {
+    const inHasFormal = inWords.includes(formal);
+    const inHasCasual = inWords.includes(casual);
+    const expHasFormal = expWords.includes(formal);
+    const expHasCasual = expWords.includes(casual);
+    if ((inHasFormal && expHasCasual) || (inHasCasual && expHasFormal)) {
+      return {
+        mistakeCategory: 'register',
+        diagnosticExplanation: `Register note: ${note}`,
+        correctExample: example,
+      };
+    }
+  }
+
+  // 3. Check word order (same words, different sequence)
+  if (inWords.length > 1 && inWords.length === expWords.length) {
+    const sortedIn = [...inWords].sort().join(' ');
+    const sortedExp = [...expWords].sort().join(' ');
+    if (sortedIn === sortedExp) {
+      return {
+        mistakeCategory: 'word-order',
+        diagnosticExplanation:
+          'You have the right words, but check the word order! In Malay, describing words usually come after the noun (e.g., "teh panas" = hot tea).',
+        correctExample: example,
+      };
+    }
+  }
+
+  // 4. Check missing words
+  const missing = expWords.filter((w) => !inWords.includes(w));
+  if (inWords.length < expWords.length && missing.length > 0) {
+    return {
+      mistakeCategory: 'missing-words',
+      diagnosticExplanation: `Almost there — your answer is missing ${missing.length === 1 ? `the word "${missing[0]}"` : `${missing.length} words (${missing.slice(0, 3).join(', ')})`}.`,
+      correctExample: example,
+    };
+  }
+
+  // 5. Wrong vocabulary / mismatch
+  const firstWrong = inWords.find((w) => !expWords.includes(w));
+  const firstExpected = missing[0];
+  if (firstWrong && firstExpected) {
+    return {
+      mistakeCategory: 'vocab',
+      diagnosticExplanation: `Use "${firstExpected}" instead of "${firstWrong}" in this phrase.`,
+      correctExample: example,
+    };
+  }
+
+  return {
+    mistakeCategory: 'vocab',
+    diagnosticExplanation: `Compare your answer with the natural Malaysian phrase: "${standardAnswer}".`,
+    correctExample: example,
+  };
+}
+
 export function evaluateTextAnswer(
   userInput: string,
   standardAnswer: string,
@@ -262,9 +383,13 @@ export function evaluateTextAnswer(
     }
   }
 
+  const diag = diagnoseTextMistake(userInput, standardAnswer);
   return {
     isCorrect: false,
     feedbackTitle: 'Not quite yet — take a look below.',
+    mistakeCategory: diag.mistakeCategory,
+    diagnosticExplanation: diag.diagnosticExplanation,
+    correctExample: diag.correctExample,
   };
 }
 
@@ -281,9 +406,35 @@ export function evaluateExerciseResponse(
     case 'dialogue-choice': {
       const selectedId = typeof response === 'string' ? response : '';
       const isCorrect = selectedId === exercise.correctOptionId;
+      if (isCorrect) {
+        return {
+          isCorrect: true,
+          feedbackTitle: 'Correct!',
+        };
+      }
+      const correctOpt = exercise.options.find((o) => o.id === exercise.correctOptionId);
+      const isListening =
+        exercise.type === 'listening' ||
+        exercise.type === 'guided-listening' ||
+        exercise.type === 'audio-to-picture';
+      const isGrammarHint =
+        exercise.explanation.toLowerCase().includes('order') ||
+        exercise.explanation.toLowerCase().includes('grammar') ||
+        exercise.explanation.toLowerCase().includes('pronoun');
+      const mistakeCategory: MistakeCategory = isListening
+        ? 'listening'
+        : isGrammarHint
+          ? 'grammar'
+          : 'vocab';
+      const diagnosticExplanation = isListening
+        ? 'Listen again at Slow speed (0.72×) to catch the key sounds clearly.'
+        : exercise.explanation;
       return {
-        isCorrect,
-        feedbackTitle: isCorrect ? 'Correct!' : 'Not quite yet — here is why.',
+        isCorrect: false,
+        feedbackTitle: 'Not quite yet — here is why.',
+        mistakeCategory,
+        diagnosticExplanation,
+        correctExample: correctOpt ? `Correct choice: "${correctOpt.label}"` : undefined,
       };
     }
     case 'fill-blank': {
@@ -295,9 +446,13 @@ export function evaluateExerciseResponse(
     }
     case 'sentence-builder': {
       const assembled = Array.isArray(response) ? response.join(' ') : String(response);
-      return evaluateTextAnswer(assembled, exercise.standardAnswer, exercise.acceptedVariants, {
+      const res = evaluateTextAnswer(assembled, exercise.standardAnswer, exercise.acceptedVariants, {
         allowTypos: false,
       });
+      if (!res.isCorrect && !res.mistakeCategory) {
+        res.mistakeCategory = 'word-order';
+      }
+      return res;
     }
     case 'translation':
     case 'vocab-recall':
@@ -315,7 +470,12 @@ export function evaluateExerciseResponse(
       return {
         isCorrect: allMatched,
         feedbackTitle: allMatched ? 'All pairs matched!' : 'Some pairs do not match yet.',
+        mistakeCategory: allMatched ? undefined : 'vocab',
+        diagnosticExplanation: allMatched
+          ? undefined
+          : 'Check each Malaysian word against its exact English meaning before trying again.',
       };
     }
   }
 }
+

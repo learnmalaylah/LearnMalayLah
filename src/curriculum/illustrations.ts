@@ -417,6 +417,116 @@ export const ILLUSTRATION_CATALOG: Record<string, IllustrationAsset> = {
     '#0369A1',
     'Clean friendly teal restroom wayfinding sign icon',
   ),
+
+  // Phase 5 — Expanded Malaysian Vocabulary Illustrations
+  'mee-goreng': makeAsset(
+    'mee-goreng',
+    'food-drinks',
+    'Mee Goreng',
+    'A warm plate of Malaysian stir-fried noodles with lime and greens',
+    '#FFF3E0',
+    '#C2410C',
+    'Plate of golden Malaysian mee goreng noodles with lime wedge and herbs',
+  ),
+  'air-kelapa': makeAsset(
+    'air-kelapa',
+    'food-drinks',
+    'Coconut Water (Air Kelapa)',
+    'A fresh green Malaysian coconut with a straw',
+    '#E8F8EE',
+    '#15803D',
+    'Fresh green tropical coconut drink with straw',
+  ),
+  satay: makeAsset(
+    'satay',
+    'food-drinks',
+    'Satay (Sate)',
+    'Malaysian grilled satay skewers with peanut sauce',
+    '#FEF2E4',
+    '#B45309',
+    'Three grilled Malaysian satay skewers beside a small bowl of peanut sauce',
+  ),
+  'syiling-sen': makeAsset(
+    'syiling-sen',
+    'numbers-money',
+    'Malaysian Coins (Syiling)',
+    'Golden and silver Malaysian sen coins stacked neatly',
+    '#FEF6DC',
+    '#B45309',
+    'Neat stack of golden Malaysian sen coins',
+  ),
+  'meja-kerusi': makeAsset(
+    'meja-kerusi',
+    'household',
+    'Table & Chair (Meja & Kerusi)',
+    'A warm wooden dining table and chair',
+    '#F5EFE6',
+    '#92400E',
+    'Simple warm wooden table and chair illustration',
+  ),
+  'kunci-rumah': makeAsset(
+    'kunci-rumah',
+    'household',
+    'House Key (Kunci)',
+    'A golden brass house key with a green tag',
+    '#FEF5D9',
+    '#A16207',
+    'Golden brass key with a green Malaysian keychain tag',
+  ),
+  'ibu-bapa': makeAsset(
+    'ibu-bapa',
+    'family',
+    'Parents (Ibu Bapa)',
+    'Warm portrait of Malaysian parents smiling together',
+    '#FDF2F8',
+    '#BE185D',
+    'Friendly smiling mother and father portrait',
+  ),
+  'adik-beradik': makeAsset(
+    'adik-beradik',
+    'family',
+    'Siblings (Adik-beradik)',
+    'Two cheerful siblings waving side by side',
+    '#ECFEFF',
+    '#0E7490',
+    'Two smiling siblings standing side by side',
+  ),
+  'bas-awam': makeAsset(
+    'bas-awam',
+    'transportation',
+    'Public Bus (Bas)',
+    'A bright emerald and white Malaysian city bus',
+    '#E7F5EE',
+    '#0F6B4F',
+    'Clean side-front view of a Malaysian public city bus',
+  ),
+  'kereta-my': makeAsset(
+    'kereta-my',
+    'transportation',
+    'Car (Kereta)',
+    'A compact red Malaysian city car on a clean road',
+    '#FEF2F2',
+    '#DC2626',
+    'Friendly compact red car illustration',
+  ),
+  'baju-kurung': makeAsset(
+    'baju-kurung',
+    'clothing',
+    'Clothing (Baju)',
+    'A traditional Malaysian emerald batik shirt/top',
+    '#E8F5EE',
+    '#047857',
+    'Folded emerald green Malaysian batik garment',
+  ),
+  'hujan-payung': makeAsset(
+    'hujan-payung',
+    'activities',
+    'Rain & Umbrella (Hujan)',
+    'A cheerful golden umbrella under tropical rain droplets',
+    '#EFF6FF',
+    '#1D4ED8',
+    'Bright umbrella shielding from gentle tropical Malaysian rain',
+  ),
 };
 
 export const ILLUSTRATION_LIST: IllustrationAsset[] = Object.values(ILLUSTRATION_CATALOG);
@@ -424,4 +534,31 @@ export const ILLUSTRATION_LIST: IllustrationAsset[] = Object.values(ILLUSTRATION
 export function getIllustrationAsset(id?: string): IllustrationAsset | undefined {
   if (!id) return undefined;
   return ILLUSTRATION_CATALOG[id];
+}
+
+export function inferIllustrationIdForVocab(lemma: string, meaning: string): string | undefined {
+  const hay = `${lemma} ${meaning}`.toLowerCase();
+  if (hay.includes('nasi lemak')) return 'nasi-lemak';
+  if (hay.includes('roti canai')) return 'roti-canai';
+  if (hay.includes('teh tarik')) return 'teh-tarik';
+  if (hay.includes('mee') || hay.includes('noodle')) return 'mee-goreng';
+  if (hay.includes('kelapa') || hay.includes('coconut')) return 'air-kelapa';
+  if (hay.includes('sate') || hay.includes('satay')) return 'satay';
+  if (hay.includes('kopi') || hay.includes('coffee')) return 'teh-tarik';
+  if (hay.includes('ringgit') || hay.includes('harga') || hay.includes('price')) return 'price-tag';
+  if (hay.includes('sen') || hay.includes('coin') || hay.includes('syiling')) return 'syiling-sen';
+  if (hay.includes('satu') || hay.includes('dua') || hay.includes('tiga') || hay.includes('number')) return 'numbers-123';
+  if (hay.includes('kunci') || hay.includes('key')) return 'kunci-rumah';
+  if (hay.includes('meja') || hay.includes('kerusi') || hay.includes('table') || hay.includes('chair')) return 'meja-kerusi';
+  if (hay.includes('ibu') || hay.includes('bapa') || hay.includes('mak') || hay.includes('ayah') || hay.includes('parent')) return 'ibu-bapa';
+  if (hay.includes('adik') || hay.includes('abang') || hay.includes('kakak') || hay.includes('sibling')) return 'adik-beradik';
+  if (hay.includes('bas') || hay.includes('bus')) return 'bas-awam';
+  if (hay.includes('kereta') || hay.includes('car')) return 'kereta-my';
+  if (hay.includes('baju') || hay.includes('shirt') || hay.includes('cloth')) return 'baju-kurung';
+  if (hay.includes('hujan') || hay.includes('rain') || hay.includes('payung') || hay.includes('umbrella')) return 'hujan-payung';
+  if (hay.includes('pagi') || hay.includes('morning')) return 'sun-morning';
+  if (hay.includes('malam') || hay.includes('night')) return 'moon-night';
+  if (hay.includes('beli') || hay.includes('shop') || hay.includes('pasar')) return 'shopping-bag';
+  if (hay.includes('tandas') || hay.includes('restroom') || hay.includes('toilet')) return 'restroom-sign';
+  return undefined;
 }

@@ -42,6 +42,11 @@ The live production app does **not** depend on any Antigravity account, Google A
   - **4 house ad soundtracks** (`public/audio/ads/ad-*.mp3`, original music + SFX + Aoede voice-over).
   - **16 gamification celebration MP3s (Celebration Experience V3)** (`public/audio/gamification/`, 452 KB total — including `lesson-complete`, `lesson-perfect`, `streak-legend`, `speaking-milestone`, `achievement-unlock`, and `passport-stamp`).
   - Zero runtime TTS billing; generation scripts preserved in `scripts/audio/`.
+- **Personalized Learning, Real-Life Practice & Daily Quests**:
+  - Deterministic local Smart Review (`src/engine/smartReview.ts`) + Dashboard recommendation banner + categorized mistake diagnostics (`evaluator.ts`).
+  - **12 interactive branching Real-Life Practice scenarios** (6 EN→MS + 6 MS→EN, all `REVIEW_REQUIRED`, zero Indonesian comparisons) in `src/curriculum/realLifeScenarios.ts` + `RealLifePracticeSession.tsx`.
+  - Casual (5m) / Regular (10m) / Committed (15m) daily goals & 3 achievable daily quests (`src/engine/dailyQuests.ts`, `DailyQuestsCard.tsx`, zero mic/ad requirements, idempotent claims).
+  - **51 Malaysian vocabulary illustrations** (`ILLUSTRATION_CATALOG`) and extended Rimau learning companion reactions (`rimauStates.ts`, `rimauCompanion.ts`).
 - **Minimalist Mobile-First Landing Page (`4e57b61`)**:
   - Clean hero with Rimau, clear value props, 3-step how-it-works, honest mission, discreet footer, and direct **"Continue Learning"** for returning/signed-in learners.
 - **Full-Screen Articulated-Rimau House Test Ads (v2)**:

@@ -150,6 +150,7 @@ function LessonSession({
     isHydrated,
     featureFlags,
     recordLessonCompletion,
+    recordMistake,
     recordHeartPenalty,
     recoverHearts,
   } = useAppState();
@@ -375,6 +376,18 @@ function LessonSession({
         setMissedExercises((prev) =>
           prev.some((item) => item.id === exercise.id) ? prev : [...prev, exercise],
         );
+        if (lesson) {
+          recordMistake({
+            courseId: lesson.courseId,
+            lessonId: lesson.id,
+            exerciseId: exercise.id,
+            exerciseType: exercise.type,
+            category: result.mistakeCategory ?? 'vocab',
+            vocabId: lesson.vocabulary[0]?.id,
+            prompt: exercise.prompt,
+            expectedAnswer: exercise.standardAnswer,
+          });
+        }
         // Deduct 1 heart idempotently only on genuine first-pass incorrect graded answer
         const penaltyRes = recordHeartPenalty(
           `${completionTokenRef.current || lesson?.id || 'lesson'}:${exercise.id}`,
@@ -1951,18 +1964,32 @@ function LessonSession({
                 )}
 
                 {!evaluation.isCorrect && (
-                  <p className="dock-feedback-answer">
-                    <strong>Correct answer:</strong> {currentExercise.standardAnswer}
-                  </p>
+                  <>
+                    <p className="dock-feedback-answer">
+                      <strong>Correct answer:</strong> {currentExercise.standardAnswer}
+                    </p>
+                    {evaluation.diagnosticExplanation && (
+                      <p className="dock-feedback-explain" data-testid="diagnostic-explanation" style={{ fontWeight: 600 }}>
+                        {evaluation.diagnosticExplanation}
+                      </p>
+                    )}
+                    {evaluation.correctExample && (
+                      <p className="dock-feedback-tip" data-testid="diagnostic-example">
+                        {evaluation.correctExample}
+                      </p>
+                    )}
+                  </>
                 )}
 
-                <p
-                  className={`dock-feedback-explain ${
-                    evaluation.isCorrect && !expandFeedbackDetails ? 'clamped' : ''
-                  }`}
-                >
-                  {currentExercise.explanation}
-                </p>
+                {(evaluation.isCorrect || !evaluation.diagnosticExplanation) && (
+                  <p
+                    className={`dock-feedback-explain ${
+                      evaluation.isCorrect && !expandFeedbackDetails ? 'clamped' : ''
+                    }`}
+                  >
+                    {currentExercise.explanation}
+                  </p>
+                )}
 
                 {currentExercise.usageTip && (expandFeedbackDetails || !evaluation.isCorrect) && (
                   <p className="dock-feedback-tip">Tip: {currentExercise.usageTip}</p>

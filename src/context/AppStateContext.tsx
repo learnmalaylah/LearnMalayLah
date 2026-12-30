@@ -19,6 +19,10 @@ import { getChapterForUnitOrder } from '../curriculum/chapters';
 import type { CourseDirection } from '../curriculum/types';
 import { evaluateAchievements } from '../engine/achievements';
 import {
+  getActiveDailyQuestState,
+  type DailyQuestId,
+} from '../engine/dailyQuests';
+import {
   applyAutoRefill,
   awardRecoveredHearts,
   deductHeartForIncorrectAnswer,
@@ -43,7 +47,9 @@ import {
   saveGuestState,
 } from '../storage/db';
 import type {
+  DailyQuestProgressState,
   GuestAppState,
+  MistakeRecord,
   PassportStampRecord,
   SyncEventRecord,
   UserProfile,
@@ -80,6 +86,14 @@ export interface LessonCompletionResult {
   completedChapterTitle?: string;
 }
 
+export interface ScenarioCompletionPayload {
+  scenarioId: string;
+  courseId: CourseDirection;
+  accuracyPercent: number;
+  xpEarned: number;
+  minutesSpent?: number;
+}
+
 interface AppStateContextValue {
   state: GuestAppState;
   storageScope: string;
@@ -93,6 +107,18 @@ interface AppStateContextValue {
   setActiveCourse: (courseId: CourseDirection) => void;
   recordLessonCompletion: (payload: LessonCompletionPayload) => LessonCompletionResult;
   recordReviewRating: (vocabId: string, rating: ReviewRating) => void;
+  recordMistake: (record: Omit<MistakeRecord, 'id' | 'timestamp'>) => void;
+  recordDailyQuestActivity: (
+    patch: Partial<Omit<DailyQuestProgressState, 'dateKey' | 'claimedQuestIds'>>,
+  ) => void;
+  claimDailyQuestReward: (
+    questId: DailyQuestId,
+    xpReward: number,
+  ) => { claimed: boolean; xpAwarded: number };
+  recordScenarioCompletion: (payload: ScenarioCompletionPayload) => {
+    xpAwarded: number;
+    firstCompletion: boolean;
+  };
   recordHeartPenalty: (penaltyId: string, mistakeVocabId?: string) => HeartMutationResult;
   recoverHearts: (source: HeartRecoverySource, transactionId: string) => HeartMutationResult;
   refreshHearts: () => void;
@@ -576,11 +602,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      commitState((prev) => ({
-        ...prev,
-        updatedAt: nowMs,
-        progress: computeUpdatedProgress(prev),
-      }));
+      commitState((prev) => {
+        const updatedProgress = computeUpdatedProgress(prev);
+        const qCur = getActiveDailyQuestState(updatedProgress, todayKey);
+        const hadListening =
+          lesson?.lessonKind === 'listening' ||
+          Boolean(
+            lesson?.exercises.some(
+              (ex) =>
+                ex.type === 'listening' ||
+                ex.type === 'guided-listening' ||
+                ex.type === 'audio-to-picture',
+            ),
+          );
+        return {
+          ...prev,
+          updatedAt: nowMs,
+          progress: {
+            ...updatedProgress,
+            dailyQuestState: {
+              ...qCur,
+              lessonsCompleted: qCur.lessonsCompleted + 1,
+              vocabPractised: qCur.vocabPractised + (lesson?.vocabulary.length ?? 0),
+              bestCombo: Math.max(qCur.bestCombo, bestCombo),
+              listeningCompleted: qCur.listeningCompleted + (hadListening ? 1 : 0),
+            },
+          },
+        };
+      });
 
       return {
         alreadyRecorded: false,
@@ -620,6 +669,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const updatedItem = scheduleReviewItem(existing, rating, nowMs);
         const baseWeeklyXp =
           prev.progress.weeklyXpWeekKey === weekKey ? (prev.progress.weeklyXp ?? 0) : 0;
+        const qCur = getActiveDailyQuestState(prev.progress, todayKey);
+        const wasMistake =
+          (prev.progress.recentMistakeVocabIds ?? []).includes(vocabId) ||
+          existing.lastResult === 'again' ||
+          existing.lastResult === 'hard';
         const nextProgress = {
           ...prev.progress,
           xp: prev.progress.xp + xpGain,
@@ -631,6 +685,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           dailyMinutes: {
             ...prev.progress.dailyMinutes,
             [todayKey]: (prev.progress.dailyMinutes[todayKey] ?? 0) + 1,
+          },
+          dailyQuestState: {
+            ...qCur,
+            vocabPractised: qCur.vocabPractised + 1,
+            mistakesReviewed: qCur.mistakesReviewed + (wasMistake ? 1 : 0),
           },
           reviewItems: {
             ...prev.progress.reviewItems,
@@ -736,6 +795,168 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
+  const recordMistake = useCallback(
+    (record: Omit<MistakeRecord, 'id' | 'timestamp'>) => {
+      const now = Date.now();
+      const entry: MistakeRecord = {
+        ...record,
+        id: `m-${record.exerciseId}-${now}`,
+        timestamp: now,
+      };
+      setState((prev) => {
+        const prevHistory = prev.progress.mistakeHistory ?? [];
+        const nextHistory = [entry, ...prevHistory].slice(0, 80);
+        const prevVocab = prev.progress.recentMistakeVocabIds ?? [];
+        const nextVocab =
+          record.vocabId && !prevVocab.includes(record.vocabId)
+            ? [record.vocabId, ...prevVocab].slice(0, 40)
+            : prevVocab;
+        const next: GuestAppState = {
+          ...prev,
+          updatedAt: now,
+          progress: {
+            ...prev.progress,
+            mistakeHistory: nextHistory,
+            recentMistakeVocabIds: nextVocab,
+          },
+        };
+        void saveGuestState(next, scopeRef.current);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const recordDailyQuestActivity = useCallback(
+    (patch: Partial<Omit<DailyQuestProgressState, 'dateKey' | 'claimedQuestIds'>>) => {
+      const todayKey = getLocalDateKey();
+      const now = Date.now();
+      setState((prev) => {
+        const cur = getActiveDailyQuestState(prev.progress, todayKey);
+        const updated: DailyQuestProgressState = {
+          dateKey: todayKey,
+          lessonsCompleted: cur.lessonsCompleted + (patch.lessonsCompleted ?? 0),
+          vocabPractised: cur.vocabPractised + (patch.vocabPractised ?? 0),
+          bestCombo: Math.max(cur.bestCombo, patch.bestCombo ?? 0),
+          listeningCompleted: cur.listeningCompleted + (patch.listeningCompleted ?? 0),
+          conversationsCompleted: cur.conversationsCompleted + (patch.conversationsCompleted ?? 0),
+          mistakesReviewed: cur.mistakesReviewed + (patch.mistakesReviewed ?? 0),
+          claimedQuestIds: cur.claimedQuestIds,
+        };
+        const next: GuestAppState = {
+          ...prev,
+          updatedAt: now,
+          progress: {
+            ...prev.progress,
+            dailyQuestState: updated,
+          },
+        };
+        void saveGuestState(next, scopeRef.current);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const claimDailyQuestReward = useCallback(
+    (questId: DailyQuestId, xpReward: number): { claimed: boolean; xpAwarded: number } => {
+      const todayKey = getLocalDateKey();
+      const claimEventId = `quest-${todayKey}-${questId}`;
+      const curQuest = getActiveDailyQuestState(state.progress, todayKey);
+      const applied = new Set(state.progress.appliedEventIds ?? []);
+      if (curQuest.claimedQuestIds.includes(questId) || applied.has(claimEventId)) {
+        return { claimed: false, xpAwarded: 0 };
+      }
+      const safeXp = Math.max(0, Math.min(30, Math.round(xpReward)));
+      const now = Date.now();
+      setState((prev) => {
+        const latestQuest = getActiveDailyQuestState(prev.progress, todayKey);
+        const latestApplied = new Set(prev.progress.appliedEventIds ?? []);
+        if (latestQuest.claimedQuestIds.includes(questId) || latestApplied.has(claimEventId)) {
+          return prev;
+        }
+        const nextApplied = [...(prev.progress.appliedEventIds ?? []), claimEventId].slice(-250);
+        const next: GuestAppState = {
+          ...prev,
+          updatedAt: now,
+          progress: {
+            ...prev.progress,
+            // Quest XP adds to personal XP only (never artificially inflates competitive weekly leaderboard)
+            xp: prev.progress.xp + safeXp,
+            appliedEventIds: nextApplied,
+            dailyQuestState: {
+              ...latestQuest,
+              claimedQuestIds: [...latestQuest.claimedQuestIds, questId],
+            },
+          },
+        };
+        void saveGuestState(next, scopeRef.current);
+        return next;
+      });
+      return { claimed: true, xpAwarded: safeXp };
+    },
+    [state],
+  );
+
+  const recordScenarioCompletion = useCallback(
+    (payload: ScenarioCompletionPayload): { xpAwarded: number; firstCompletion: boolean } => {
+      const todayKey = getLocalDateKey();
+      const now = Date.now();
+      const prevRec = state.progress.completedScenarios?.[payload.scenarioId];
+      const firstCompletion = !prevRec;
+      const dailyRewardKey = `scenario-${todayKey}-${payload.scenarioId}`;
+      const alreadyRewardedToday = (state.progress.appliedEventIds ?? []).includes(dailyRewardKey);
+      const safeXp = alreadyRewardedToday ? 0 : Math.max(0, Math.min(40, Math.round(payload.xpEarned)));
+      const minutes = Math.max(1, Math.min(10, Math.round(payload.minutesSpent ?? 3)));
+
+      setState((prev) => {
+        const latestPrev = prev.progress.completedScenarios?.[payload.scenarioId];
+        const latestApplied = prev.progress.appliedEventIds ?? [];
+        const canAward = !latestApplied.includes(dailyRewardKey);
+        const grantXp = canAward ? safeXp : 0;
+        const nextApplied = canAward ? [...latestApplied, dailyRewardKey].slice(-250) : latestApplied;
+        const qCur = getActiveDailyQuestState(prev.progress, todayKey);
+        const nextStreak = prev.profile.streakEnabled
+          ? updateDailyStreak(prev.progress.streak, todayKey)
+          : prev.progress.streak;
+
+        const next: GuestAppState = {
+          ...prev,
+          updatedAt: now,
+          progress: {
+            ...prev.progress,
+            xp: prev.progress.xp + grantXp,
+            streak: nextStreak,
+            dailyMinutes: {
+              ...prev.progress.dailyMinutes,
+              [todayKey]: (prev.progress.dailyMinutes[todayKey] ?? 0) + minutes,
+            },
+            appliedEventIds: nextApplied,
+            completedScenarios: {
+              ...(prev.progress.completedScenarios ?? {}),
+              [payload.scenarioId]: {
+                scenarioId: payload.scenarioId,
+                courseId: payload.courseId,
+                completedAt: now,
+                bestAccuracy: Math.max(latestPrev?.bestAccuracy ?? 0, payload.accuracyPercent),
+                attempts: (latestPrev?.attempts ?? 0) + 1,
+              },
+            },
+            dailyQuestState: {
+              ...qCur,
+              conversationsCompleted: qCur.conversationsCompleted + 1,
+            },
+          },
+        };
+        void saveGuestState(next, scopeRef.current);
+        return next;
+      });
+
+      return { xpAwarded: safeXp, firstCompletion };
+    },
+    [state],
+  );
+
   const resetAllProgress = useCallback(async () => {
     recordedTokensRef.current.clear();
     const fresh = await clearGuestState(scopeRef.current);
@@ -756,6 +977,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setActiveCourse,
       recordLessonCompletion,
       recordReviewRating,
+      recordMistake,
+      recordDailyQuestActivity,
+      claimDailyQuestReward,
+      recordScenarioCompletion,
       recordHeartPenalty,
       recoverHearts,
       refreshHearts,
@@ -779,6 +1004,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setActiveCourse,
       recordLessonCompletion,
       recordReviewRating,
+      recordMistake,
+      recordDailyQuestActivity,
+      claimDailyQuestReward,
+      recordScenarioCompletion,
       recordHeartPenalty,
       recoverHearts,
       refreshHearts,
