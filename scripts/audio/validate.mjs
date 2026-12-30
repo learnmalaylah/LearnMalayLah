@@ -219,18 +219,24 @@ for (const relPath of HOUSE_AD_TRACKS) {
   }
 }
 
-// Also validate all 10 pre-generated gamification celebration MP3 tracks
+// Also validate all 16 pre-generated gamification celebration MP3 tracks (V3)
 const GAMIFICATION_TRACKS = [
   'audio/gamification/streak-hebat.mp3',
   'audio/gamification/streak-syabas.mp3',
   'audio/gamification/streak-milestone.mp3',
+  'audio/gamification/streak-legend.mp3',
   'audio/gamification/heart-ad-reward.mp3',
   'audio/gamification/heart-free-gift.mp3',
   'audio/gamification/heart-combo-bagus.mp3',
   'audio/gamification/heart-combo-hebat.mp3',
   'audio/gamification/heart-combo-great.mp3',
+  'audio/gamification/lesson-complete.mp3',
+  'audio/gamification/lesson-perfect.mp3',
   'audio/gamification/unit-complete.mp3',
   'audio/gamification/chapter-complete.mp3',
+  'audio/gamification/speaking-milestone.mp3',
+  'audio/gamification/achievement-unlock.mp3',
+  'audio/gamification/passport-stamp.mp3',
 ];
 let validGamifTracks = 0;
 

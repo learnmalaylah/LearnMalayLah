@@ -7,6 +7,7 @@ import {
   Compass,
   Crown,
   Flame,
+  Heart,
   MapPin,
   RotateCcw,
   SkipForward,
@@ -17,16 +18,18 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAppState } from '../context/AppStateContext';
+import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import type { CourseDirection, Exercise } from '../curriculum/types';
 import { ACHIEVEMENTS } from '../engine/achievements';
+import { playGamificationAudio } from '../engine/gamificationAudio';
 import { getLocalizedWorldCopy, getRoadmapWorldForUnit } from '../engine/roadmapWorlds';
 import { useFeedback } from '../hooks/useFeedback';
 import type { PassportStampRecord } from '../storage/types';
+import { ArticulatedRimau, type RimauCartoonExpression, type RimauCartoonPose } from './ArticulatedRimau';
 import { AudioButton } from './AudioButton';
 import { CelebrationParticles, type ParticlePreset } from './CelebrationParticles';
 import { PassportStamp } from './PassportStamp';
-import { RimauMascot } from './RimauMascot';
-import type { RimauAnimationState } from './rimauStates';
 import { RoadmapScenery } from './RoadmapScenery';
 
 export interface LessonSummaryMetrics {
@@ -50,6 +53,8 @@ export interface LessonSummaryMetrics {
   earnedPassportStamp?: PassportStampRecord;
   unlockedNextUnitOrder?: number;
   newlyUnlockedAchievements: string[];
+  heartsRecoveredInLesson?: number;
+  celebrationVariant?: 0 | 1 | 2;
   missedExercises: Exercise[];
   nextLesson?: { id: string; title: string };
 }
@@ -70,12 +75,57 @@ function formatDuration(seconds: number): string {
   return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`;
 }
 
+function computeCelebrationVariant(title: string, explicit?: 0 | 1 | 2): 0 | 1 | 2 {
+  if (explicit !== undefined) return explicit;
+  let hash = 0;
+  for (let i = 0; i < title.length; i += 1) {
+    hash = (hash * 31 + title.charCodeAt(i)) % 997;
+  }
+  return (hash % 3) as 0 | 1 | 2;
+}
+
+const LESSON_VARIATIONS: Array<{
+  id: string;
+  pose: RimauCartoonPose;
+  expression: RimauCartoonExpression;
+  withBackpack: boolean;
+  taglineEn: string;
+  taglineMs: string;
+}> = [
+  {
+    id: 'energetic-cheer',
+    pose: 'celebrate',
+    expression: 'celebrating',
+    withBackpack: false,
+    taglineEn: 'Mantap! Every phrase brings you closer to natural Malaysian Malay!',
+    taglineMs: 'Mantap! Setiap frasa membawa anda lebih dekat kepada keyakinan sebenar!',
+  },
+  {
+    id: 'explorer-victory',
+    pose: 'travel-jog',
+    expression: 'excited',
+    withBackpack: true,
+    taglineEn: 'Jom teruskan! Your Malaysian journey is picking up speed!',
+    taglineMs: 'Jom teruskan! Kembara pembelajaran anda semakin lancar!',
+  },
+  {
+    id: 'malaysian-pride',
+    pose: 'confident',
+    expression: 'proud',
+    withBackpack: false,
+    taglineEn: 'Bagus sekali! Steady progress builds lasting fluency.',
+    taglineMs: 'Bagus sekali! Kemajuan konsisten membina kefasihan berkekalan.',
+  },
+];
+
 export function LessonCelebrationSummary({
   metrics,
   onPracticeAgain,
   onStartNextLesson,
   previewMode = false,
 }: LessonCelebrationSummaryProps) {
+  const { state } = useAppState();
+  const { activeEvent } = useGamificationFeedback();
   const { celebrationsActive, playSfx, vibrate } = useFeedback();
   const totalAwardedXp = metrics.xpEarned + (metrics.unitBonusXpAwarded ?? 0);
   const [skipped, setSkipped] = useState(!celebrationsActive);
@@ -83,6 +133,9 @@ export function LessonCelebrationSummary({
   const [showMistakes, setShowMistakes] = useState(false);
 
   const isMsUi = metrics.courseId === 'ms-to-en';
+  const variantIdx = computeCelebrationVariant(metrics.lessonTitle, metrics.celebrationVariant);
+  const variation = LESSON_VARIATIONS[variantIdx];
+
   const completedWorld =
     metrics.unitCompletedNow && metrics.completedUnitOrder
       ? getRoadmapWorldForUnit(metrics.completedUnitOrder)
@@ -111,18 +164,17 @@ export function LessonCelebrationSummary({
             ? 'daily-goal'
             : 'standard';
 
-  const rimauMood: RimauAnimationState =
-    celebrationTier === 'unit'
-      ? 'jumping'
-      : celebrationTier === 'perfect'
-        ? 'perfect'
-        : celebrationTier === 'achievement'
-          ? 'achievement'
-          : celebrationTier === 'best-combo'
-            ? 'combo'
-            : metrics.streakIncreased
-              ? 'streak'
-              : 'cheering';
+  const articulatedPose: RimauCartoonPose =
+    celebrationTier === 'perfect' || celebrationTier === 'unit'
+      ? 'leap-cheer'
+      : variation.pose;
+
+  const articulatedExpression: RimauCartoonExpression =
+    celebrationTier === 'perfect'
+      ? 'celebrating'
+      : celebrationTier === 'unit'
+        ? 'excited'
+        : variation.expression;
 
   const particlePreset: ParticlePreset =
     celebrationTier === 'perfect' || celebrationTier === 'unit'
@@ -137,7 +189,9 @@ export function LessonCelebrationSummary({
         ? `Unit ${metrics.completedUnitOrder ?? ''} Tamat! Cop Pasport Diperoleh!`
         : `Unit ${metrics.completedUnitOrder ?? ''} Complete · Stamp Earned!`
       : celebrationTier === 'perfect'
-        ? 'Perfect Lesson · 100%!'
+        ? isMsUi
+          ? 'Sempurna · 100% Tanpa Kesilapan!'
+          : 'Perfect Lesson · 100%!'
         : celebrationTier === 'achievement'
           ? 'New Achievement Unlocked!'
           : celebrationTier === 'best-combo'
@@ -154,48 +208,31 @@ export function LessonCelebrationSummary({
         ? `Hebat sekali! Anda telah menguasai ${completedWorldCopy?.destination ?? 'unit ini'} dan menerima cop Pasport Kembara Malaysia!`
         : `Hebat sekali! You mastered ${completedWorldCopy?.destination ?? 'this unit'} and earned your Malaysian Travel Passport stamp!`
       : celebrationTier === 'perfect'
-        ? 'Syabas! Every single answer right on the first try — flawless Malaysian flow!'
+        ? isMsUi
+          ? 'Sempurna! Semua jawapan tepat pada percubaan pertama!'
+          : 'Sempurna! Every single answer right on the first try — flawless Malaysian flow!'
         : celebrationTier === 'best-combo'
           ? `Terbaik! ${metrics.bestCombo} correct answers in a row — your new personal record!`
           : celebrationTier === 'daily-goal'
             ? 'Bagus! You hit your daily learning goal today!'
-            : metrics.scorePercent >= 80
-              ? 'Tahniah! Great mastery — your new phrases are ready in Review.'
-              : 'Bagus! You finished every exercise — the next stop on your Malaysian roadmap is now unlocked!';
+            : isMsUi
+              ? variation.taglineMs
+              : variation.taglineEn;
 
-  // Trigger celebratory sound + haptics once on mount
+  // Trigger celebratory V3 audio + haptics once on mount (only when no higher-priority overlay is speaking)
   useEffect(() => {
     if (previewMode) return;
-    if (metrics.isPerfect) {
+    if (!activeEvent) {
+      playGamificationAudio(metrics.isPerfect ? 'lesson-perfect' : 'lesson-complete', {
+        enabled: state.profile.sfxEnabled,
+        volume: state.profile.sfxVolume ?? 0.9,
+      });
+    } else if (metrics.isPerfect) {
       playSfx('perfectLesson');
-      vibrate('lessonComplete');
-    } else if (metrics.unitCompletedNow) {
-      playSfx('unitComplete');
-      vibrate('lessonComplete');
-    } else if (metrics.newlyUnlockedAchievements.length > 0) {
-      playSfx('achievementUnlocked');
-      vibrate('achievement');
     } else {
       playSfx('lessonComplete');
-      vibrate('lessonComplete');
     }
-
-    let secondaryTimer: number | undefined;
-    if (metrics.streakIncreased) {
-      secondaryTimer = window.setTimeout(() => {
-        playSfx('streakIncreased');
-      }, 650);
-    } else if (metrics.isPerfect || metrics.unitCompletedNow) {
-      secondaryTimer = window.setTimeout(() => {
-        playSfx('tigerCelebrate');
-      }, 720);
-    }
-
-    return () => {
-      if (secondaryTimer !== undefined) {
-        window.clearTimeout(secondaryTimer);
-      }
-    };
+    vibrate(metrics.newlyUnlockedAchievements.length > 0 ? 'achievement' : 'lessonComplete');
     // Intentionally fire once for this completion view
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -230,12 +267,14 @@ export function LessonCelebrationSummary({
 
   return (
     <div
-      className={`card-elevated exercise-card summary-celebration-card summary-tier-${celebrationTier} animate-rise`}
+      className={`card-elevated exercise-card summary-celebration-card summary-tier-${celebrationTier} summary-variant-${variation.id} animate-rise`}
+      data-celebration-variant={variation.id}
+      data-perfect-lesson={metrics.isPerfect ? 'true' : 'false'}
       style={{ textAlign: 'center', position: 'relative', overflow: 'hidden' }}
     >
       <CelebrationParticles
         preset={particlePreset}
-        burstKey={`${metrics.lessonTitle}-${celebrationTier}`}
+        burstKey={`${metrics.lessonTitle}-${celebrationTier}-${variantIdx}`}
         active={!skipped && celebrationsActive}
       />
 
@@ -256,14 +295,80 @@ export function LessonCelebrationSummary({
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'center', position: 'relative', zIndex: 5 }}>
-        <RimauMascot
-          size="md"
-          mood={rimauMood}
-          animate={!skipped}
-          priority
-          speech={rimauSpeech}
-        />
+      {/* V3 Articulated Rimau Celebration Stage */}
+      <div
+        className={`summary-v3-stage ${metrics.isPerfect ? 'summary-v3-stage--perfect' : ''}`}
+        style={{
+          position: 'relative',
+          zIndex: 5,
+          display: 'grid',
+          justifyItems: 'center',
+          gap: '8px',
+          marginBottom: '6px',
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            width: '172px',
+            height: '164px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            className={`gamif-aura ${metrics.isPerfect ? 'summary-v3-perfect-aura' : ''}`}
+            style={{ width: '164px', height: '164px' }}
+            aria-hidden="true"
+          />
+          {metrics.isPerfect && (
+            <span
+              data-testid="perfect-lesson-crown"
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 8,
+                zIndex: 4,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                background: 'linear-gradient(135deg, #f59e0b, #b45309)',
+                color: '#ffffff',
+                fontSize: '0.72rem',
+                fontWeight: 900,
+                boxShadow: '0 6px 14px rgba(180, 83, 9, 0.38)',
+              }}
+            >
+              <Crown size={13} aria-hidden="true" />
+              100%
+            </span>
+          )}
+          <div style={{ width: '148px', height: '154px', position: 'relative', zIndex: 2 }}>
+            <ArticulatedRimau
+              pose={articulatedPose}
+              expression={articulatedExpression}
+              withBackpack={celebrationTier === 'unit' || variation.withBackpack}
+            />
+          </div>
+        </div>
+        <p
+          style={{
+            margin: 0,
+            padding: '8px 14px',
+            borderRadius: '14px',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '0.88rem',
+            fontWeight: 600,
+            color: 'var(--text-primary)',
+            maxWidth: '38ch',
+          }}
+        >
+          “{rimauSpeech}”
+        </p>
       </div>
 
       <div style={{ position: 'relative', zIndex: 5 }}>
@@ -448,6 +553,30 @@ export function LessonCelebrationSummary({
           </div>
           <div className="summary-metric-value">{formatDuration(metrics.elapsedSeconds)}</div>
         </div>
+
+        {metrics.heartsRecoveredInLesson !== undefined && metrics.heartsRecoveredInLesson > 0 && (
+          <div className="card summary-metric-tile" data-testid="summary-hearts-recovered">
+            <div className="summary-metric-label">
+              <Heart size={13} fill="currentColor" aria-hidden="true" />
+              <span>Hearts Restored</span>
+            </div>
+            <div className="summary-metric-value" style={{ color: '#e11d48' }}>
+              +{metrics.heartsRecoveredInLesson}
+            </div>
+          </div>
+        )}
+
+        {metrics.newStreakCount > 0 && (
+          <div className="card summary-metric-tile" data-testid="summary-daily-streak">
+            <div className="summary-metric-label">
+              <Flame size={13} aria-hidden="true" />
+              <span>Daily Streak</span>
+            </div>
+            <div className="summary-metric-value">
+              {metrics.newStreakCount}d
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Milestone Highlights (Streak, Daily Goal, Personal Best Combo, Unit, Achievements) */}

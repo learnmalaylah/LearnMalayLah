@@ -38,10 +38,12 @@ import { useAppState } from '../context/AppStateContext';
 import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import { getLessonById } from '../curriculum';
 import { DEFAULT_COMBO_MILESTONES, type ComboMilestoneConfig } from '../engine/combo';
-import { GAMIFICATION_AUDIO_CATALOG } from '../engine/gamificationAudio';
 import {
+  buildAchievementEvent,
+  buildChapterCompleteEvent,
   buildDailyStreakEvent,
   buildHeartRecoveryEvent,
+  buildUnitCompleteEvent,
   STREAK_MILESTONE_DAYS,
 } from '../engine/gamificationCoordinator';
 import { getHapticSupport, triggerHaptic, type HapticPattern } from '../engine/haptics';
@@ -806,20 +808,34 @@ export default function FeedbackLabPage() {
           id="gamification-showcase"
           style={{ display: 'grid', gap: '14px' }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <Trophy size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
             <h2 style={{ fontSize: '1.12rem', margin: 0 }}>
-              8. Gamification Showcase (Safe Preview Mode)
+              8. Gamification Showcase V3 (Safe Preview Mode)
             </h2>
           </div>
           <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
-            Preview every daily streak celebration, milestone, heart recovery animation, and unit/chapter
+            Preview every Celebration Experience V3 streak tier, heart recovery animation, Malaysian
+            destination passport stamp, Chapter 1–5 mastery seal, achievement unlock, and multi-event
             sequence with synchronized voice-over and original music — without modifying real learner progress.
           </p>
 
           <div style={{ display: 'grid', gap: '8px' }}>
-            <strong style={{ fontSize: '0.86rem' }}>Daily Streak &amp; Milestones</strong>
+            <strong style={{ fontSize: '0.86rem' }}>Daily Streak Tiers &amp; Milestones</strong>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildDailyStreakEvent({ previousStreak: 0, newStreak: 1, previewMode: true }),
+                  );
+                }}
+              >
+                <Flame size={14} aria-hidden="true" />
+                <span>Day 1 (Welcome)</span>
+              </button>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -924,48 +940,232 @@ export default function FeedbackLabPage() {
           </div>
 
           <div style={{ display: 'grid', gap: '8px' }}>
-            <strong style={{ fontSize: '0.86rem' }}>Unit &amp; Chapter Completion</strong>
+            <strong style={{ fontSize: '0.86rem' }}>
+              Unit Destination &amp; Passport Stamping (V3)
+            </strong>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {[
+                { unitOrder: 1, label: 'Unit 1 · KL Arrival', next: 2 },
+                { unitOrder: 2, label: 'Unit 2 · Mamak & Pasar', next: 3 },
+                { unitOrder: 4, label: 'Unit 4 · Penang Heritage', next: 5 },
+                { unitOrder: 10, label: 'Unit 10 · Mount Kinabalu', next: 11 },
+              ].map((u) => (
+                <button
+                  key={u.unitOrder}
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    unlockAudio();
+                    triggerCelebration(
+                      buildUnitCompleteEvent({
+                        unitOrder: u.unitOrder,
+                        courseId: 'en-to-ms',
+                        bonusXp: 50,
+                        lessonsCompleted: 12,
+                        totalLessons: 12,
+                        unlockedNextUnitOrder: u.next,
+                        previewMode: true,
+                      }),
+                    );
+                  }}
+                >
+                  <Award size={14} aria-hidden="true" />
+                  <span>{u.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <strong style={{ fontSize: '0.86rem' }}>
+              Chapter Completion &amp; Mastery Seals (Chapters 1–5 Ready)
+            </strong>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {[1, 2, 3].map((chOrder) => (
+                <button
+                  key={chOrder}
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    unlockAudio();
+                    triggerCelebration(
+                      buildChapterCompleteEvent({
+                        chapterOrder: chOrder,
+                        courseId: 'en-to-ms',
+                        unitsCompleted: 10,
+                        lessonsCompleted: chOrder === 1 ? 157 : 155,
+                        totalXp: chOrder * 2500,
+                        previewMode: true,
+                      }),
+                    );
+                  }}
+                >
+                  <Trophy size={14} aria-hidden="true" />
+                  <span>
+                    Chapter {chOrder} {chOrder === 3 ? '(Future Ready)' : 'Mastery Seal'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <strong style={{ fontSize: '0.86rem' }}>Achievement Unlocks &amp; Coherent Queue</strong>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
                   unlockAudio();
-                  const meta = GAMIFICATION_AUDIO_CATALOG['unit-complete'];
-                  triggerCelebration({
-                    eventId: `preview-unit-${Date.now()}`,
-                    type: 'unit-complete',
-                    unitOrder: 1,
-                    unitTitle: 'Greetings & Polite Basics',
-                    bonusXp: 50,
-                    audioId: 'unit-complete',
-                    caption: meta.captionEn,
-                    previewMode: true,
-                  });
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'first-lesson',
+                      category: 'first-lesson',
+                      previewMode: true,
+                    }),
+                  );
                 }}
               >
                 <Award size={14} aria-hidden="true" />
-                <span>Unit Complete Celebration</span>
+                <span>First Lesson</span>
               </button>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
                   unlockAudio();
-                  const meta = GAMIFICATION_AUDIO_CATALOG['chapter-complete'];
-                  triggerCelebration({
-                    eventId: `preview-chapter-${Date.now()}`,
-                    type: 'chapter-complete',
-                    chapterOrder: 1,
-                    chapterTitle: 'Chapter 1: Everyday Malaysia',
-                    audioId: 'chapter-complete',
-                    caption: meta.captionEn,
-                    previewMode: true,
-                  });
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'first-speaking-success',
+                      category: 'first-speaking',
+                      title: 'First Speaking Success!',
+                      malaySubtitle: 'Yakin Bertutur',
+                      description: 'You spoke aloud and passed your first interactive speaking exercise!',
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>First Speaking</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'first-perfect-lesson',
+                      category: 'first-perfect',
+                      title: 'First Perfect Lesson!',
+                      malaySubtitle: 'Sempurna 100%',
+                      description: 'Every single answer right on the first try — flawless focus!',
+                      metricValue: '100%',
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Crown size={14} aria-hidden="true" />
+                <span>First Perfect</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'xp-milestone-500',
+                      category: 'xp-milestone',
+                      title: '500 XP Milestone!',
+                      malaySubtitle: 'Pencapaian XP Hebat',
+                      description: 'You crossed 500 total XP through steady daily practice.',
+                      metricValue: '500 XP',
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Zap size={14} aria-hidden="true" />
+                <span>500 XP Milestone</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'combo-milestone-10',
+                      category: 'combo-milestone',
+                      title: '10× Answer Combo!',
+                      malaySubtitle: 'Rentetan Jawapan Hebat',
+                      description: '10 consecutive correct answers without a miss!',
+                      metricValue: '10×',
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Flame size={14} aria-hidden="true" />
+                <span>10× Combo</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'passport-collection-5',
+                      category: 'passport-collection',
+                      title: '5 Passport Stamps Collected!',
+                      malaySubtitle: 'Peneroka Malaysia',
+                      description: 'Your Malaysian Travel Passport now holds 5 destination stamps!',
+                      metricValue: '5 Stamps',
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Award size={14} aria-hidden="true" />
+                <span>Passport Collection</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildUnitCompleteEvent({
+                      unitOrder: 1,
+                      courseId: 'en-to-ms',
+                      bonusXp: 50,
+                      lessonsCompleted: 12,
+                      totalLessons: 12,
+                      unlockedNextUnitOrder: 2,
+                      previewMode: true,
+                    }),
+                  );
+                  triggerCelebration(
+                    buildDailyStreakEvent({ previousStreak: 6, newStreak: 7, previewMode: true }),
+                  );
+                  triggerCelebration(
+                    buildAchievementEvent({
+                      achievementId: 'first-perfect-lesson',
+                      category: 'first-perfect',
+                      title: 'First Perfect Lesson!',
+                      malaySubtitle: 'Sempurna 100%',
+                      metricValue: '100%',
+                      previewMode: true,
+                    }),
+                  );
                 }}
               >
                 <Trophy size={14} aria-hidden="true" />
-                <span>Chapter Complete Sequence</span>
+                <span>Play 3-Step Coherent Sequence</span>
               </button>
             </div>
           </div>

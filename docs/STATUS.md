@@ -116,3 +116,15 @@ The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding,
 - Toggling `privateBetaMode` OFF in `/#/admin` immediately syncs to `QuotaGuardDO` (zero redeploy) and reverts ordinary Google learners to the configurable public allowance (**3/day**).
 - Preserved: server-side Google auth, cross-device shared UID quotas, adaptive throttling, 8,000-Neuron cap, atomic reservations, kill switch, basic Web Speech fallback, and penalty-free typing/skipping. Guests & email-only users remain excluded.
 - Verification: 6-step suite passed (**33 files / 195 tests**, 0 errors).
+
+## Celebration Experience V3 (2026-12-30)
+- **Audio**: Expanded pre-generated celebration MP3s from 10 to **16 tracks** (`public/audio/gamification/`, 452 KB total) adding `lesson-complete`, `lesson-perfect`, `streak-legend`, `speaking-milestone`, `achievement-unlock`, and `passport-stamp` with original music, tactile stamp thump SFX, and Aoede/Kore voice-overs (AED 0, 100% validated in `dist/`).
+- **Daily Streak V3**: 8 distinct visual/flame/pose tiers (`welcome` Day 1 + 3, 7, 14, 30, 50, 100, 365-day milestones) with layered animated SVG flames and persistent `localStorage` milestone deduplication (`lml_celebrated_milestones_v1`) so completed milestones never replay on refresh/reopen.
+- **Lesson, Unit, Chapter & Achievement V3**:
+  - Redesigned `LessonCelebrationSummary.tsx` with articulated Rimau (`ArticulatedRimau`), 3 distinct lesson celebration variations, special golden Perfect Lesson (100%) animation, Hearts Restored & Daily Streak metric tiles, and non-overlapping V3 audio.
+  - Upgraded `unit-complete` into a 2-stage Malaysian destination arrival (`RoadmapScenery`) + tactile `PassportStamp` slamming reveal.
+  - Upgraded `chapter-complete` into a grand cinematic mastery seal reveal dynamically driven by `CHAPTER_DEFINITIONS` (ready for future Chapters 3–5) with honest non-certification CEFR disclaimer.
+  - Added `achievement-unlock` celebrations for real unlocked achievements, first speaking, first perfect, XP milestones, passport collections, and combo milestones, ordered coherently via `enqueueCelebrationOrdered`.
+  - Extended `/#/lab` Section 8 Gamification Showcase V3 + rendered synchronized `celebration-v3-showcase-with-audio.mp4`.
+- **Verification**: 6-step suite passed (**34 files / 205 tests**, 0 errors, `16/16` gamification MP3s validated).
+

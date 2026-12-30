@@ -20,13 +20,19 @@ export type GamificationAudioId =
   | 'streak-hebat'
   | 'streak-syabas'
   | 'streak-milestone'
+  | 'streak-legend'
   | 'heart-ad-reward'
   | 'heart-free-gift'
   | 'heart-combo-bagus'
   | 'heart-combo-hebat'
   | 'heart-combo-great'
+  | 'lesson-complete'
+  | 'lesson-perfect'
   | 'unit-complete'
-  | 'chapter-complete';
+  | 'chapter-complete'
+  | 'speaking-milestone'
+  | 'achievement-unlock'
+  | 'passport-stamp';
 
 export interface GamificationAudioMeta {
   id: GamificationAudioId;
@@ -53,6 +59,12 @@ export const GAMIFICATION_AUDIO_CATALOG: Record<GamificationAudioId, Gamificatio
     path: '/audio/gamification/streak-milestone.mp3',
     captionEn: 'Syabas! What an amazing milestone!',
     captionMs: 'Syabas! Pencapaian yang luar biasa!',
+  },
+  'streak-legend': {
+    id: 'streak-legend',
+    path: '/audio/gamification/streak-legend.mp3',
+    captionEn: 'Luar biasa! You are unstoppable!',
+    captionMs: 'Luar biasa! Semangat anda tiada tandingan!',
   },
   'heart-ad-reward': {
     id: 'heart-ad-reward',
@@ -84,6 +96,18 @@ export const GAMIFICATION_AUDIO_CATALOG: Record<GamificationAudioId, Gamificatio
     captionEn: "You're doing great! +1 Heart restored!",
     captionMs: 'Hebat sekali! +1 Nyawa dipulihkan!',
   },
+  'lesson-complete': {
+    id: 'lesson-complete',
+    path: '/audio/gamification/lesson-complete.mp3',
+    captionEn: 'Tahniah! Lesson complete!',
+    captionMs: 'Tahniah! Pelajaran selesai!',
+  },
+  'lesson-perfect': {
+    id: 'lesson-perfect',
+    path: '/audio/gamification/lesson-perfect.mp3',
+    captionEn: 'Sempurna! A perfect lesson!',
+    captionMs: 'Sempurna! Pelajaran tanpa kesilapan!',
+  },
   'unit-complete': {
     id: 'unit-complete',
     path: '/audio/gamification/unit-complete.mp3',
@@ -95,6 +119,24 @@ export const GAMIFICATION_AUDIO_CATALOG: Record<GamificationAudioId, Gamificatio
     path: '/audio/gamification/chapter-complete.mp3',
     captionEn: 'Syabas! You completed the chapter!',
     captionMs: 'Syabas! Anda berjaya menamatkan bab ini!',
+  },
+  'speaking-milestone': {
+    id: 'speaking-milestone',
+    path: '/audio/gamification/speaking-milestone.mp3',
+    captionEn: 'Syabas! Great job speaking Malay!',
+    captionMs: 'Syabas! Hebat bertutur dengan yakin!',
+  },
+  'achievement-unlock': {
+    id: 'achievement-unlock',
+    path: '/audio/gamification/achievement-unlock.mp3',
+    captionEn: 'Hebat! New achievement unlocked!',
+    captionMs: 'Hebat! Pencapaian baharu dibuka!',
+  },
+  'passport-stamp': {
+    id: 'passport-stamp',
+    path: '/audio/gamification/passport-stamp.mp3',
+    captionEn: 'Selamat datang! New passport stamp!',
+    captionMs: 'Selamat datang! Cop pasport baharu!',
   },
 };
 

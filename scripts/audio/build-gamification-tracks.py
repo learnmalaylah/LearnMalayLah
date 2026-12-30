@@ -275,8 +275,112 @@ def build_unit_or_chapter(clip_id, is_chapter=False):
     write_mp3(clip_id, mixed)
 
 
+def add_stamp_thump(buf, t_start, amp=0.34):
+    """Tactile passport-stamp impact thump (low pitch drop + crisp paper tap)."""
+    i0 = int(t_start * SR)
+    n = int(0.16 * SR)
+    n_tot = len(buf)
+    phase = 0.0
+    for k in range(n):
+        idx = i0 + k
+        if idx >= n_tot:
+            break
+        u = k / max(1, n)
+        f = 165.0 - 110.0 * (u ** 0.55)
+        phase += 2 * math.pi * f / SR
+        env = (1.0 - math.exp(-u * 60.0)) * math.exp(-u * 9.5)
+        buf[idx] += math.sin(phase) * env * amp
+
+
+def build_lesson_complete():
+    vo = load_vo("lesson-complete")
+    dur = max(2.8, len(vo) / SR + 1.0)
+    bed = make_buf(dur)
+    add_pad(bed, 0.05, ["C4", "E4", "G4"], dur - 0.14, 0.068)
+    for nm, t in [("C5", 0.08), ("E5", 0.21), ("G5", 0.34), ("C6", 0.48)]:
+        add_marimba(bed, t, NOTE[nm], 0.30, 0.22)
+    add_sparkle(bed, 0.52, 4, 0.12)
+    add_chime(bed, dur - 0.52, [NOTE["G5"], NOTE["C6"]], 0.05, 0.42, 0.18)
+    mixed = mix_with_vo(bed, vo, 0.44)
+    write_mp3("lesson-complete", mixed)
+
+
+def build_lesson_perfect():
+    vo = load_vo("lesson-perfect")
+    dur = max(3.3, len(vo) / SR + 1.15)
+    bed = make_buf(dur)
+    add_whoosh(bed, 0.02, 0.20, 0.12, seed=19)
+    add_pad(bed, 0.06, ["D4", "F4", "A4", "D5"], dur - 0.14, 0.072)
+    for nm, t in [("D5", 0.10), ("F5", 0.22), ("A5", 0.34), ("D6", 0.48), ("E6", 0.62), ("G6", 0.76)]:
+        add_marimba(bed, t, NOTE[nm], 0.34, 0.23)
+    add_sparkle(bed, 0.46, 7, 0.14)
+    add_chime(bed, dur - 0.68, [NOTE["D5"], NOTE["A5"], NOTE["D6"]], 0.055, 0.56, 0.22)
+    mixed = mix_with_vo(bed, vo, 0.56)
+    write_mp3("lesson-perfect", mixed)
+
+
+def build_streak_legend():
+    vo = load_vo("streak-legend")
+    dur = max(3.9, len(vo) / SR + 1.3)
+    bed = make_buf(dur)
+    add_whoosh(bed, 0.02, 0.28, 0.15, seed=31)
+    add_pop(bed, 0.16, 300, 960, 0.14, 0.24)
+    add_pad(bed, 0.08, ["C4", "G4", "C5", "E5"], dur - 0.15, 0.08)
+    for nm, t in [
+        ("C5", 0.14), ("E5", 0.27), ("G5", 0.40), ("B5", 0.53),
+        ("C6", 0.66), ("D6", 0.80), ("E6", 0.94), ("G6", 1.08),
+    ]:
+        add_marimba(bed, t, NOTE[nm], 0.36, 0.24)
+    add_sparkle(bed, 0.60, 8, 0.14)
+    add_chime(bed, dur - 0.78, [NOTE["C5"], NOTE["E5"], NOTE["G5"], NOTE["C6"], NOTE["E6"]], 0.055, 0.68, 0.22)
+    mixed = mix_with_vo(bed, vo, 0.64)
+    write_mp3("streak-legend", mixed)
+
+
+def build_speaking_milestone():
+    vo = load_vo("speaking-milestone")
+    dur = max(3.0, len(vo) / SR + 1.05)
+    bed = make_buf(dur)
+    add_pad(bed, 0.05, ["F4", "A4", "C5", "E5"], dur - 0.14, 0.068)
+    add_pop(bed, 0.10, 380, 840, 0.11, 0.20)
+    for nm, t in [("F5", 0.16), ("A5", 0.30), ("C6", 0.44), ("E6", 0.60)]:
+        add_marimba(bed, t, NOTE[nm], 0.32, 0.22)
+    add_sparkle(bed, 0.50, 5, 0.13)
+    add_chime(bed, dur - 0.55, [NOTE["A5"], NOTE["C6"]], 0.05, 0.46, 0.19)
+    mixed = mix_with_vo(bed, vo, 0.48)
+    write_mp3("speaking-milestone", mixed)
+
+
+def build_achievement_unlock():
+    vo = load_vo("achievement-unlock")
+    dur = max(2.9, len(vo) / SR + 1.05)
+    bed = make_buf(dur)
+    add_pad(bed, 0.05, ["G4", "B4", "D5"], dur - 0.14, 0.07)
+    for nm, t in [("G5", 0.10), ("B5", 0.24), ("D6", 0.38), ("G6", 0.54)]:
+        add_marimba(bed, t, NOTE[nm], 0.34, 0.23)
+    add_sparkle(bed, 0.45, 6, 0.13)
+    add_chime(bed, dur - 0.56, [NOTE["G5"], NOTE["B5"], NOTE["D6"]], 0.05, 0.48, 0.20)
+    mixed = mix_with_vo(bed, vo, 0.48)
+    write_mp3("achievement-unlock", mixed)
+
+
+def build_passport_stamp():
+    vo = load_vo("passport-stamp")
+    dur = max(3.4, len(vo) / SR + 1.2)
+    bed = make_buf(dur)
+    add_whoosh(bed, 0.04, 0.22, 0.14, seed=42)
+    add_stamp_thump(bed, 0.26, 0.36)
+    add_pad(bed, 0.18, ["C4", "E4", "G4", "A4"], dur - 0.22, 0.07)
+    for nm, t in [("E5", 0.36), ("G5", 0.50), ("A5", 0.64), ("C6", 0.78), ("E6", 0.94)]:
+        add_marimba(bed, t, NOTE[nm], 0.34, 0.23)
+    add_sparkle(bed, 0.54, 6, 0.13)
+    add_chime(bed, dur - 0.62, [NOTE["C5"], NOTE["G5"], NOTE["C6"]], 0.055, 0.54, 0.21)
+    mixed = mix_with_vo(bed, vo, 0.60)
+    write_mp3("passport-stamp", mixed)
+
+
 if __name__ == "__main__":
-    print("Building gamification celebration MP3 tracks...")
+    print("Building gamification celebration MP3 tracks (V3)...")
     build_streak_track("streak-hebat", is_milestone=False)
     build_streak_track("streak-syabas", is_milestone=False)
     build_streak_track("streak-milestone", is_milestone=True)
@@ -287,4 +391,11 @@ if __name__ == "__main__":
     build_heart_combo("heart-combo-great")
     build_unit_or_chapter("unit-complete", is_chapter=False)
     build_unit_or_chapter("chapter-complete", is_chapter=True)
-    print("All 10 gamification audio tracks built successfully!")
+    build_lesson_complete()
+    build_lesson_perfect()
+    build_streak_legend()
+    build_speaking_milestone()
+    build_achievement_unlock()
+    build_passport_stamp()
+    print("All 16 gamification audio tracks built successfully!")
+

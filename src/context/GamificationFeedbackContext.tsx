@@ -16,6 +16,7 @@ import {
 } from '../engine/gamificationAudio';
 import {
   createGamificationDeduper,
+  enqueueCelebrationOrdered,
   type GamificationEvent,
 } from '../engine/gamificationCoordinator';
 import { useFeedback } from '../hooks/useFeedback';
@@ -31,6 +32,7 @@ interface GamificationFeedbackContextValue {
   /** Clears all queued celebrations (e.g. on route change or reset). */
   clearAll: () => void;
   activeEvent: GamificationEvent | null;
+  queueLength: number;
 }
 
 const GamificationFeedbackContext = createContext<GamificationFeedbackContextValue | null>(null);
@@ -70,7 +72,11 @@ export function GamificationFeedbackProvider({ children }: { children: ReactNode
       volume: state.profile.sfxVolume ?? 0.9,
     });
 
-    if (activeEvent.type === 'daily-streak' || activeEvent.type === 'chapter-complete') {
+    if (
+      activeEvent.type === 'daily-streak' ||
+      activeEvent.type === 'chapter-complete' ||
+      activeEvent.type === 'achievement-unlock'
+    ) {
       vibrate('achievement');
     } else if (activeEvent.type === 'unit-complete') {
       vibrate('lessonComplete');
@@ -88,14 +94,7 @@ export function GamificationFeedbackProvider({ children }: { children: ReactNode
         return false;
       }
       deduperRef.current.markTriggered(event);
-      setQueue((prev) => {
-        if (prev.some((e) => e.eventId === event.eventId)) return prev;
-        // Non-blocking combo heart banner can replace another combo banner without stacking
-        if (event.type === 'heart-combo-recovery') {
-          return [...prev.filter((e) => e.type !== 'heart-combo-recovery'), event];
-        }
-        return [...prev, event];
-      });
+      setQueue((prev) => enqueueCelebrationOrdered(prev, event));
       return true;
     },
     [state.profile.celebrationsEnabled],
@@ -122,8 +121,9 @@ export function GamificationFeedbackProvider({ children }: { children: ReactNode
       dismissCurrent,
       clearAll,
       activeEvent,
+      queueLength: queue.length,
     }),
-    [activeEvent, clearAll, dismissCurrent, triggerCelebration, unlockAudio],
+    [activeEvent, clearAll, dismissCurrent, queue.length, triggerCelebration, unlockAudio],
   );
 
   return (
@@ -131,9 +131,11 @@ export function GamificationFeedbackProvider({ children }: { children: ReactNode
       {children}
       <GamificationCelebrationOverlay
         event={activeEvent}
+        remainingCount={Math.max(0, queue.length - 1)}
         reducedMotion={effectiveReducedMotion}
         soundEnabled={state.profile.sfxEnabled}
         onDismiss={dismissCurrent}
+        onDismissAll={clearAll}
       />
     </GamificationFeedbackContext.Provider>
   );
@@ -150,6 +152,7 @@ export function useGamificationFeedback(): GamificationFeedbackContextValue {
       dismissCurrent: () => {},
       clearAll: () => {},
       activeEvent: null,
+      queueLength: 0,
     };
   }
   return ctx;

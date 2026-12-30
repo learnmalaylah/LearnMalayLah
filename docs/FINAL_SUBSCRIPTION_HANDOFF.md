@@ -40,7 +40,7 @@ The live production app does **not** depend on any Antigravity account, Google A
 - **Audio Assets (100% Validated, Bundled & Offline-Cached)**:
   - **351 curriculum MP3s** (`201` Kore `ms-MY`, `150` Aoede `en-US`, 100% coverage across 352 refs, `0` corrupt/silent).
   - **4 house ad soundtracks** (`public/audio/ads/ad-*.mp3`, original music + SFX + Aoede voice-over).
-  - **10 gamification celebration MP3s** (`public/audio/gamification/`, 264 KB total).
+  - **16 gamification celebration MP3s (Celebration Experience V3)** (`public/audio/gamification/`, 452 KB total — including `lesson-complete`, `lesson-perfect`, `streak-legend`, `speaking-milestone`, `achievement-unlock`, and `passport-stamp`).
   - Zero runtime TTS billing; generation scripts preserved in `scripts/audio/`.
 - **Minimalist Mobile-First Landing Page (`4e57b61`)**:
   - Clean hero with Rimau, clear value props, 3-step how-it-works, honest mission, discreet footer, and direct **"Continue Learning"** for returning/signed-in learners.

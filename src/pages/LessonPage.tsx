@@ -55,10 +55,15 @@ import { OwnerSpeakingDiagnostics } from '../components/OwnerSpeakingDiagnostics
 import { HEARTS_CONFIG } from '../config/heartsConfig';
 import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import { getLessonSpeakingExercises } from '../curriculum/speakingExercises';
-import { GAMIFICATION_AUDIO_CATALOG } from '../engine/gamificationAudio';
 import {
+  buildAchievementEvent,
+  buildChapterCompleteEvent,
   buildDailyStreakEvent,
   buildHeartRecoveryEvent,
+  buildUnitCompleteEvent,
+  getCrossedPassportMilestone,
+  getCrossedXpMilestone,
+  type AchievementCelebrationCategory,
 } from '../engine/gamificationCoordinator';
 import { getHeartsSnapshot } from '../engine/hearts';
 import { getLessonAccessStatus } from '../engine/progression';
@@ -180,6 +185,7 @@ function LessonSession({
   const completionTokenRef = useRef<string>('');
   const [awardedSpeakingIds, setAwardedSpeakingIds] = useState<Set<string>>(() => new Set());
   const [speakingReadyToContinue, setSpeakingReadyToContinue] = useState(false);
+  const [heartsRecoveredInLesson, setHeartsRecoveredInLesson] = useState(0);
 
   // Per-exercise interactive state
   const [selectedOption, setSelectedOption] = useState<string>('');
@@ -256,6 +262,7 @@ function LessonSession({
     const nowMs = new Date().getTime();
     completionTokenRef.current = `${lesson.id}-${nowMs}-${crypto.randomUUID().slice(0, 8)}`;
     setAwardedSpeakingIds(new Set());
+    setHeartsRecoveredInLesson(0);
     const betaSpeaking = speakingAccess.authorized
       ? getLessonSpeakingExercises(lesson.id)
       : [];
@@ -350,6 +357,7 @@ function LessonSession({
           const comboTxId = `combo-${completionTokenRef.current || lesson?.id || 'lesson'}-${comboUpdate.state.current}`;
           const comboHeartRes = recoverHearts('combo', comboTxId);
           if (comboHeartRes.changed && comboHeartRes.delta > 0) {
+            setHeartsRecoveredInLesson((prev) => prev + comboHeartRes.delta);
             triggerCelebration(
               buildHeartRecoveryEvent({
                 kind: 'heart-combo-recovery',
@@ -538,6 +546,9 @@ function LessonSession({
     const elapsedSeconds = computeElapsedSeconds(startedAt);
     const elapsedMin = Math.max(1, Math.min(15, Math.round(elapsedSeconds / 60)));
 
+    const previousTotalXp = state.progress.xp;
+    const previousStampCount = Object.keys(state.progress.passportStamps ?? {}).length;
+
     const completion = recordLessonCompletion({
       courseId: lesson.courseId,
       lessonId: lesson.id,
@@ -550,27 +561,29 @@ function LessonSession({
 
     const isMsUi = lesson.courseId === 'ms-to-en';
     if (!completion.alreadyRecorded) {
+      const nextTotalXp = previousTotalXp + xpEarned + (completion.unitBonusXpAwarded ?? 0);
+      const nextStampCount = previousStampCount + (completion.earnedPassportStamp ? 1 : 0);
+
       if (completion.chapterCompletedNow && completion.completedChapterOrder) {
-        const meta = GAMIFICATION_AUDIO_CATALOG['chapter-complete'];
-        triggerCelebration({
-          eventId: `chapter-complete-${lesson.courseId}-${completion.completedChapterOrder}`,
-          type: 'chapter-complete',
-          chapterOrder: completion.completedChapterOrder,
-          chapterTitle: completion.completedChapterTitle ?? `Chapter ${completion.completedChapterOrder}`,
-          audioId: 'chapter-complete',
-          caption: isMsUi ? meta.captionMs : meta.captionEn,
-        });
+        triggerCelebration(
+          buildChapterCompleteEvent({
+            chapterOrder: completion.completedChapterOrder,
+            chapterTitle: completion.completedChapterTitle,
+            courseId: lesson.courseId,
+            totalXp: nextTotalXp,
+          }),
+        );
       } else if (completion.unitCompletedNow && completion.completedUnitOrder) {
-        const meta = GAMIFICATION_AUDIO_CATALOG['unit-complete'];
-        triggerCelebration({
-          eventId: `unit-complete-${completion.completedUnitId ?? completion.completedUnitOrder}`,
-          type: 'unit-complete',
-          unitOrder: completion.completedUnitOrder,
-          unitTitle: lesson.title,
-          bonusXp: completion.unitBonusXpAwarded,
-          audioId: 'unit-complete',
-          caption: isMsUi ? meta.captionMs : meta.captionEn,
-        });
+        triggerCelebration(
+          buildUnitCompleteEvent({
+            unitOrder: completion.completedUnitOrder,
+            unitId: completion.completedUnitId,
+            unitTitle: lesson.title,
+            courseId: lesson.courseId,
+            bonusXp: completion.unitBonusXpAwarded,
+            unlockedNextUnitOrder: completion.unlockedNextUnitOrder,
+          }),
+        );
       }
 
       if (completion.streakIncreased) {
@@ -578,6 +591,105 @@ function LessonSession({
           buildDailyStreakEvent({
             previousStreak: completion.previousStreakCount,
             newStreak: completion.newStreakCount,
+            isMsUi,
+          }),
+        );
+      }
+
+      // Trigger verified real achievement unlocks (deduplicated persistently by achievementId)
+      const categoryByAchievementId: Record<string, AchievementCelebrationCategory> = {
+        'first-lesson': 'first-lesson',
+        'register-detective': 'vocab-mastery',
+        'bilingual-explorer': 'vocab-mastery',
+        'mastery-focus': 'first-perfect',
+        'review-keeper': 'vocab-mastery',
+      };
+      for (const achId of completion.newlyUnlockedAchievements) {
+        triggerCelebration(
+          buildAchievementEvent({
+            achievementId: achId,
+            category: categoryByAchievementId[achId] ?? 'vocab-mastery',
+            isMsUi,
+          }),
+        );
+      }
+
+      if (isPerfect) {
+        triggerCelebration(
+          buildAchievementEvent({
+            achievementId: 'first-perfect-lesson',
+            category: 'first-perfect',
+            title: isMsUi ? 'Pelajaran Sempurna Pertama!' : 'First Perfect Lesson!',
+            malaySubtitle: 'Sempurna 100%',
+            description: isMsUi
+              ? 'Semua jawapan tepat pada percubaan pertama — pencapaian luar biasa!'
+              : 'Every single answer right on the first try — flawless focus!',
+            metricValue: '100%',
+            isMsUi,
+          }),
+        );
+      }
+
+      if (awardedSpeakingIds.size > 0) {
+        triggerCelebration(
+          buildAchievementEvent({
+            achievementId: 'first-speaking-success',
+            category: 'first-speaking',
+            title: isMsUi ? 'Suara Pertama Berjaya!' : 'First Speaking Success!',
+            malaySubtitle: 'Yakin Bertutur',
+            description: isMsUi
+              ? 'Anda berjaya melengkapkan latihan bertutur pertama anda!'
+              : 'You spoke aloud and passed your first interactive speaking exercise!',
+            isMsUi,
+          }),
+        );
+      }
+
+      const crossedXp = getCrossedXpMilestone(previousTotalXp, nextTotalXp);
+      if (crossedXp) {
+        triggerCelebration(
+          buildAchievementEvent({
+            achievementId: `xp-milestone-${crossedXp}`,
+            category: 'xp-milestone',
+            title: `${crossedXp.toLocaleString()} XP Milestone!`,
+            malaySubtitle: 'Pencapaian XP Hebat',
+            description: isMsUi
+              ? `Anda telah mengumpul ${crossedXp.toLocaleString()} XP melalui latihan konsisten.`
+              : `You crossed ${crossedXp.toLocaleString()} total XP through steady daily practice.`,
+            metricValue: `${crossedXp.toLocaleString()} XP`,
+            isMsUi,
+          }),
+        );
+      }
+
+      const crossedStamps = getCrossedPassportMilestone(previousStampCount, nextStampCount);
+      if (crossedStamps) {
+        triggerCelebration(
+          buildAchievementEvent({
+            achievementId: `passport-collection-${crossedStamps}`,
+            category: 'passport-collection',
+            title: isMsUi ? `${crossedStamps} Cop Pasport Malaysia!` : `${crossedStamps} Passport Stamps Collected!`,
+            malaySubtitle: 'Peneroka Malaysia',
+            description: isMsUi
+              ? `Pasport Kembara Malaysia anda kini mempunyai ${crossedStamps} cop destinasi!`
+              : `Your Malaysian Travel Passport now holds ${crossedStamps} destination stamps!`,
+            metricValue: `${crossedStamps} Stamps`,
+            isMsUi,
+          }),
+        );
+      }
+
+      if (completion.isNewBestCombo && combo.highest >= 5) {
+        triggerCelebration(
+          buildAchievementEvent({
+            achievementId: `combo-milestone-${combo.highest >= 10 ? 10 : 5}`,
+            category: 'combo-milestone',
+            title: `${combo.highest}× Answer Combo!`,
+            malaySubtitle: 'Rentetan Jawapan Hebat',
+            description: isMsUi
+              ? `${combo.highest} jawapan tepat berturut-turut tanpa kesilapan!`
+              : `${combo.highest} consecutive correct answers without a miss!`,
+            metricValue: `${combo.highest}×`,
             isMsUi,
           }),
         );
@@ -608,6 +720,7 @@ function LessonSession({
       earnedPassportStamp: completion.earnedPassportStamp,
       unlockedNextUnitOrder: completion.unlockedNextUnitOrder,
       newlyUnlockedAchievements: completion.newlyUnlockedAchievements,
+      heartsRecoveredInLesson,
       missedExercises,
       nextLesson: nextSibling ? { id: nextSibling.id, title: nextSibling.title } : undefined,
     });

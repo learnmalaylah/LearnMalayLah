@@ -24,6 +24,13 @@ const CLIPS = [
   { id: 'heart-combo-great', text: "You're doing great!", lang: 'en-US', voiceId: 'Aoede' },
   { id: 'unit-complete', text: 'Tahniah! Unit complete!', lang: 'en-US', voiceId: 'Aoede' },
   { id: 'chapter-complete', text: 'Syabas! You completed the chapter!', lang: 'en-US', voiceId: 'Aoede' },
+  // Celebration Experience V3 tracks
+  { id: 'lesson-complete', text: 'Tahniah! Lesson complete!', lang: 'en-US', voiceId: 'Aoede' },
+  { id: 'lesson-perfect', text: 'Sempurna! A perfect lesson!', lang: 'en-US', voiceId: 'Aoede' },
+  { id: 'streak-legend', text: 'Luar biasa! You are unstoppable!', lang: 'en-US', voiceId: 'Aoede' },
+  { id: 'speaking-milestone', text: 'Syabas! Great job speaking Malay!', lang: 'en-US', voiceId: 'Aoede' },
+  { id: 'achievement-unlock', text: 'Hebat! New achievement unlocked!', lang: 'en-US', voiceId: 'Aoede' },
+  { id: 'passport-stamp', text: 'Selamat datang! New passport stamp!', lang: 'en-US', voiceId: 'Aoede' },
 ];
 
 for (const clip of CLIPS) {
