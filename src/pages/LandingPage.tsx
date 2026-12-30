@@ -1,14 +1,23 @@
-import { BookOpen, Headphones, MessageCircle, WifiOff, ArrowRight, Download, Moon, Smartphone, Sun } from 'lucide-react';
-import { RoadmapScenery } from '../components/RoadmapScenery';
+import {
+  ArrowRight,
+  BookOpen,
+  Compass,
+  Download,
+  Headphones,
+  MessageCircle,
+  Moon,
+  Sun,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
+import { BetaFeedbackModal } from '../components/BetaFeedbackModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { InstallAppModal } from '../components/InstallAppModal';
-import { setPhonePreviewMode } from '../components/MobilePreviewShell';
 import { RimauMascot } from '../components/RimauMascot';
 import { APP_VERSION_DISPLAY } from '../config/appMeta';
 import { useAppState } from '../context/AppStateContext';
+import { useOptionalAuth } from '../context/AuthContext';
 import { isRunningAsInstalledPwa } from '../engine/pwaInstall';
 import './LandingPage.css';
 
@@ -53,17 +62,78 @@ const REGISTER_EXAMPLES: DemoExample[] = [
   },
 ];
 
+const LEARN_PILLARS = [
+  {
+    id: 'conversations',
+    icon: MessageCircle,
+    tone: 'emerald',
+    title: 'Everyday conversations',
+    description: 'Practical phrases for greetings, cafés, mamak stalls, and chatting with people around you.',
+  },
+  {
+    id: 'listening',
+    icon: Headphones,
+    tone: 'gold',
+    title: 'Listening and pronunciation',
+    description: 'Hear clear Malaysian Malay and English recordings at normal or slow speed.',
+  },
+  {
+    id: 'reading',
+    icon: BookOpen,
+    tone: 'teal',
+    title: 'Reading and grammar',
+    description: 'Short local passages and clear grammar notes you can put into practice right away.',
+  },
+  {
+    id: 'culture',
+    icon: Compass,
+    tone: 'hibiscus',
+    title: 'Malaysian culture and practical vocabulary',
+    description: 'Essential words for local food, markets, travel, and everyday Malaysian life.',
+  },
+] as const;
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '1',
+    title: 'Choose your language',
+    description: 'Learn Malaysian Malay from English, or learn English from Bahasa Melayu.',
+  },
+  {
+    step: '2',
+    title: 'Complete short interactive lessons',
+    description: 'Practice listening, reading, and everyday phrases in bite-sized sessions.',
+  },
+  {
+    step: '3',
+    title: 'Build confidence through daily practice',
+    description: 'Review words before you forget them and earn Malaysian passport stamps along the way.',
+  },
+] as const;
+
 export function LandingPage() {
   const { state, resolvedTheme, updateProfile } = useAppState();
+  const auth = useOptionalAuth();
   const [mode, setMode] = useState<'conversational' | 'standard'>('conversational');
   const [exampleIdx, setExampleIdx] = useState(0);
   const [installOpen, setInstallOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const activeExample = REGISTER_EXAMPLES[exampleIdx];
+  const isSignedIn = Boolean(auth?.user);
   const hasProgress =
-    state.profile.onboardingCompleted || Object.keys(state.progress.lessons).length > 0;
+    isSignedIn ||
+    state.profile.onboardingCompleted ||
+    Object.keys(state.progress.lessons).length > 0;
   const isMsUi = hasProgress && state.profile.activeCourse === 'ms-to-en';
   const isInstalledPwa = isRunningAsInstalledPwa();
+
+  const primaryDestination = hasProgress ? '/learn' : '/onboarding';
+
+  const scrollToAbout = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <div className="landing-page">
@@ -71,6 +141,7 @@ export function LandingPage() {
         Skip to content
       </a>
 
+      {/* Section 1 — Navigation */}
       <header className="landing-nav">
         <div className="container landing-nav-inner">
           <Link to={hasProgress ? '/learn' : '/'} className="brand-lockup">
@@ -78,22 +149,28 @@ export function LandingPage() {
             <span>LearnMalayLah</span>
           </Link>
 
-          <div className="header-actions">
+          <nav className="landing-nav-actions" aria-label="Landing navigation">
+            {!isSignedIn && (
+              <Link to="/auth?mode=signin" className="landing-nav-signin" id="landing-nav-signin">
+                Sign in
+              </Link>
+            )}
+
             <Link
-              to="/phone"
-              className="icon-btn desktop-only-btn"
-              aria-label="Open interactive phone view"
-              title="Phone View (390×844)"
-              onClick={() => setPhonePreviewMode(true)}
+              to={primaryDestination}
+              className="btn btn-primary btn-sm landing-nav-cta"
+              id="landing-nav-start"
             >
-              <Smartphone size={18} aria-hidden="true" />
+              {hasProgress ? (isMsUi ? 'Teruskan' : 'Continue') : 'Start learning'}
             </Link>
+
             <button
               type="button"
               id="landing-theme-toggle"
-              className="icon-btn"
+              className="icon-btn landing-theme-btn"
               onClick={() => updateProfile({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })}
               aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
             >
               {resolvedTheme === 'dark' ? (
                 <Sun size={18} aria-hidden="true" />
@@ -101,69 +178,127 @@ export function LandingPage() {
                 <Moon size={18} aria-hidden="true" />
               )}
             </button>
-          </div>
+          </nav>
         </div>
       </header>
 
       <main id="landing-main">
-        <section className="welcome-hero">
-          <div className="container welcome-grid">
-            <div className="welcome-copy">
-              <h1>{hasProgress
-                ? (isMsUi ? 'Selamat kembali!' : 'Welcome back!')
-                : <>Learn Malay <span>for everyday life.</span></>}</h1>
-              <p>{isMsUi
-                ? 'Sambung pelajaran Bahasa Inggeris anda bersama Rimau.'
-                : hasProgress ? 'Join Rimau for your next lesson and review the words you’ve collected.'
-                : 'From a first greeting to ordering lunch at a mamak stall, practise the words you’ll use with people around you.'}</p>
-              <div className="welcome-actions">
-                <Link to={hasProgress ? '/learn' : '/onboarding'} className="btn btn-primary btn-lg" id="hero-primary-cta">
-                  {hasProgress ? (isMsUi ? 'Teruskan Belajar' : 'Continue Learning') : 'Start Learning'}
-                  <ArrowRight size={18} aria-hidden="true" />
+        {/* Section 2 — Hero */}
+        <section className="landing-hero">
+          <div className="container landing-hero-grid">
+            <div className="landing-hero-copy">
+              <h1>
+                {hasProgress ? (
+                  isMsUi ? (
+                    'Selamat kembali!'
+                  ) : (
+                    'Welcome back!'
+                  )
+                ) : (
+                  <>
+                    Your next adventure{' '}
+                    <span className="landing-hero-accent">starts with a word.</span>
+                  </>
+                )}
+              </h1>
+
+              <p className="landing-hero-subtitle">
+                {hasProgress
+                  ? isMsUi
+                    ? 'Sambung pelajaran anda bersama Rimau dari tempat anda berhenti.'
+                    : 'Pick up right where you left off with Rimau and keep building your everyday Malay.'
+                  : 'Learn Malay through fun, bite-sized lessons inspired by everyday life in Malaysia.'}
+              </p>
+
+              <div className="landing-hero-actions">
+                <Link
+                  to={primaryDestination}
+                  className="btn btn-primary btn-lg landing-hero-primary"
+                  id="hero-primary-cta"
+                >
+                  <span>
+                    {hasProgress
+                      ? isMsUi
+                        ? 'Teruskan Belajar'
+                        : 'Continue Learning'
+                      : 'Start learning for free'}
+                  </span>
+                  <ArrowRight size={19} aria-hidden="true" />
                 </Link>
-            {!isInstalledPwa && (
-              <button
-                type="button"
-                id="landing-download-app-btn"
-                className="btn btn-secondary btn-lg"
-                onClick={() => setInstallOpen(true)}
-              >
-                <Download size={18} aria-hidden="true" />
-                <span>Download App</span>
-              </button>
-            )}
+
+                {!hasProgress ? (
+                  <p className="landing-hero-secondary">
+                    Already have an account?{' '}
+                    <Link to="/auth?mode=signin" id="hero-signin-link">
+                      Sign in
+                    </Link>
+                  </p>
+                ) : !isSignedIn ? (
+                  <p className="landing-hero-secondary">
+                    Want to sync across devices?{' '}
+                    <Link to="/auth?mode=signin" id="hero-signin-link">
+                      Sign in
+                    </Link>
+                  </p>
+                ) : null}
               </div>
-              <small>{hasProgress
-                ? (isMsUi ? 'Kemajuan disimpan pada peranti ini.' : 'Your progress is saved on this device.')
-                : 'Try Unit 1 as a guest. Sign in for later units.'}</small>
             </div>
-            <div className="welcome-scene">
-              <RoadmapScenery sceneId="kl-arrival" />
-              <RimauMascot size="lg" mood={hasProgress ? 'welcome-back' : 'waving'} priority />
+
+            <div className="landing-hero-visual" aria-hidden="true">
+              <div className="landing-rimau-aura">
+                <span className="landing-greeting-bubble">
+                  {hasProgress ? (isMsUi ? 'Jom sambung!' : 'Jom belajar!') : 'Selamat datang!'}
+                </span>
+                <div className="landing-rimau-figure">
+                  <RimauMascot
+                    size="lg"
+                    mood={hasProgress ? 'welcome-back' : 'waving'}
+                    priority
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </section>
-        <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
-        <div className="container welcome-content">
-          <section className="welcome-skills">
-            <h2>Choose your course</h2>
-            <p>Learn Malaysian Malay with English explanations, or learn English with explanations in Bahasa Melayu. Switch courses in Profile → Settings and pick up where you left off in each one.</p>
-            <div className="skill-columns">
-              <div><Headphones aria-hidden="true" /><h3>Listen closely</h3>
-                <p>Play a phrase at normal speed, slow it down, then follow the transcript.</p></div>
-              <div><BookOpen aria-hidden="true" /><h3>Read in context</h3>
-                <p>Read short passages, check unfamiliar words and answer questions about what you read.</p></div>
-              <div><MessageCircle aria-hidden="true" /><h3>Practise speaking</h3>
-                <p>Say a phrase aloud or type it. Online speech feedback is available to approved beta testers within daily limits.</p></div>
+
+        {/* Section 3 — What you can learn */}
+        <section className="landing-section landing-learn" aria-labelledby="landing-learn-heading">
+          <div className="container landing-container">
+            <div className="landing-section-header">
+              <h2 id="landing-learn-heading">What you can learn</h2>
+              <p>
+                Practical Malaysian Malay designed for real moments — with natural audio and clear context from your very first lesson.
+              </p>
             </div>
-          </section>
-          <section className="phrase-demo">
-            <div>
-              <h2>A taste of everyday Malay</h2>
-              <p>Would you say it the same way at a meeting and at a mamak stall? Compare the two recordings, then try the next phrase.</p>
+
+            <div className="landing-pillars-grid">
+              {LEARN_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div key={pillar.id} className="landing-pillar">
+                    <span className={`landing-pillar-icon landing-pillar-icon--${pillar.tone}`} aria-hidden="true">
+                      <Icon size={22} />
+                    </span>
+                    <div className="landing-pillar-body">
+                      <h3>{pillar.title}</h3>
+                      <p>{pillar.description}</p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div className="card card-padded phrase-player">
-                <div className="phrase-tabs" role="group" aria-label="Speech register">
+
+            {/* Genuine interactive lesson phrase preview */}
+            <div className="landing-preview-band" aria-label="Interactive Malay phrase preview">
+              <div className="landing-preview-intro">
+                <h3>Hear real everyday Malay</h3>
+                <p>
+                  Compare formal and everyday Malaysian phrasing side by side, then listen at normal or slow speed.
+                </p>
+              </div>
+
+              <div className="landing-phrase-card">
+                <div className="landing-phrase-tabs" role="group" aria-label="Speech register">
                   <button
                     type="button"
                     aria-pressed={mode === 'standard'}
@@ -182,25 +317,15 @@ export function LandingPage() {
                   </button>
                 </div>
 
-                <div>
-                  <p aria-live="polite" style={{ fontWeight: 800, fontSize: '1.12rem', color: 'var(--text-primary)' }}>
+                <div className="landing-phrase-body">
+                  <p className="landing-phrase-main" aria-live="polite">
                     {mode === 'standard' ? activeExample.standard : activeExample.conversational}
                   </p>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                    “{activeExample.english}”
-                  </p>
-                  <p style={{ fontSize: '0.84rem', marginTop: '4px' }}>{activeExample.note}</p>
+                  <p className="landing-phrase-meaning">“{activeExample.english}”</p>
+                  <p className="landing-phrase-note">{activeExample.note}</p>
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    flexWrap: 'wrap',
-                  }}
-                >
+                <div className="landing-phrase-controls">
                   <AudioButton
                     audioId={
                       mode === 'standard'
@@ -223,42 +348,140 @@ export function LandingPage() {
                     Next ({exampleIdx + 1}/{REGISTER_EXAMPLES.length}) →
                   </button>
                 </div>
+              </div>
             </div>
-          </section>
-          <section className="welcome-route">
-            <h2>How it works</h2>
-            <ol>
-              <li>Choose your language and start the first unit with Rimau.</li>
-              <li>Follow the map through Malaysia. Discover local food, landmarks and customs as you complete lessons.</li>
-              <li>Finish a unit to earn its passport stamp. Come back to Review to practise what you’ve learned.</li>
-            </ol>
-            <p><WifiOff size={20} aria-hidden="true" />Before you travel, download a chapter in Profile → Settings. You can open the lessons and replay the audio offline.</p>
-          </section>
-          <section className="welcome-about">
-            <h2>About us</h2>
-            <p>We built LearnMalayLah to help people use Malaysian Malay and English in everyday life. Rimau, our Malayan tiger, guides you through short lessons inspired by places and conversations across Malaysia.</p>
-            <Link className="btn btn-primary" to={hasProgress ? '/learn' : '/onboarding'}>
-              {hasProgress ? (isMsUi ? 'Sambung pelajaran' : 'Return to my lessons') : 'Try Unit 1'}
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
-          </section>
-        </div>
+          </div>
+        </section>
 
-        <footer className="landing-footer" style={{ paddingBottom: '12px', display: 'grid', gap: '6px' }}>
-          <p>
-            <strong>LearnMalayLah</strong> · Free local-first Malaysian language learning PWA ·{' '}
-            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{APP_VERSION_DISPLAY}</span>
-          </p>
-          <p style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap', fontSize: '0.8rem' }}>
-            <Link to="/privacy" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
-              Privacy Policy (Draft)
+        {/* Section 4 — How it works */}
+        <section className="landing-section landing-steps" aria-labelledby="landing-steps-heading">
+          <div className="container landing-container">
+            <div className="landing-section-header">
+              <h2 id="landing-steps-heading">How it works</h2>
+              <p>
+                Three simple steps to start speaking and understanding at your own pace.
+              </p>
+            </div>
+
+            <ol className="landing-steps-list">
+              {HOW_IT_WORKS_STEPS.map((item) => (
+                <li key={item.step} className="landing-step-item">
+                  <span className="landing-step-num" aria-hidden="true">
+                    {item.step}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </li>
+              ))}
+            </ol>
+
+            <div className="landing-courses-note" aria-label="Supported learning directions">
+              <span>English → Malaysian Malay</span>
+              <span aria-hidden="true" className="landing-dot">·</span>
+              <span>Bahasa Melayu → English</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 5 — About LearnMalayLah */}
+        <section
+          id="about"
+          className="landing-section landing-about"
+          aria-labelledby="landing-about-heading"
+        >
+          <div className="container landing-about-inner">
+            <h2 id="landing-about-heading">About LearnMalayLah</h2>
+            <p>
+              LearnMalayLah was created to make Malay language learning accessible, enjoyable, and connected to everyday Malaysian life. Whether you are visiting Malaysia, living with local friends and family, or a Malay speaker strengthening everyday English, Rimau guides you step by step through practical words, natural audio, and offline-ready lessons.
+            </p>
+          </div>
+        </section>
+
+        {/* Section 6 — Final invitation */}
+        <section className="landing-section landing-final" aria-labelledby="landing-final-heading">
+          <div className="container landing-final-inner">
+            <div className="landing-final-rimau" aria-hidden="true">
+              <RimauMascot size="md" mood="cheering" />
+            </div>
+            <h2 id="landing-final-heading">
+              {hasProgress
+                ? isMsUi
+                  ? 'Sedia untuk pelajaran seterusnya?'
+                  : 'Ready for your next lesson?'
+                : 'Ready to start your Malaysian adventure?'}
+            </h2>
+            <p>
+              {hasProgress
+                ? isMsUi
+                  ? 'Rimau sedia menemani anda belajar hari ini.'
+                  : 'Rimau is ready whenever you are.'
+                : 'Try Unit 1 free as a guest, or create a free account to save progress across devices.'}
+            </p>
+            <Link
+              to={primaryDestination}
+              className="btn btn-primary btn-lg"
+              id="landing-final-cta"
+            >
+              <span>
+                {hasProgress
+                  ? isMsUi
+                    ? 'Teruskan Belajar'
+                    : 'Continue Learning'
+                  : 'Start Learning'}
+              </span>
+              <ArrowRight size={19} aria-hidden="true" />
             </Link>
-            <Link to="/terms" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
-              Terms of Use (Draft)
-            </Link>
-          </p>
-        </footer>
+          </div>
+        </section>
       </main>
+
+      {/* Footer */}
+      <footer className="landing-footer">
+        <div className="container landing-footer-inner">
+          <div className="landing-footer-brand">
+            <BrandLogo size={26} />
+            <strong>LearnMalayLah</strong>
+          </div>
+
+          <nav className="landing-footer-links" aria-label="Footer navigation">
+            <a href="#about" onClick={scrollToAbout}>
+              About
+            </a>
+            <Link to="/privacy">Privacy (Draft)</Link>
+            <Link to="/terms">Terms (Draft)</Link>
+            <button
+              type="button"
+              className="landing-footer-btn"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              Feedback
+            </button>
+            {!isInstalledPwa && (
+              <button
+                type="button"
+                id="landing-download-app-btn"
+                className="landing-footer-btn landing-footer-install"
+                onClick={() => setInstallOpen(true)}
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Download App</span>
+              </button>
+            )}
+          </nav>
+
+          <p className="landing-footer-meta">
+            Free Malaysian Malay &amp; English learning PWA · <span>{APP_VERSION_DISPLAY}</span>
+          </p>
+        </div>
+      </footer>
+
+      <InstallAppModal open={installOpen} onClose={() => setInstallOpen(false)} />
+      <BetaFeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        context={{ screen: 'Landing Page' }}
+        isMsUi={isMsUi}
+      />
     </div>
   );
 }

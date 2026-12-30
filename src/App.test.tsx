@@ -23,10 +23,20 @@ describe('LearnMalayLah user flows', () => {
     window.localStorage.clear();
   });
 
-  it('starts onboarding and lets visitors compare the same phrase in both registers', async () => {
+  it('starts onboarding from the redesigned landing page and lets visitors compare both registers', async () => {
     const user = userEvent.setup();
     renderAt('/');
-    expect(await screen.findByRole('link', { name: 'Start Learning' })).toHaveAttribute('href', '/onboarding');
+    expect(
+      await screen.findByRole('heading', { name: /Your next adventure starts with a word\./i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Start learning for free/i })).toHaveAttribute(
+      'href',
+      '/onboarding',
+    );
+    expect(screen.getAllByRole('link', { name: /^Sign in$/i })[0]).toHaveAttribute(
+      'href',
+      '/auth?mode=signin',
+    );
     expect(screen.getByText('Saya nak makan.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Standard \/ Formal/i }));
     expect(screen.getByText('Saya mahu makan.')).toBeInTheDocument();

@@ -72,3 +72,8 @@
 ## Private beta UI refinement · feature branch
 
 The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding, the public course preview, five navigation destinations, compact chapters, collapsible units and Profile collections. Authenticated learners can confirm Chapter 2 placement separately for each course. Guests retain Unit 1. Review uses synthetic accounts and local storage. Owner review is pending.
+
+## Landing page redesign (2026-12-30)
+- Minimalist mobile-first landing page (nav, hero, what you can learn, how it works, about, final CTA, footer). Returning/signed-in users see "Continue Learning" -> /learn.
+- Automated: typecheck, lint, 30 files / 176 tests, curriculum:validate, build, audio:validate all pass.
+- NOT verified in a real browser (browser QA agents hit model quota); owner should check on physical iPhone/Android.
