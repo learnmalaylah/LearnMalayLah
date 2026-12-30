@@ -203,20 +203,40 @@ export function LessonSpeakingExercise({
     }
   };
 
+  const isExhausted = Boolean(
+    quota &&
+      (quota.userAttemptsRemaining <= 0 ||
+        quota.userAttemptsLimit <= 0 ||
+        quota.globalCutoffActive),
+  );
+  const isServicePaused = Boolean(
+    quota && (quota.emergencyDisabled || quota.speakingEnabled === false),
+  );
+
   const rimauSpeech =
     phase === "recording"
       ? "Listening… speak naturally at your own pace!"
       : phase === "processing"
         ? "Checking what was heard…"
-        : comparison
-          ? comparison.verdict === "match"
-            ? "Mantap! Clear and right on target."
-            : comparison.verdict === "close"
-              ? "Hampir tepat! Very close — great effort!"
-              : "Good try! Replay the audio, try once more, or type it — no hearts lost."
-          : "Tap Hear it first, then try saying this Malay phrase aloud.";
+        : isExhausted
+          ? "You've used your speaking practice for today. You can still continue learning!"
+          : !isOnline
+            ? "You're offline right now — use Type instead or Skip speaking with no penalty."
+            : comparison
+              ? comparison.verdict === "match"
+                ? "Mantap! Clear and right on target."
+                : comparison.verdict === "close"
+                  ? "Hampir tepat! Very close — great effort!"
+                  : "Good try! Replay the audio, try once more, or type it — no hearts lost."
+              : "Tap Hear it first, then try saying this Malay phrase aloud.";
 
-  const canRecord = consent && micSupported && isOnline && phase !== "processing";
+  const canRecord =
+    consent &&
+    micSupported &&
+    isOnline &&
+    phase !== "processing" &&
+    !isExhausted &&
+    !isServicePaused;
 
   return (
     <section className="spk-card" aria-label="Speaking practice exercise" data-testid="lesson-speaking-card">
@@ -226,10 +246,12 @@ export function LessonSpeakingExercise({
             ? "Listen & Repeat"
             : "Read Aloud"}
         </span>
-        <span className="spk-card__optional">
+        <span className="spk-card__optional" data-testid="speaking-attempts-remaining">
           {quota
-            ? `${quota.userAttemptsRemaining}/${quota.userAttemptsLimit} checks left today`
-            : "Optional · No heart penalty"}
+            ? `${quota.userAttemptsRemaining} of ${quota.userAttemptsLimit} speaking attempts left today`
+            : !isOnline
+              ? "Offline · Type or skip freely"
+              : "Optional · No heart penalty"}
         </span>
       </div>
 
@@ -255,7 +277,7 @@ export function LessonSpeakingExercise({
 
       {!typedMode ? (
         <div className="spk-card__controls">
-          {!consent ? (
+          {!consent && !isExhausted && !isServicePaused ? (
             <label
               style={{
                 display: "flex",
@@ -290,7 +312,11 @@ export function LessonSpeakingExercise({
             >
               <Mic size={20} aria-hidden="true" />
               <span>
-                {phase === "processing" ? "Checking…" : "Speak"}
+                {phase === "processing"
+                  ? "Checking…"
+                  : isExhausted
+                    ? "Daily limit reached"
+                    : "Speak"}
               </span>
             </button>
           ) : (
@@ -306,9 +332,17 @@ export function LessonSpeakingExercise({
             </button>
           )}
 
-          {quota && quota.userAttemptsRemaining === 0 ? (
+          {isExhausted ? (
+            <p className="spk-card__status" role="status" data-testid="speaking-exhausted-notice">
+              <Cloud size={14} aria-hidden="true" /> You&apos;ve used your speaking practice for today. You can still continue learning!
+            </p>
+          ) : isServicePaused ? (
             <p className="spk-card__status" role="status">
-              <Cloud size={14} aria-hidden="true" /> Daily speaking checks used — type your answer or skip with no penalty.
+              <Cloud size={14} aria-hidden="true" /> Online speaking practice is paused right now. Use Type instead or Skip speaking — no hearts lost!
+            </p>
+          ) : !isOnline ? (
+            <p className="spk-card__status" role="status">
+              <Cloud size={14} aria-hidden="true" /> You&apos;re offline. Use Type instead or Skip speaking to continue learning!
             </p>
           ) : null}
 

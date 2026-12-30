@@ -66,9 +66,9 @@ describe("LessonSpeakingExercise safeguards", () => {
           exercise={sampleExercise}
           apiUrl="https://worker.example"
           quota={{
-            utcDay: "2026-12-28",
-            userAttemptsUsed: 10,
-            userAttemptsLimit: 10,
+            utcDay: "2026-12-30",
+            userAttemptsUsed: 2,
+            userAttemptsLimit: 2,
             userAttemptsRemaining: 0,
             globalNeuronsUsed: 40,
             globalNeuronsUsableLimit: 8000,
@@ -84,8 +84,15 @@ describe("LessonSpeakingExercise safeguards", () => {
       </AppStateProvider>,
     );
 
-    // Exhausted daily quota shows friendly notice without blocking
-    expect(screen.getByText(/daily speaking checks used/i)).toBeInTheDocument();
+    // Exhausted daily quota shows exact friendly notice without blocking
+    expect(
+      screen.getByTestId("speaking-exhausted-notice"),
+    ).toHaveTextContent(
+      "You've used your speaking practice for today. You can still continue learning!",
+    );
+    expect(screen.getByTestId("speaking-attempts-remaining")).toHaveTextContent(
+      "0 of 2 speaking attempts left today",
+    );
 
     // Switch to typed fallback and pass
     await user.click(screen.getByRole("button", { name: /type instead/i }));

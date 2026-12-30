@@ -42,8 +42,8 @@ describe('Owner Admin Authorization & Runtime Config Security', () => {
     );
 
     expect(next.version).toBe(DEFAULT_RUNTIME_CONFIG.version + 1);
-    // Hard AED 0 ceilings
-    expect(next.aiSpeaking.maxUserAttemptsPerDay).toBe(10);
+    // Hard AED 0 ceilings (absolute max 2 attempts/user/day, 8,000 Neurons/day)
+    expect(next.aiSpeaking.maxUserAttemptsPerDay).toBe(2);
     expect(next.aiSpeaking.globalDailyNeuronBudget).toBe(8000);
     // Safe heart & ad bounds
     expect(next.hearts.maxHearts).toBe(10);

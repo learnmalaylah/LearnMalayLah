@@ -50,12 +50,12 @@ All completed, production-safe AI work has been verified and consolidated onto `
   - Duplicate speaking XP prevented on retries; 0 XP awarded on skipped exercises.
 
 ### 3.2 Enforced Server-Side Safeguards (`workers/speaking-api/wrangler.toml`)
-- **Per-user daily cap**: `MAX_USER_ATTEMPTS_PER_DAY = "10"` (enforced across all devices via Firebase `uid` in `QuotaGuardDO`).
-- **Global daily budget**: `DAILY_NEURON_LIMIT = "10000"` with `NEURON_RESERVE_RATIO = "0.20"` (**8,000 usable Neurons/day**, leaving 2,000 Neurons safety reserve).
-- **Concurrency-safe reservation**: SQLite Durable Object (`QuotaGuardDO`) atomically reserves, deduplicates (`DEDUP_WINDOW_MS = "15000"`), rate-limits (`MIN_SUBMIT_INTERVAL_MS = "2000"`), and reconciles actual Neuron usage.
-- **Pre-inference duration & size validation (`workers/speaking-api/src/audioValidation.ts`)**: Parses WebM EBML, MP4/M4A `mvhd`, and WAV headers **before** calling Workers AI — rejects > `10s` (`MAX_AUDIO_SECONDS = "10"`), > `128 KB` compressed (`MAX_COMPRESSED_AUDIO_BYTES = "131072"`), or > `256 KB` raw (`MAX_AUDIO_BYTES = "262144"`).
-- **Privacy**: Zero persistent storage of raw learner audio or transcripts; zero audio/transcript logging; never sends the expected answer as an initial Whisper prompt; authenticated speech requests excluded from PWA service worker caching.
-- **Beta gate & Kill switch**: `REQUIRE_BETA_ALLOWLIST = "true"` (managed via Wrangler secret `BETA_ALLOWLIST_EMAILS`) and `EMERGENCY_DISABLE = "false"` (instant kill switch).
+- **Access gate**: Server-side Firebase RS256 JWT verification AND `firebase.sign_in_provider === "google.com"` (`REQUIRE_GOOGLE_PROVIDER = "true"`, `REQUIRE_BETA_ALLOWLIST = "false"`). Guests (`401`) and email/password accounts (`403`) are rejected before inference.
+- **Adaptive per-user daily cap**: Default & absolute ceiling **`MAX_USER_ATTEMPTS_PER_DAY = "2"`** (shared across all devices via Firebase `uid` in `QuotaGuardDO`), with rolling 7-day demand forecasting (`workers/speaking-api/src/adaptiveQuota.ts`) locking tomorrow's allowance to `0`, `1`, or `2` at `00:00 UTC` while holding intraday allowance stable unless the global safety cutoff or owner kill switch fires.
+- **Global daily budget**: `DAILY_NEURON_LIMIT = "10000"` with `NEURON_RESERVE_RATIO = "0.20"` (**8,000 usable Neurons/day**, leaving >= 2,000 Neurons safety reserve).
+- **Concurrency-safe atomic reservation**: SQLite Durable Object (`QuotaGuardDO`) enforces a per-user in-flight lock (`CONCURRENT_REQUEST`), atomically reserves worst-case Neurons before inference, deduplicates (`DEDUP_WINDOW_MS = "15000"`), rate-limits (`MIN_SUBMIT_INTERVAL_MS = "2000"`), reconciles conservatively on completion/failure, and fails closed (`503 QUOTA_UNAVAILABLE`) if storage is unreachable.
+- **Pre-inference duration & size validation (`workers/speaking-api/src/audioValidation.ts`)**: Parses WebM EBML, MP4/M4A `mvhd`, and WAV headers **before** calling Workers AI — rejects > `10s` (`MAX_AUDIO_SECONDS = "10"`), > `128 KB` compressed (`MAX_COMPRESSED_AUDIO_BYTES = "131072"`), or > `256 KB` raw (`MAX_AUDIO_BYTES = "262144"`) without consuming any learner attempt or Neurons.
+- **Privacy & Owner Analytics**: Zero persistent storage of raw learner audio or transcripts; zero audio/transcript logging; never sends the expected answer as an initial Whisper prompt; aggregated 7-day/30-day metrics & instant kill switch synced with `/#/admin` over Cloudflare's free `SPEAKING_API` Service Binding (`SPEAKING_INTERNAL_KEY`).
 
 ---
 

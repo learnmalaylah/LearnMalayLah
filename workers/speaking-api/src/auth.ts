@@ -1,5 +1,5 @@
 /**
- * Firebase ID Token verification + Beta Tester Allowlist using Web Crypto (RS256).
+ * Firebase ID Token verification + Server-Side Google Sign-In Enforcement (RS256).
  *
  * Verifies:
  *  - JWT structure (header.payload.signature) and `alg === "RS256"` + `kid`
@@ -8,34 +8,31 @@
  *  - `aud === <projectId>` (learnmalaylah-85c6b)
  *  - `exp` (not expired) and `iat` (not in the future)
  *  - `sub` (non-empty Firebase UID)
- *  - Optional beta-tester allowlist (`REQUIRE_BETA_ALLOWLIST="true"`) matching
- *    verified email (`BETA_TESTER_EMAILS`) or UID (`BETA_TESTER_UIDS`)
+ *  - Server-side Google Sign-In provider (`firebase.sign_in_provider === "google.com"`)
+ *    when `REQUIRE_GOOGLE_PROVIDER !== "false"` (guests & non-Google providers rejected)
+ *  - Optional legacy beta-tester allowlist (`REQUIRE_BETA_ALLOWLIST === "true"`)
  */
 
 export interface VerifiedUser {
   uid: string;
   email?: string;
   emailVerified?: boolean;
+  signInProvider?: string;
   authMode: "firebase" | "dev-bypass";
 }
 
+export type AuthErrorCode =
+  | "AUTH_REQUIRED"
+  | "AUTH_EXPIRED"
+  | "AUTH_INVALID"
+  | "GOOGLE_SIGNIN_REQUIRED"
+  | "BETA_ACCESS_REQUIRED";
+
 export class AuthError extends Error {
-  readonly code:
-    | "AUTH_REQUIRED"
-    | "AUTH_EXPIRED"
-    | "AUTH_INVALID"
-    | "BETA_ACCESS_REQUIRED";
+  readonly code: AuthErrorCode;
   readonly status: number;
 
-  constructor(
-    code:
-      | "AUTH_REQUIRED"
-      | "AUTH_EXPIRED"
-      | "AUTH_INVALID"
-      | "BETA_ACCESS_REQUIRED",
-    message: string,
-    status = 401,
-  ) {
+  constructor(code: AuthErrorCode, message: string, status = 401) {
     super(message);
     this.name = "AuthError";
     this.code = code;
@@ -114,6 +111,9 @@ export async function verifyFirebaseIdToken(
     email_verified?: boolean;
     exp?: number;
     iat?: number;
+    firebase?: {
+      sign_in_provider?: string;
+    };
   };
   try {
     header = decodeJwtPart(parts[0]);
@@ -130,7 +130,7 @@ export async function verifyFirebaseIdToken(
   if (typeof payload.exp !== "number" || payload.exp <= nowSec) {
     throw new AuthError(
       "AUTH_EXPIRED",
-      "Your sign-in session has expired. Please sign in again to continue.",
+      "Your sign-in session has expired. Please sign in with Google again to continue.",
     );
   }
   if (typeof payload.iat !== "number" || payload.iat > nowSec + 300) {
@@ -171,12 +171,34 @@ export async function verifyFirebaseIdToken(
     throw new AuthError("AUTH_INVALID", "Invalid token signature.");
   }
 
+  const signInProvider =
+    typeof payload.firebase?.sign_in_provider === "string"
+      ? payload.firebase.sign_in_provider
+      : undefined;
+
   return {
     uid: payload.sub,
     email: typeof payload.email === "string" ? payload.email.toLowerCase() : undefined,
     emailVerified: Boolean(payload.email_verified),
+    signInProvider,
     authMode: "firebase",
   };
+}
+
+export function enforceGoogleSignInProvider(
+  user: VerifiedUser,
+  env: {
+    REQUIRE_GOOGLE_PROVIDER?: string;
+  },
+): void {
+  if (env.REQUIRE_GOOGLE_PROVIDER === "false") return;
+  if (user.signInProvider === "google.com") return;
+
+  throw new AuthError(
+    "GOOGLE_SIGNIN_REQUIRED",
+    "AI speaking practice is available for Google-signed-in learners. You can still continue with Type instead or Skip speaking.",
+    403,
+  );
 }
 
 export function enforceBetaAllowlist(
@@ -207,9 +229,37 @@ export function enforceBetaAllowlist(
 
   throw new AuthError(
     "BETA_ACCESS_REQUIRED",
-    "This experimental speaking preview is restricted to authorized LearnMalayLah beta testers.",
+    "This speaking preview is currently restricted to authorized LearnMalayLah beta testers.",
     403,
   );
+}
+
+export function isAuthorizedOwnerUid(
+  uid: string | undefined,
+  env: { OWNER_ADMIN_UIDS?: string },
+): boolean {
+  if (!uid) return false;
+  const allowed = (env.OWNER_ADMIN_UIDS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (allowed.length === 0) return false;
+  return allowed.includes(uid);
+}
+
+export function verifyInternalServiceKey(
+  request: Request,
+  env: { SPEAKING_INTERNAL_KEY?: string },
+): boolean {
+  const expected = (env.SPEAKING_INTERNAL_KEY ?? "").trim();
+  if (!expected) return false;
+  const supplied = (request.headers.get("x-speaking-internal-key") ?? "").trim();
+  if (supplied.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 export async function authenticateRequest(
@@ -218,6 +268,7 @@ export async function authenticateRequest(
     AUTH_MODE?: string;
     FIREBASE_PROJECT_ID?: string;
     ALLOW_DEV_BYPASS?: string;
+    REQUIRE_GOOGLE_PROVIDER?: string;
     REQUIRE_BETA_ALLOWLIST?: string;
     BETA_TESTER_EMAILS?: string;
     BETA_TESTER_UIDS?: string;
@@ -233,13 +284,22 @@ export async function authenticateRequest(
     !match
   ) {
     const devUid = request.headers.get("x-dev-user-id")?.trim() || "dev-local";
-    return { uid: devUid, authMode: "dev-bypass" };
+    const devProvider =
+      request.headers.get("x-dev-auth-provider")?.trim() || "google.com";
+    const devUser: VerifiedUser = {
+      uid: devUid,
+      signInProvider: devProvider,
+      authMode: "dev-bypass",
+    };
+    enforceGoogleSignInProvider(devUser, env);
+    return devUser;
   }
 
   if (!match) {
     throw new AuthError(
       "AUTH_REQUIRED",
-      "Please sign in with an authorized beta tester account to use online speaking practice.",
+      "Sign in with Google to use AI speaking practice. Guests can continue with Type instead or Skip speaking.",
+      401,
     );
   }
 
@@ -248,6 +308,7 @@ export async function authenticateRequest(
     env.FIREBASE_PROJECT_ID ?? "",
     deps,
   );
+  enforceGoogleSignInProvider(user, env);
   enforceBetaAllowlist(user, env);
   return user;
 }

@@ -49,14 +49,15 @@ A single, beginner-friendly step-by-step guide so you can test everything on you
 
 ---
 
-## Step 4 — Verify AI Speaking & Daily Safety Limits (5 Minutes)
-- [ ] Confirm your email is listed in `BETA_ALLOWLIST_EMAILS` on `workers/speaking-api` (default beta protection is ON: `REQUIRE_BETA_ALLOWLIST="true"`).
-- [ ] Open **Unit 1 Lesson 4** (or `/#/lab/speaking`), grant microphone permission on your iPhone, speak `"Tidak, terima kasih."`, and confirm:
-  - Transcription returns accurately in ~1–3 seconds.
-  - The iPhone orange microphone indicator turns **OFF** immediately after recording stops.
-  - Remaining daily attempts count down (`10/user/day` hard ceiling; `8,000 Neurons/day` global cap).
-  - Skipping or switching to typed input works with zero heart loss.
-- [ ] Keep `REQUIRE_BETA_ALLOWLIST="true"` until you are 100% happy with real iPhone & Android microphone tests.
+## Step 4 — Verify Adaptive Google AI Speaking & Daily Safety Limits (5 Minutes)
+- [ ] Sign in with **Google Sign-In** (AI speaking is automatically enabled for Google-signed-in learners; guests and email-only accounts remain excluded).
+- [ ] Open **Unit 1 Lesson 4** on your iPhone and confirm the speaking card shows `"2 of 2 speaking attempts left today"` **before** recording.
+- [ ] Grant microphone permission, speak `"Tidak, terima kasih."`, and confirm:
+  - Transcription returns accurately in ~1–3 seconds and remaining attempts count down (`1 of 2`, then `0 of 2`).
+  - The iPhone orange microphone indicator turns **OFF** immediately after recording stops and lesson audio continues playing normally.
+  - On your MacBook signed into the **same Google account**, confirm the remaining count matches (`0 of 2` shared across devices) and displays: *"You've used your speaking practice for today. You can still continue learning!"*
+  - Both **Type instead** and **Skip speaking** complete the exercise with **zero heart loss**.
+- [ ] Open `/#/admin` → **AI & App** and confirm today's live unique users, accepted/rejected attempts, actual/estimated Neurons, remaining daily budget, tomorrow's adaptive recommendation (`0`, `1`, or `2`), and **Emergency Disable Now** button appear cleanly.
 
 ---
 

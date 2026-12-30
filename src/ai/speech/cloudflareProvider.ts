@@ -15,6 +15,10 @@ export interface OnlineQuotaSnapshot {
   userAttemptsUsed: number;
   userAttemptsLimit: number;
   userAttemptsRemaining: number;
+  announcedAllowance?: 0 | 1 | 2;
+  adaptiveEnabled?: boolean;
+  speakingEnabled?: boolean;
+  globalCutoffActive?: boolean;
   globalNeuronsUsed: number;
   globalNeuronsUsableLimit: number;
   globalNeuronsRemaining: number;
@@ -36,11 +40,14 @@ export type OnlineSpeechErrorCode =
   | "AUTH_REQUIRED"
   | "AUTH_EXPIRED"
   | "AUTH_INVALID"
+  | "GOOGLE_SIGNIN_REQUIRED"
   | "BETA_ACCESS_REQUIRED"
   | "USER_QUOTA_EXHAUSTED"
   | "GLOBAL_QUOTA_EXHAUSTED"
   | "SERVICE_DISABLED"
+  | "QUOTA_UNAVAILABLE"
   | "RATE_LIMITED"
+  | "CONCURRENT_REQUEST"
   | "DUPLICATE_SUBMISSION"
   | "AUDIO_EMPTY"
   | "AUDIO_TOO_LARGE"
@@ -158,11 +165,20 @@ export function createCloudflareSpeechClient(
         message?: string;
       };
       if (!res.ok || !json.quota) {
+        const code: OnlineSpeechErrorCode =
+          json.code ??
+          (res.status === 401
+            ? "AUTH_REQUIRED"
+            : res.status === 403
+              ? "GOOGLE_SIGNIN_REQUIRED"
+              : res.status === 503
+                ? "QUOTA_UNAVAILABLE"
+                : "UPSTREAM_ERROR");
         throw new OnlineSpeechError({
-          code: json.code ?? (res.status === 401 ? "AUTH_REQUIRED" : "UPSTREAM_ERROR"),
+          code,
           message: json.message ?? `Could not check quota (HTTP ${res.status}).`,
           status: res.status,
-          fallback: res.status === 401 ? "sign_in" : "typed",
+          fallback: res.status === 401 || res.status === 403 ? "sign_in" : "typed",
         });
       }
       return json.quota;
@@ -213,7 +229,7 @@ export function createCloudflareSpeechClient(
           (res.status === 401
             ? "AUTH_REQUIRED"
             : res.status === 403
-              ? "BETA_ACCESS_REQUIRED"
+              ? "GOOGLE_SIGNIN_REQUIRED"
               : res.status === 429
                 ? "USER_QUOTA_EXHAUSTED"
                 : res.status === 503
@@ -223,6 +239,7 @@ export function createCloudflareSpeechClient(
           code === "AUTH_REQUIRED" ||
           code === "AUTH_EXPIRED" ||
           code === "AUTH_INVALID" ||
+          code === "GOOGLE_SIGNIN_REQUIRED" ||
           code === "BETA_ACCESS_REQUIRED"
             ? "sign_in"
             : (json.fallback ?? "typed");

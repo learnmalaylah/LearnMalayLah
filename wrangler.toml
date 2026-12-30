@@ -30,6 +30,11 @@ database_name = "learnmalaylah-db"
 database_id = "34a639d8-dbb0-43fe-a2f5-89e16b30d8bb"
 migrations_dir = "migrations"
 
+# Free Cloudflare Service Binding to the isolated AI Speaking Worker for owner analytics & live control sync
+[[services]]
+binding = "SPEAKING_API"
+service = "learnmalaylah-speaking-lab-api"
+
 [env.dev]
 name = "learnmalaylah-dev"
 [env.dev.vars]

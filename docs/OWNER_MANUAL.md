@@ -103,14 +103,13 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler d1 migration
 CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --env=""
 ```
 
-### Speaking API Worker Deploy & Beta Allowlist
+### Speaking API Worker Deploy & Adaptive Quota Controls
 ```bash
 # Deploy speaking worker
 CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler deploy --config workers/speaking-api/wrangler.toml
-
-# Update beta tester allowlist (comma-separated emails)
-CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put BETA_ALLOWLIST_EMAILS --config workers/speaking-api/wrangler.toml
 ```
+- **Google Sign-In Access**: AI speaking is enabled for all learners authenticated via Google Sign-In (`REQUIRE_GOOGLE_PROVIDER="true"`, `REQUIRE_BETA_ALLOWLIST="false"`). Guests (`401`) and email/password accounts (`403`) are rejected server-side while keeping **Type instead** and **Skip speaking** available with zero heart loss.
+- **Adaptive Quota & Live Analytics**: Open `/#/admin` → **AI & App** to inspect daily unique speaking users, total/accepted/rejected requests, actual vs estimated Neurons, remaining daily AI budget, 7-day/30-day history, tomorrow's forecasted demand, and automatically recommended allowance (`0`, `1`, or `2`). Saving controls or clicking **Emergency Disable Now** pushes updates immediately into `QuotaGuardDO` via the free `SPEAKING_API` Cloudflare Service Binding.
 
 ### Instant Rollback Options
 - **Cloudflare Worker Rollback (seconds)**: `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler rollback`
@@ -129,7 +128,7 @@ CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put B
 | :--- | :--- | :--- | :--- |
 | **Cloudflare Workers** | 100,000 req/day | Cloudflare Dashboard → Workers & Pages | Edge static assets; 60 req/min per-UID rate limit |
 | **Cloudflare D1** | 5M reads/day, 100k writes/day, 5 GB | Cloudflare Dashboard → Storage & Databases → D1 | Indexed queries; daily aggregated analytics |
-| **Cloudflare Workers AI** | 10,000 Neurons/day | Cloudflare Dashboard → AI → Workers AI | Durable Object hard cap: `8,000 Neurons/day` + `10 attempts/user/day` + `10s` max clip |
+| **Cloudflare Workers AI** | 10,000 Neurons/day (00:00 UTC reset, no paid overage on Free plan) | `/#/admin` → AI & App + Cloudflare Dashboard → AI → Workers AI | Durable Object `QuotaGuardDO`: hard cap `8,000 Neurons/day` (>=20% reserve), adaptive `0–2 attempts/user/day` (hard max `2`), `10s` max clip, in-flight lock, fail-closed |
 | **Firebase Auth** | Spark Free (50k MAU) | Firebase Console → Authentication → Usage | Keep on Spark plan; restrict browser key in Google Cloud Console to `learnmalaylah.learnmalaylah.workers.dev/*` + Identity Toolkit & Token Service APIs |
 
 ---

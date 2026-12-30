@@ -159,11 +159,17 @@ describe("workers/speaking-api QuotaTracker", () => {
     }
     expect(q.getSnapshot("u1", t0 + 2500).userAttemptsUsed).toBe(0);
 
-    // Two successful attempts exhaust u1's daily limit
+    // Two sequential successful attempts exhaust u1's daily limit
     const a1 = q.reserve("u1", 5, "fp-a", t0 + 3000);
     expect(a1.allowed).toBe(true);
+    if (a1.allowed) {
+      q.settle({ userId: "u1", reservedNeurons: a1.reservedNeurons, actualDurationSec: 4, succeeded: true, nowMs: t0 + 4000 });
+    }
     const a2 = q.reserve("u1", 5, "fp-b", t0 + 6000);
     expect(a2.allowed).toBe(true);
+    if (a2.allowed) {
+      q.settle({ userId: "u1", reservedNeurons: a2.reservedNeurons, actualDurationSec: 4, succeeded: true, nowMs: t0 + 7000 });
+    }
     const a3 = q.reserve("u1", 5, "fp-c", t0 + 9000);
     expect(a3.allowed).toBe(false);
     if (!a3.allowed) {

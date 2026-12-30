@@ -39,6 +39,7 @@ import {
   type RuntimeConfig,
 } from '../engine/platformApi';
 import { setRuntimeAudioOverrides } from '../engine/speech';
+import type { SpeakingAnalyticsReport } from '../../workers/speaking-api/src/adaptiveQuota';
 
 type AdminTab = 'overview' | 'users' | 'curriculum' | 'audio' | 'hearts-ads' | 'ai-settings' | 'feedback';
 
@@ -119,6 +120,9 @@ export default function AdminPage() {
   const [audioStatuses, setAudioStatuses] = useState<Record<string, string>>({});
   const [audioOverrides, setAudioOverrides] = useState<Record<string, number>>({});
   const [audioSearch, setAudioSearch] = useState('');
+  const [speakingAnalytics, setSpeakingAnalytics] = useState<SpeakingAnalyticsReport | null>(null);
+  const [speakingAnalyticsError, setSpeakingAnalyticsError] = useState<string | null>(null);
+  const [speakingHistoryRange, setSpeakingHistoryRange] = useState<'7d' | '30d'>('7d');
 
   // Curriculum CSV editor & export filter state
   const [csvText, setCsvText] = useState(() => generateCurriculumCsvTemplate());
@@ -162,6 +166,23 @@ export default function AdminPage() {
     };
   }, [isAuthReady, loadAdminOverview]);
 
+  const loadSpeakingAnalytics = useCallback(async () => {
+    setSpeakingAnalyticsError(null);
+    const res = await apiFetchJson<{
+      available: boolean;
+      analytics: SpeakingAnalyticsReport | null;
+      error?: string;
+    }>('/api/admin/speaking-analytics', { requireAuth: true });
+    if (res.ok && res.data?.available && res.data.analytics) {
+      setSpeakingAnalytics(res.data.analytics);
+    } else {
+      setSpeakingAnalytics(null);
+      setSpeakingAnalyticsError(
+        res.data?.error ?? res.error ?? 'Live AI Speaking worker analytics unavailable.',
+      );
+    }
+  }, []);
+
   const loadTabData = useCallback(
     async (tab: AdminTab) => {
       if (authStatus !== 'authorized') return;
@@ -194,9 +215,11 @@ export default function AdminPage() {
         }
         setAudioOverrides(ovMap);
         setRuntimeAudioOverrides(ovMap);
+      } else if (tab === 'ai-settings') {
+        await loadSpeakingAnalytics();
       }
     },
-    [authStatus, feedbackFilter, userQuery],
+    [authStatus, feedbackFilter, loadSpeakingAnalytics, userQuery],
   );
 
   useEffect(() => {
@@ -216,21 +239,44 @@ export default function AdminPage() {
       .slice(0, 60);
   }, [audioSearch]);
 
-  const saveRuntimeConfig = async () => {
-    if (!configDraft) return;
+  const saveRuntimeConfig = async (overrideDraft?: RuntimeConfig) => {
+    const payload = overrideDraft ?? configDraft;
+    if (!payload) return;
     setStatusBanner(null);
     setErrorBanner(null);
-    const res = await apiFetchJson<{ ok: boolean; config: RuntimeConfig }>('/api/admin/config', {
+    const res = await apiFetchJson<{ ok: boolean; config: RuntimeConfig; speakingSyncOk?: boolean }>('/api/admin/config', {
       method: 'PUT',
       requireAuth: true,
-      body: configDraft,
+      body: payload,
     });
     if (res.ok && res.data) {
       setConfigDraft(res.data.config);
-      setStatusBanner(`Saved runtime configuration (v${res.data.config.version}) live — no rebuild needed.`);
+      setOverview((prev) => (prev ? { ...prev, config: res.data!.config } : prev));
+      setStatusBanner(
+        `Saved runtime configuration (v${res.data.config.version}) live${res.data.speakingSyncOk ? ' and synced immediately to AI Speaking guard' : ''}.`,
+      );
+      if (activeTab === 'ai-settings') {
+        void loadSpeakingAnalytics();
+      }
     } else {
       setErrorBanner(res.error ?? 'Failed to save runtime configuration.');
     }
+  };
+
+  const handleImmediateSpeakingKillSwitch = async () => {
+    if (!configDraft) return;
+    if (!window.confirm('Immediately disable AI speaking for all learners? Typed and Skip fallbacks remain active.')) {
+      return;
+    }
+    const nextDraft: RuntimeConfig = {
+      ...configDraft,
+      aiSpeaking: {
+        ...configDraft.aiSpeaking,
+        emergencyDisable: true,
+      },
+    };
+    setConfigDraft(nextDraft);
+    await saveRuntimeConfig(nextDraft);
   };
 
   const handleToggleModeration = async (target: AdminUserRow) => {
@@ -649,7 +695,12 @@ export default function AdminPage() {
                   Live Ads: {overview.config.advertising.liveRewardedAdsEnabled ? 'ON' : 'OFF (Private Beta)'}
                 </span>
                 <span className="badge badge-neutral">
-                  Public AI Speaking: {overview.config.aiSpeaking.enabled ? 'ON' : 'Beta Allowlist Only'}
+                  Google AI Speaking:{' '}
+                  {overview.config.aiSpeaking.emergencyDisable
+                    ? 'EMERGENCY PAUSED'
+                    : overview.config.aiSpeaking.enabled
+                      ? `ON (${overview.config.aiSpeaking.adaptiveEnabled ? 'Adaptive' : 'Manual'}, max ${overview.config.aiSpeaking.maxUserAttemptsPerDay}/day)`
+                      : 'OFF'}
                 </span>
                 <span className="badge badge-neutral">
                   Maintenance: {overview.config.appSettings.maintenanceMode ? 'ON' : 'OFF'}
@@ -1125,45 +1176,331 @@ export default function AdminPage() {
           </section>
         )}
 
-        {/* TAB 6: AI & APP SETTINGS */}
+        {/* TAB 6: AI SPEAKING ANALYTICS, ADAPTIVE QUOTA & APP SETTINGS */}
         {activeTab === 'ai-settings' && configDraft && (
-          <section className="card card-padded" style={{ display: 'grid', gap: '16px' }}>
-            <h2 style={{ fontSize: '1.08rem', margin: 0 }}>
-              <Settings size={18} style={{ verticalAlign: '-3px', marginRight: '6px' }} />
-              AI Speaking Limits (Hard AED 0 Ceilings) &amp; App Settings
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gap: '16px' }}>
+            {/* AI Speaking Live Analytics & Tomorrow Forecast */}
+            <section className="card card-padded" style={{ display: 'grid', gap: '14px' }} data-testid="admin-speaking-analytics">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.08rem', margin: 0 }}>
+                    <Mic size={18} style={{ verticalAlign: '-3px', marginRight: '6px' }} />
+                    AI Speaking Analytics &amp; Adaptive Free-Tier Quota
+                  </h2>
+                  <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    Google Sign-In learners only · Aggregated counters only (zero recordings or transcripts stored).
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => void loadSpeakingAnalytics()}>
+                    <RefreshCw size={14} /> Refresh Analytics
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ borderColor: 'var(--status-error-border)', color: 'var(--status-error-ink)' }}
+                    onClick={() => void handleImmediateSpeakingKillSwitch()}
+                  >
+                    <AlertTriangle size={14} /> Emergency Disable Now
+                  </button>
+                </div>
+              </div>
+
+              {speakingAnalyticsError && (
+                <div className="card" style={{ padding: '10px 12px', borderColor: 'var(--brand-gold)', fontSize: '0.85rem' }}>
+                  {speakingAnalyticsError}
+                </div>
+              )}
+
+              {speakingAnalytics && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+                    {[
+                      { label: 'Unique Users Today', value: speakingAnalytics.today.uniqueUsers },
+                      { label: 'Total Attempts Today', value: speakingAnalytics.today.totalAttempts },
+                      {
+                        label: 'Accepted / Rejected',
+                        value: `${speakingAnalytics.today.acceptedRequests} / ${speakingAnalytics.today.rejectedRequests}`,
+                      },
+                      {
+                        label: 'Actual / Est. Neurons',
+                        value: `${speakingAnalytics.today.actualNeurons} / ${speakingAnalytics.today.estimatedNeurons}`,
+                      },
+                      {
+                        label: 'Remaining Daily Budget',
+                        value: `${speakingAnalytics.today.remainingBudgetNeurons} / ${speakingAnalytics.today.globalDailyBudget}`,
+                      },
+                      {
+                        label: 'Active Allowance Today',
+                        value: `${speakingAnalytics.today.effectiveAllowanceToday} / user`,
+                      },
+                    ].map((kpi) => (
+                      <div key={kpi.label} className="card" style={{ padding: '10px 12px' }}>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{kpi.label}</div>
+                        <div style={{ fontSize: '1.2rem', fontWeight: 800, marginTop: '4px' }}>{kpi.value}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Tomorrow Adaptive Forecast & Recommendation */}
+                  <div
+                    className="card"
+                    style={{
+                      padding: '12px 14px',
+                      display: 'grid',
+                      gap: '6px',
+                      borderColor: 'var(--brand-primary)',
+                      background: 'var(--brand-primary-soft)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <strong style={{ fontSize: '0.94rem' }}>
+                        Tomorrow&apos;s Adaptive Recommendation: {speakingAnalytics.forecastTomorrow.recommendedAllowance}{' '}
+                        attempt{speakingAnalytics.forecastTomorrow.recommendedAllowance === 1 ? '' : 's'} / Google user
+                      </strong>
+                      <span className="badge badge-neutral">
+                        {speakingAnalytics.forecastTomorrow.adaptiveEnabled ? 'Adaptive ON' : 'Manual Mode'} ·{' '}
+                        {Math.round(speakingAnalytics.today.reserveRatio * 100)}% Free-Tier Reserve
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-primary)' }}>
+                      {speakingAnalytics.forecastTomorrow.reason}
+                    </p>
+                    <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                      <span>Predicted Users Tomorrow: <strong>{speakingAnalytics.forecastTomorrow.predictedUsersTomorrow}</strong></span>
+                      <span>Forecast @ 1/day: <strong>{speakingAnalytics.forecastTomorrow.predictedAttemptsAt1} calls (~{Math.round(speakingAnalytics.forecastTomorrow.predictedNeuronsAt1)} Neurons)</strong></span>
+                      <span>Forecast @ 2/day: <strong>{speakingAnalytics.forecastTomorrow.predictedAttemptsAt2} calls (~{Math.round(speakingAnalytics.forecastTomorrow.predictedNeuronsAt2)} Neurons)</strong></span>
+                      <span>7d Avg Duration: <strong>{speakingAnalytics.forecastTomorrow.rolling7dAvgDurationSec}s</strong></span>
+                      <span>7d Denied Demand: <strong>{speakingAnalytics.forecastTomorrow.rolling7dDeniedDemand}</strong></span>
+                    </div>
+                  </div>
+
+                  {/* 7-Day & 30-Day Usage History */}
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <strong style={{ fontSize: '0.92rem' }}>Usage History ({speakingHistoryRange === '7d' ? 'Last 7 Days' : 'Last 30 Days'})</strong>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${speakingHistoryRange === '7d' ? 'btn-primary' : 'btn-secondary'}`}
+                          onClick={() => setSpeakingHistoryRange('7d')}
+                        >
+                          7 Days
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${speakingHistoryRange === '30d' ? 'btn-primary' : 'btn-secondary'}`}
+                          onClick={() => setSpeakingHistoryRange('30d')}
+                        >
+                          30 Days
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                        <thead>
+                          <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                            <th style={{ padding: '6px 8px' }}>UTC Date</th>
+                            <th style={{ padding: '6px 8px' }}>Users</th>
+                            <th style={{ padding: '6px 8px' }}>Accepted</th>
+                            <th style={{ padding: '6px 8px' }}>Rejected</th>
+                            <th style={{ padding: '6px 8px' }}>Denied Demand</th>
+                            <th style={{ padding: '6px 8px' }}>Avg Sec</th>
+                            <th style={{ padding: '6px 8px' }}>Actual / Est Neurons</th>
+                            <th style={{ padding: '6px 8px' }}>Limit</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(speakingHistoryRange === '7d'
+                            ? speakingAnalytics.history7d
+                            : speakingAnalytics.history30d
+                          )
+                            .slice()
+                            .reverse()
+                            .map((row) => (
+                              <tr key={row.utcDay} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                                <td style={{ padding: '6px 8px', fontWeight: 600 }}>{row.utcDay}</td>
+                                <td style={{ padding: '6px 8px' }}>{row.uniqueUsers}</td>
+                                <td style={{ padding: '6px 8px' }}>{row.acceptedRequests}</td>
+                                <td style={{ padding: '6px 8px' }}>{row.rejectedRequests}</td>
+                                <td style={{ padding: '6px 8px' }}>{row.deniedDemandAttempts}</td>
+                                <td style={{ padding: '6px 8px' }}>{row.avgDurationSec}s</td>
+                                <td style={{ padding: '6px 8px' }}>{row.actualNeurons} / {row.estimatedNeurons}</td>
+                                <td style={{ padding: '6px 8px' }}>
+                                  {row.announcedAllowance}/day{row.globalCutoffTriggered ? ' (Cutoff)' : ''}
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* Manual Owner Controls & App Settings */}
+            <section className="card card-padded" style={{ display: 'grid', gap: '16px' }}>
+              <h2 style={{ fontSize: '1.08rem', margin: 0 }}>
+                <Settings size={18} style={{ verticalAlign: '-3px', marginRight: '6px' }} />
+                AI Speaking Controls (Hard AED 0 Ceilings) &amp; App Settings
+              </h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                  <span>Max Daily Speaking Attempts / User (0–2 Hard Ceiling)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={2}
+                    className="auth-input"
+                    value={configDraft.aiSpeaking.maxUserAttemptsPerDay}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: {
+                          ...configDraft.aiSpeaking,
+                          maxUserAttemptsPerDay: Math.max(0, Math.min(2, Number(e.target.value))),
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
+                  <span>Global Daily Neuron Cap (500–8000 · ≥20% Reserve)</span>
+                  <input
+                    type="number"
+                    min={500}
+                    max={8000}
+                    className="auth-input"
+                    value={configDraft.aiSpeaking.globalDailyNeuronBudget}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: {
+                          ...configDraft.aiSpeaking,
+                          globalDailyNeuronBudget: Number(e.target.value),
+                        },
+                      })
+                    }
+                  />
+                </label>
+              </div>
               <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
-                <span>Max User Speaking Attempts / Day (1–10)</span>
-                <input type="number" min={1} max={10} className="auth-input" value={configDraft.aiSpeaking.maxUserAttemptsPerDay}
-                  onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, maxUserAttemptsPerDay: Number(e.target.value) } })} />
+                <span>Global App Announcement Banner (optional)</span>
+                <input
+                  type="text"
+                  maxLength={280}
+                  className="auth-input"
+                  placeholder="Leave blank for no banner"
+                  value={configDraft.appSettings.announcement}
+                  onChange={(e) =>
+                    setConfigDraft({
+                      ...configDraft,
+                      appSettings: { ...configDraft.appSettings, announcement: e.target.value },
+                    })
+                  }
+                />
               </label>
-              <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
-                <span>Global Daily Neuron Cap (500–8000 Free Tier)</span>
-                <input type="number" min={500} max={8000} className="auth-input" value={configDraft.aiSpeaking.globalDailyNeuronBudget}
-                  onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, globalDailyNeuronBudget: Number(e.target.value) } })} />
-              </label>
-            </div>
-            <label style={{ display: 'grid', gap: '4px', fontSize: '0.86rem' }}>
-              <span>Global App Announcement Banner (optional)</span>
-              <input type="text" maxLength={280} className="auth-input" placeholder="Leave blank for no banner"
-                value={configDraft.appSettings.announcement}
-                onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, announcement: e.target.value } })} />
-            </label>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-              <label><input type="checkbox" checked={configDraft.aiSpeaking.enabled} onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, enabled: e.target.checked } })} /> Public AI Speaking Enabled</label>
-              <label><input type="checkbox" checked={configDraft.aiSpeaking.emergencyDisable} onChange={(e) => setConfigDraft({ ...configDraft, aiSpeaking: { ...configDraft.aiSpeaking, emergencyDisable: e.target.checked } })} /> Emergency Kill Switch (AI)</label>
-              <label><input type="checkbox" checked={configDraft.appSettings.maintenanceMode} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, maintenanceMode: e.target.checked } })} /> Maintenance Mode</label>
-              <label><input type="checkbox" checked={configDraft.appSettings.leaderboardsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, leaderboardsEnabled: e.target.checked } })} /> Leaderboards</label>
-              <label><input type="checkbox" checked={configDraft.appSettings.friendsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, friendsEnabled: e.target.checked } })} /> Friends</label>
-              <label><input type="checkbox" checked={configDraft.appSettings.notificationsEnabled} onChange={(e) => setConfigDraft({ ...configDraft, appSettings: { ...configDraft.appSettings, notificationsEnabled: e.target.checked } })} /> Notifications</label>
-            </div>
-            <div>
-              <button type="button" className="btn btn-primary" onClick={() => void saveRuntimeConfig()}>
-                <Save size={15} /> Save AI &amp; App Settings
-              </button>
-            </div>
-          </section>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.9rem' }}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.aiSpeaking.enabled}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: { ...configDraft.aiSpeaking, enabled: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Google Sign-In AI Speaking Enabled
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.aiSpeaking.adaptiveEnabled ?? true}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: { ...configDraft.aiSpeaking, adaptiveEnabled: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Adaptive Daily Quota Enabled (0–2 auto-adjust)
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.aiSpeaking.emergencyDisable}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        aiSpeaking: { ...configDraft.aiSpeaking, emergencyDisable: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Emergency Kill Switch (AI)
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.appSettings.maintenanceMode}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        appSettings: { ...configDraft.appSettings, maintenanceMode: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Maintenance Mode
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.appSettings.leaderboardsEnabled}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        appSettings: { ...configDraft.appSettings, leaderboardsEnabled: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Leaderboards
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.appSettings.friendsEnabled}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        appSettings: { ...configDraft.appSettings, friendsEnabled: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Friends
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configDraft.appSettings.notificationsEnabled}
+                    onChange={(e) =>
+                      setConfigDraft({
+                        ...configDraft,
+                        appSettings: { ...configDraft.appSettings, notificationsEnabled: e.target.checked },
+                      })
+                    }
+                  />{' '}
+                  Notifications
+                </label>
+              </div>
+              <div>
+                <button type="button" className="btn btn-primary" onClick={() => void saveRuntimeConfig()}>
+                  <Save size={15} /> Save AI &amp; App Settings
+                </button>
+              </div>
+            </section>
+          </div>
         )}
 
         {/* TAB 7: PRIVATE FEEDBACK INBOX */}

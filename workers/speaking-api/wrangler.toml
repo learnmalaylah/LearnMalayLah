@@ -20,8 +20,8 @@ tag = "v1"
 new_sqlite_classes = ["QuotaGuardDO"]
 
 [vars]
-# Experimental free-tier defaults (AED 0)
-MAX_USER_ATTEMPTS_PER_DAY = "10"
+# Adaptive free-tier defaults (AED 0 strictly enforced)
+MAX_USER_ATTEMPTS_PER_DAY = "2"
 MAX_AUDIO_SECONDS = "10"
 MAX_AUDIO_BYTES = "262144"
 MAX_COMPRESSED_AUDIO_BYTES = "131072"
@@ -34,5 +34,6 @@ DEDUP_WINDOW_MS = "15000"
 EMERGENCY_DISABLE = "false"
 AUTH_MODE = "firebase"
 FIREBASE_PROJECT_ID = "learnmalaylah-85c6b"
-REQUIRE_BETA_ALLOWLIST = "true"
+REQUIRE_GOOGLE_PROVIDER = "true"
+REQUIRE_BETA_ALLOWLIST = "false"
 ALLOWED_ORIGINS = "https://learnmalaylah.learnmalaylah.workers.dev,https://learnmalaylah-speaking-preview.learnmalaylah.workers.dev,http://localhost:5173,http://127.0.0.1:5173"

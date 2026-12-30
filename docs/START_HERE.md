@@ -53,7 +53,7 @@
 - **Owner Admin (`/#/admin`)**:
   - **Curriculum**: Full 20-unit filtered CSV export (Course / Chapter / Unit filters, auto-supporting future Chapters 3–5), complete lossless JSON backup (`exportCurriculumJsonBackup`), non-destructive CSV draft/publish/rollback (`applyPublishedCurriculumOverlay` preserves `code-managed-preserved` advanced exercises verbatim without corrupting learner progress).
   - **Audio**: Play Normal/Slow, detect missing refs, upload `<= 128 KB` replacement recordings directly to D1 (`audio_overrides`) without Gemini TTS, and revert anytime.
-  - **Users / Hearts / Ads / AI / Feedback / Maintenance Mode**: Search users, server-enforced suspension (`403`), preview tier toggles, heart rules, AI quota sliders (hard-clamped `<= 10/user/day` and `<= 8,000 Neurons/day`), emergency kill switches, feedback triage, and maintenance mode.
+  - **Users / Hearts / Ads / AI / Feedback / Maintenance Mode**: Search users, server-enforced suspension (`403`), preview tier toggles, heart rules, live **AI Speaking Analytics & Adaptive Quota** (7-day & 30-day history, tomorrow forecast, `0–2/user/day` hard ceiling, `<= 8,000 Neurons/day` cap, adaptive toggle, immediate kill switch), feedback triage, and maintenance mode.
 
 ---
 
@@ -65,8 +65,8 @@
 | **Curriculum Data & Overlay** | `src/curriculum/index.ts`, `src/curriculum/chapters.ts`, `src/curriculum/speakingExercises.ts`, `src/curriculum/audioManifest.ts` |
 | **Learning & Admin Engines** | `src/engine/progression.ts`, `src/engine/evaluator.ts`, `src/engine/srs.ts`, `src/engine/curriculumImport.ts`, `src/engine/speech.ts`, `src/engine/platformApi.ts` |
 | **Local-First Storage** | `src/storage/db.ts` (IndexedDB + pre-migration backups + conflict-safe sync queue) |
-| **Main Cloudflare Worker + D1** | `worker/index.ts`, `worker/admin.ts`, `worker/auth.ts`, `migrations/0001..0005*.sql`, `wrangler.toml` |
-| **Isolated AI Speaking Worker** | `workers/speaking-api/src/index.ts`, `workers/speaking-api/wrangler.toml` |
+| **Main Cloudflare Worker + D1** | `worker/index.ts`, `worker/admin.ts`, `worker/auth.ts`, `migrations/0001..0005*.sql`, `wrangler.toml` (binds `SPEAKING_API` service) |
+| **Isolated AI Speaking Worker** | `workers/speaking-api/src/index.ts`, `workers/speaking-api/src/quota.ts`, `workers/speaking-api/src/adaptiveQuota.ts`, `workers/speaking-api/src/auth.ts`, `workers/speaking-api/wrangler.toml` |
 | **Scripts & Validators** | `scripts/curriculum/validate.mjs`, `scripts/audio/validate.mjs`, `scripts/audio/generate.mjs` |
 
 ---
@@ -76,7 +76,7 @@
 ### Public Frontend Build Variables (`.env.example`)
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` — Public Firebase web config (`learnmalaylah-85c6b`; browser key restricted in Google Cloud Console to `learnmalaylah.learnmalaylah.workers.dev/*`).
 - `VITE_API_BASE_URL` — Leave blank in production (same-origin Worker).
-- `VITE_ENABLE_SPEAKING_LESSONS` (`true`), `VITE_SPEAKING_API_URL` (`https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev`).
+- `VITE_ENABLE_SPEAKING_LESSONS` (defaults to `true` in `src/ai/flags.ts`), `VITE_SPEAKING_API_URL` (defaults to `https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev`).
 - Feature flags: `VITE_FLAG_ACCOUNTS`, `VITE_FLAG_GOOGLE_AUTH`, `VITE_FLAG_EMAIL_AUTH`, `VITE_FLAG_CLOUD_SYNC`, `VITE_FLAG_LEADERBOARD`, `VITE_FLAG_HEARTS`, `VITE_FLAG_SIMULATED_ADS`, `VITE_FLAG_LIVE_ADS=false`, `VITE_FLAG_PREMIUM_UI=false`.
 
 ### Server-Side / CLI Credentials (Re-Provision in Any New Dev Environment Only When Needed)
@@ -85,8 +85,8 @@
 | `CLOUDFLARE_API_TOKEN` | Dev terminal / secret manager (never Git) | Only needed for manual `wrangler deploy`, D1 SQL migrations, or setting Wrangler secrets. Create scoped token (`Workers Scripts: Edit`, `D1: Edit`, `Account Settings: Read`) in Cloudflare Dashboard. |
 | `CLOUDFLARE_ACCOUNT_ID` | `3ddb499a5adc63d83f23077e65f3fc05` | Targets the existing Cloudflare account. |
 | `OWNER_ADMIN_UIDS` | Cloudflare Worker secret (`learnmalaylah`) | Comma-separated Firebase UIDs authorized for `/api/admin/*` and `/#/admin`. |
+| `SPEAKING_INTERNAL_KEY` | Cloudflare Worker secret (`learnmalaylah` + `learnmalaylah-speaking-lab-api`) | Shared random secret authenticating free Cloudflare Service Binding calls (`/internal/analytics`, `/internal/controls`) between the two Workers. Never commit to Git. |
 | `REWARDED_AD_SSV_ENABLED` | Cloudflare Worker secret (unset / `false`) | Hard-blocks live rewarded ads until cryptographic SSV is built. |
-| `BETA_ALLOWLIST_EMAILS` | Cloudflare Worker secret (`speaking-api`) | Comma-separated beta tester emails allowed to call AI Speaking. |
 | `GEMINI_API_KEY` | Cloud CLI only (optional) | Only needed if generating brand-new Kore/Aoede TTS MP3s via `scripts/audio/generate.mjs`. Not needed for running or deploying the app. |
 
 ---
@@ -107,15 +107,13 @@ npm run typecheck
 npm run lint
 npm run test
 npm run curriculum:validate
-VITE_ENABLE_SPEAKING_LESSONS=true \
-VITE_SPEAKING_API_URL=https://learnmalaylah-speaking-lab-api.learnmalaylah.workers.dev \
 npm run build
 npm run audio:validate -- --check-dist
 ```
 
 ### Deploy & Rollback
-- **Automatic Deploy**: Pushing verified commits to `origin/main` triggers Cloudflare Workers Builds automatically.
-- **Manual Deploy / Migrations**: See `docs/OWNER_MANUAL.md` Section 4.
+- **Automatic Deploy**: Pushing verified commits to `origin/main` triggers Cloudflare Workers Builds automatically for the main worker.
+- **Manual Deploy / Speaking Worker**: `npx wrangler deploy --config workers/speaking-api/wrangler.toml` (speaking worker) and `npx wrangler deploy --env=""` (main worker). See `docs/OWNER_MANUAL.md` Section 4.
 - **Instant Rollback**: `CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler rollback`.
 
 ---
@@ -123,7 +121,7 @@ npm run audio:validate -- --check-dist
 ## 7. Known Limitations, Risks & Outstanding Owner-Only Tasks
 
 1. **Authorize Owner UID**: Sign in at `/#/admin`, copy your UID from the `403` screen, and set `OWNER_ADMIN_UIDS` via `wrangler secret put OWNER_ADMIN_UIDS` (walkthrough in `docs/OWNER_TESTING_CHECKLIST.md`).
-2. **Physical Smartphone & Cross-Engine Testing**: Automated & live QA ran in Chromium (desktop + mobile); Firefox, WebKit/Safari, and physical iPhone/Android hardware testing remain owner-only (`docs/OWNER_TESTING_CHECKLIST.md`, `docs/MOBILE_TESTING_CHECKLIST.md`). Keep `REQUIRE_BETA_ALLOWLIST="true"` on `workers/speaking-api` until physical mic/audio tests pass.
+2. **Physical Smartphone & Cross-Engine Testing**: Automated & live QA ran in Chromium (desktop + mobile); Firefox, WebKit/Safari, and physical iPhone/Android hardware testing (especially Safari mic capture, iOS silent switch, Google Sign-In cross-device speaking quota sync, and audio session recovery) remain owner-only (`docs/OWNER_TESTING_CHECKLIST.md`, `docs/MOBILE_TESTING_CHECKLIST.md`).
 3. **Native Malaysian Linguistic & Audio Review**: All 312 lessons / 623 vocab items remain `REVIEW_REQUIRED` (`docs/CURRICULUM_REVIEW_QUEUE.md`, `/#/audio-review`).
 4. **Advertising Activation Gate**: Client-side replay protection cannot prove ad completion. Keep `liveRewardedAdsEnabled=false` until custom domain + Google Ad Manager approval + cryptographic SSV are implemented (`docs/ADVERTISING_SETUP.md`).
 5. **Legal Review**: Draft Privacy Policy (`src/pages/PrivacyPage.tsx`) and Terms (`src/pages/TermsPage.tsx`) require owner & legal review before public launch (`docs/PRIVACY_AND_LEGAL_READINESS.md`, `docs/PUBLIC_LAUNCH_CHECKLIST.md`).

@@ -13,6 +13,7 @@ export interface RuntimeConfig {
   };
   aiSpeaking: {
     enabled: boolean;
+    adaptiveEnabled: boolean;
     maxUserAttemptsPerDay: number;
     globalDailyNeuronBudget: number;
     emergencyDisable: boolean;
@@ -54,8 +55,9 @@ export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
     maxDailyRewardedAds: 5,
   },
   aiSpeaking: {
-    enabled: false,
-    maxUserAttemptsPerDay: 10,
+    enabled: true,
+    adaptiveEnabled: true,
+    maxUserAttemptsPerDay: 2,
     globalDailyNeuronBudget: 8000,
     emergencyDisable: false,
     maintenanceMessage: '',
@@ -306,8 +308,12 @@ export function sanitizeRuntimeConfig(
     },
     aiSpeaking: {
       enabled: typeof ai.enabled === 'boolean' ? ai.enabled : current.aiSpeaking.enabled,
-      // Hard AED 0 free-tier ceilings: cannot exceed 10 attempts/user/day or 8,000 Neurons/day
-      maxUserAttemptsPerDay: clampInt(ai.maxUserAttemptsPerDay, 1, 10, current.aiSpeaking.maxUserAttemptsPerDay),
+      adaptiveEnabled:
+        typeof ai.adaptiveEnabled === 'boolean'
+          ? ai.adaptiveEnabled
+          : current.aiSpeaking.adaptiveEnabled,
+      // Hard AED 0 free-tier ceilings: absolute max 2 attempts/user/day, max 8,000 Neurons/day
+      maxUserAttemptsPerDay: clampInt(ai.maxUserAttemptsPerDay, 0, 2, current.aiSpeaking.maxUserAttemptsPerDay),
       globalDailyNeuronBudget: clampInt(ai.globalDailyNeuronBudget, 500, 8000, current.aiSpeaking.globalDailyNeuronBudget),
       emergencyDisable:
         typeof ai.emergencyDisable === 'boolean'
@@ -399,16 +405,67 @@ export async function loadRuntimeConfig(db: D1Database): Promise<RuntimeConfig> 
   if (!row) return DEFAULT_RUNTIME_CONFIG;
   try {
     const parsed = JSON.parse(row.config_json) as Partial<RuntimeConfig>;
+    const mergedAi = { ...DEFAULT_RUNTIME_CONFIG.aiSpeaking, ...(parsed.aiSpeaking ?? {}) };
     return {
       version: row.version,
       hearts: { ...DEFAULT_RUNTIME_CONFIG.hearts, ...(parsed.hearts ?? {}) },
-      aiSpeaking: { ...DEFAULT_RUNTIME_CONFIG.aiSpeaking, ...(parsed.aiSpeaking ?? {}) },
+      aiSpeaking: {
+        ...mergedAi,
+        maxUserAttemptsPerDay: clampInt(mergedAi.maxUserAttemptsPerDay, 0, 2, 2),
+        globalDailyNeuronBudget: clampInt(mergedAi.globalDailyNeuronBudget, 500, 8000, 8000),
+      },
       advertising: { ...DEFAULT_RUNTIME_CONFIG.advertising, ...(parsed.advertising ?? {}) },
       appSettings: { ...DEFAULT_RUNTIME_CONFIG.appSettings, ...(parsed.appSettings ?? {}) },
     };
   } catch {
     return DEFAULT_RUNTIME_CONFIG;
   }
+}
+
+async function callSpeakingInternal(
+  env: WorkerEnv,
+  path: string,
+  init: RequestInit = {},
+): Promise<{ ok: boolean; status: number; data?: Record<string, unknown> }> {
+  if (!env.SPEAKING_API) {
+    return { ok: false, status: 503 };
+  }
+  const headers = new Headers(init.headers);
+  if (env.SPEAKING_INTERNAL_KEY) {
+    headers.set('x-speaking-internal-key', env.SPEAKING_INTERNAL_KEY);
+  }
+  try {
+    const req = new Request(`https://speaking-internal.learnmalaylah${path}`, {
+      ...init,
+      headers,
+    });
+    const res = await env.SPEAKING_API.fetch(req);
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    return { ok: false, status: 503 };
+  }
+}
+
+async function syncSpeakingControlsToWorker(
+  env: WorkerEnv,
+  ai: RuntimeConfig['aiSpeaking'],
+): Promise<boolean> {
+  const res = await callSpeakingInternal(env, '/internal/controls', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      controls: {
+        enabled: ai.enabled,
+        adaptiveEnabled: ai.adaptiveEnabled,
+        manualMaxUserAttemptsPerDay: ai.maxUserAttemptsPerDay,
+        globalDailyNeuronBudget: ai.globalDailyNeuronBudget,
+        emergencyDisable: ai.emergencyDisable,
+        maintenanceMessage: ai.maintenanceMessage,
+      },
+    }),
+  });
+  return res.ok;
 }
 
 async function writeAuditLog(
@@ -943,8 +1000,35 @@ export async function handlePlatformAndAdminRoutes(params: {
       .bind(next.version, JSON.stringify(next), authUser.uid, nowMs)
       .run();
 
-    await writeAuditLog(db, authUser.uid, 'update_runtime_config', 'runtime_config', { version: next.version }, nowMs);
-    return json({ ok: true, config: next });
+    const speakingSyncOk = await syncSpeakingControlsToWorker(env, next.aiSpeaking);
+
+    await writeAuditLog(
+      db,
+      authUser.uid,
+      'update_runtime_config',
+      'runtime_config',
+      { version: next.version, speakingSyncOk },
+      nowMs,
+    );
+    return json({ ok: true, config: next, speakingSyncOk });
+  }
+
+  // GET /api/admin/speaking-analytics (owner-only aggregated adaptive quota & Neuron telemetry)
+  if (url.pathname === '/api/admin/speaking-analytics' && request.method === 'GET') {
+    const result = await callSpeakingInternal(env, '/internal/analytics', {
+      method: 'GET',
+    });
+    if (!result.ok || !result.data?.analytics) {
+      return json({
+        available: false,
+        analytics: null,
+        error: 'Live AI Speaking worker analytics unavailable (check SPEAKING_API binding).',
+      });
+    }
+    return json({
+      available: true,
+      analytics: result.data.analytics,
+    });
   }
 
   // GET /api/admin/users?q=...

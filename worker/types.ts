@@ -43,6 +43,10 @@ export interface WorkerEnv {
    * client-asserted rewarded ad claims.
    */
   REWARDED_AD_SSV_ENABLED?: string;
+  /** Free Cloudflare Service Binding to learnmalaylah-speaking-lab-api */
+  SPEAKING_API?: AssetsFetcher;
+  /** Shared internal secret for Service Binding calls to speaking-api (Wrangler secret only) */
+  SPEAKING_INTERNAL_KEY?: string;
 }
 
 export interface VerifiedAuthUser {
