@@ -140,3 +140,43 @@ Real ads and payments are **strictly disabled** during Private Beta (`liveReward
 2. Approved Google Ad Manager account & Rewarded Ad Unit configured.
 3. **Cryptographic Provider Server-Side Verification (SSV)** implemented (replay protection alone cannot prevent client-forged reward claims; `worker/admin.ts` and `worker/index.ts` block live rewarded-ad claims until `REWARDED_AD_SSV_ENABLED="true"` is deployed with real SSV).
 4. Legal review of Privacy Policy & Terms of Use completed (and non-personalized / child-safe defaults preserved for minors).
+
+---
+
+## 7. Activating Owner Access (Both Workers) & Authorizing 10 Beta Testers
+
+Both Cloudflare Workers use the **exact same secret name** (`OWNER_ADMIN_UIDS`) and verify your Firebase RS256 Google ID token on the server. **Never commit your Firebase UID, tester emails, or secrets to GitHub or `wrangler.toml`.**
+
+### Step A — Copy Your Verified Firebase UID
+1. Sign in to `https://learnmalaylah.learnmalaylah.workers.dev` using **Google Sign-In** (the Google account you want to use as Owner).
+2. Open **Firebase Console** (`learnmalaylah-85c6b`) → **Authentication → Users** → find your Google account → click **Copy UID**.
+
+### Step B — Set `OWNER_ADMIN_UIDS` on BOTH Cloudflare Workers (Same UID)
+You can do this in 2 minutes inside the **Cloudflare Dashboard** (no terminal required):
+1. Open **Cloudflare Dashboard** → **Workers & Pages** → select **`learnmalaylah`** (Main Worker):
+   - Go to **Settings → Variables and Secrets → Add**.
+   - Type: **Secret** · Variable name: `OWNER_ADMIN_UIDS` · Value: `<paste-your-firebase-uid>`.
+   - Click **Deploy / Save**. *(Unlocks `/#/admin` Owner Dashboard & Owner Speaking Diagnostics.)*
+2. Go back to **Workers & Pages** → select **`learnmalaylah-speaking-lab-api`** (Speaking API Worker):
+   - Go to **Settings → Variables and Secrets → Add**.
+   - Type: **Secret** · Variable name: `OWNER_ADMIN_UIDS` · Value: `<paste-the-exact-same-firebase-uid>`.
+   - Click **Deploy / Save**. *(Unlocks up to **30** daily AI speaking attempts for your owner account.)*
+
+*(CLI alternative, if you prefer Wrangler in a terminal — paste your UID when prompted; never save it in a file):*
+```bash
+CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put OWNER_ADMIN_UIDS --name learnmalaylah
+CLOUDFLARE_ACCOUNT_ID=3ddb499a5adc63d83f23077e65f3fc05 npx wrangler secret put OWNER_ADMIN_UIDS --name learnmalaylah-speaking-lab-api
+```
+
+### Step C — Authorize Your 10 Private Beta Testers (10 Daily Speaking Attempts)
+The speaking worker (`learnmalaylah-speaking-lab-api`) already has the **`BETA_TESTER_EMAILS`** secret slot configured:
+1. Open **Cloudflare Dashboard** → **Workers & Pages** → **`learnmalaylah-speaking-lab-api`** → **Settings → Variables and Secrets**.
+2. Edit **`BETA_TESTER_EMAILS`** (Secret) and enter your ~10 testers' Google email addresses separated by commas (no spaces needed), e.g.:
+   `friend1@gmail.com,friend2@gmail.com,friend3@gmail.com`
+3. Click **Deploy / Save**. *(Optional: you may also use `BETA_TESTER_UIDS` with comma-separated Firebase UIDs.)*
+4. Ask testers to sign in with **Google Sign-In** using that exact email address. The server verifies `sign_in_provider === "google.com"` and `email_verified === true` before granting the **10/day** beta tier.
+5. You can adjust **Public (0–3)**, **Private-Beta (0–10)**, and **Owner (0–30)** allowances anytime inside **`/#/admin` → AI & App** (all tiers still obey the hard **8,000-Neuron/day** AED 0 cap and automatic adaptive scale-down).
+
+### Step D — Security Verification
+- **Owner check:** Open `/#/admin` (loads dashboard) and open `/#/lesson/en-to-ms/en-ms-u1-l2b` (shows **Owner Speaking Diagnostics** and `30 of 30 speaking attempts left today`).
+- **Ordinary user check:** Sign in with a different non-beta Google account — `/#/admin` returns `403 Forbidden`, **Owner Speaking Diagnostics** does not render, and `/quota` returns `tier: "public"` with `3` attempts/day. No client header, `localStorage` flag, or request body can elevate privileges.

@@ -98,3 +98,17 @@ Do **not** enable real ads or payments during Private Beta. When ready for publi
 2. Purchase a custom domain (e.g., `learnmalaylah.com`) and point it to the existing Cloudflare Worker.
 3. Publish verified `public/ads.txt`, apply for **Google Ad Manager (GAM)** approval, and add a formal Cookie/CMP consent flow.
 4. Implement **cryptographic Server-Side Verification (SSV)** on `/api/hearts/reward` and set `REWARDED_AD_SSV_ENABLED="true"` (`docs/ADVERTISING_SETUP.md`) before toggling `liveRewardedAdsEnabled` on in `/#/admin`.
+
+---
+
+## Step 9 — Activate Owner Access (30/day) & Authorize 10 Beta Testers (10/day)
+- [ ] Sign in to `https://learnmalaylah.learnmalaylah.workers.dev` with your **Owner Google account**, then copy your UID from **Firebase Console (`learnmalaylah-85c6b`) → Authentication → Users**.
+- [ ] In **Cloudflare Dashboard → Workers & Pages**:
+  - [ ] Open **`learnmalaylah`** → **Settings → Variables and Secrets** → Add Secret **`OWNER_ADMIN_UIDS`** = `<your-firebase-uid>` → Save.
+  - [ ] Open **`learnmalaylah-speaking-lab-api`** → **Settings → Variables and Secrets** → Add Secret **`OWNER_ADMIN_UIDS`** = `<same-firebase-uid>` → Save.
+- [ ] In **`learnmalaylah-speaking-lab-api`** → **Settings → Variables and Secrets** → edit Secret **`BETA_TESTER_EMAILS`** with your ~10 testers' comma-separated Google emails → Save. *(Never commit UIDs or emails to GitHub.)*
+- [ ] Verify Owner account:
+  - [ ] `/#/admin` opens cleanly and shows Public (0–3), Beta (0–10), and Owner (0–30) controls.
+  - [ ] `/#/lesson/en-to-ms/en-ms-u1-l2b` shows **Owner Speaking Diagnostics** and `30 of 30 speaking attempts left today`.
+- [ ] Verify Ordinary / Non-Owner account:
+  - [ ] A non-owner Google account gets `403` on `/#/admin`, sees no Owner Diagnostics, and receives `3` attempts/day (or `10` if listed in `BETA_TESTER_EMAILS`).
