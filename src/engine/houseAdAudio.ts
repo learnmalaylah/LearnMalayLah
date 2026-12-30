@@ -14,6 +14,7 @@
 
 import type { HouseTestAdId } from '../components/houseTestAds';
 import { ensurePlaybackAudioSession } from './audioSession';
+import { stopGamificationAudio } from './gamificationAudio';
 import { stopSoundEffects } from './soundEffects';
 import { stopSpeech } from './speech';
 
@@ -113,9 +114,10 @@ export function createHouseAdAudioController(): HouseAdAudioController {
 
   const start = (adId: HouseTestAdId, options: { muted: boolean; offsetSec?: number }) => {
     stop();
-    // Prevent any overlap with lesson narration or UI SFX
+    // Prevent any overlap with lesson narration, UI SFX, or celebration audio
     stopSpeech();
     stopSoundEffects();
+    stopGamificationAudio();
 
     isMuted = options.muted;
     pausedAtSec = Math.max(0, options.offsetSec ?? 0);

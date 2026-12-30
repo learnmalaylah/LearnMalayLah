@@ -189,3 +189,7 @@ Chapter seals require all playable lessons in that chapter. Destination stamps u
   3. Enforce single-claim protection (`claimedRef` + `claiming` + `HeartsModal` in-flight transaction `Set`), respect `reducedMotion` and `sfxEnabled`, and preserve `liveRewardedAdsEnabled: false` and the server-side `REWARDED_AD_SSV_ENABLED` guard.
 - **Consequences**: Immersive, responsive (`320px–1440px`) house test ads with deterministic completion, safe background pausing, and full unit/browser verification at AED 0.
 
+
+## ADR-027: Centralized Gamification Coordinator & Pre-Generated Celebration Audio (2026-12-30)
+- **Decision**: Coordinate daily streak celebrations (including 3/7/14/30/50/100/365 milestones), heart recovery animations (Ad Catch +3, Free Beta Gift +2, 3-in-a-row Combo +1), and unit/chapter completion through a centralized `GamificationFeedbackProvider` + `createGamificationDeduper`, backed by 10 pre-generated MP3 tracks (`public/audio/gamification/`, 264 KB total) synthesized at AED 0.
+- **Rationale**: Prevents duplicate celebration replays across React re-renders or app reopens, guarantees heart animations only fire after confirmed `delta > 0` balance mutations, prevents audio overlap with lesson speech and house ads, and keeps runtime cost strictly AED 0 with offline PWA support.

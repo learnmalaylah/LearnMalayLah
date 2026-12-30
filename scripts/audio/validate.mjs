@@ -219,6 +219,56 @@ for (const relPath of HOUSE_AD_TRACKS) {
   }
 }
 
+// Also validate all 10 pre-generated gamification celebration MP3 tracks
+const GAMIFICATION_TRACKS = [
+  'audio/gamification/streak-hebat.mp3',
+  'audio/gamification/streak-syabas.mp3',
+  'audio/gamification/streak-milestone.mp3',
+  'audio/gamification/heart-ad-reward.mp3',
+  'audio/gamification/heart-free-gift.mp3',
+  'audio/gamification/heart-combo-bagus.mp3',
+  'audio/gamification/heart-combo-hebat.mp3',
+  'audio/gamification/heart-combo-great.mp3',
+  'audio/gamification/unit-complete.mp3',
+  'audio/gamification/chapter-complete.mp3',
+];
+let validGamifTracks = 0;
+
+for (const relPath of GAMIFICATION_TRACKS) {
+  const publicAbs = path.join(ROOT_DIR, 'public', relPath);
+  if (!fs.existsSync(publicAbs)) {
+    errors.push(`Gamification celebration audio missing on disk: public/${relPath}`);
+    continue;
+  }
+  if (inspectDist) {
+    const distAbs = path.join(distDir, relPath);
+    if (!fs.existsSync(distAbs)) {
+      missingDistMp3s += 1;
+      errors.push(`Production build missing gamification audio: dist/${relPath}`);
+    }
+  }
+  const stat = fs.statSync(publicAbs);
+  if (stat.size < 5_000) {
+    errors.push(`Gamification audio suspiciously small (${stat.size} B): public/${relPath}`);
+    continue;
+  }
+  try {
+    const durStr = execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', publicAbs],
+      { encoding: 'utf8' },
+    ).trim();
+    const duration = Number.parseFloat(durStr);
+    if (!Number.isFinite(duration) || duration < 1.0) {
+      errors.push(`Gamification audio duration invalid (${durStr}s): public/${relPath}`);
+      continue;
+    }
+    validGamifTracks += 1;
+  } catch (err) {
+    errors.push(`Gamification audio failed ffprobe validation (${err.message}): public/${relPath}`);
+  }
+}
+
 const pct = (n, d) => (d === 0 ? '100.0%' : `${((n / d) * 100).toFixed(1)}%`);
 
 console.log('=== LearnMalayLah Audio Coverage & Integrity Report ===');
@@ -227,6 +277,7 @@ console.log(`Vocabulary audio:   ${vocabCovered}/${vocabTotal} (${pct(vocabCover
 console.log(`Exercise audio:     ${spokenExCovered}/${spokenExTotal} (${pct(spokenExCovered, spokenExTotal)})`);
 console.log(`Listening audio:    ${listeningCovered}/${listeningTotal} (${pct(listeningCovered, listeningTotal)})`);
 console.log(`House ad tracks:    ${validAdTracks}/${HOUSE_AD_TRACKS.length} (${pct(validAdTracks, HOUSE_AD_TRACKS.length)})`);
+console.log(`Gamification MP3s:  ${validGamifTracks}/${GAMIFICATION_TRACKS.length} (${pct(validGamifTracks, GAMIFICATION_TRACKS.length)})`);
 console.log(`Verified MP3s:      ${validMp3s} valid | ${corruptMp3s} corrupt | ${silentMp3s} silent | ${(totalBytes / 1024).toFixed(1)} KB total`);
 if (inspectDist) {
   console.log(`Production dist/:   ${missingDistMp3s === 0 ? 'ALL PRESENT' : `${missingDistMp3s} MISSING`}`);

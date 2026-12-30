@@ -35,8 +35,15 @@ import { RimauMascot } from '../components/RimauMascot';
 import { HOUSE_TEST_ADS, type HouseTestAdId } from '../components/houseTestAds';
 import { RIMAU_ANIMATION_STATES, type RimauAnimationState } from '../components/rimauStates';
 import { useAppState } from '../context/AppStateContext';
+import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import { getLessonById } from '../curriculum';
 import { DEFAULT_COMBO_MILESTONES, type ComboMilestoneConfig } from '../engine/combo';
+import { GAMIFICATION_AUDIO_CATALOG } from '../engine/gamificationAudio';
+import {
+  buildDailyStreakEvent,
+  buildHeartRecoveryEvent,
+  STREAK_MILESTONE_DAYS,
+} from '../engine/gamificationCoordinator';
 import { getHapticSupport, triggerHaptic, type HapticPattern } from '../engine/haptics';
 import { unlockHouseAdAudio } from '../engine/houseAdAudio';
 import { SimulatedRewardedAdProvider, type RewardedAdSession } from '../engine/rewardedAds';
@@ -57,6 +64,7 @@ type SummaryPreset = 'standard' | 'perfect' | 'best-combo' | 'unit';
 
 export default function FeedbackLabPage() {
   const { state, resolvedTheme, effectiveReducedMotion, updateProfile } = useAppState();
+  const { triggerCelebration, unlockAudio } = useGamificationFeedback();
   const { playSfx, vibrate } = useFeedback();
   const hapticInfo = getHapticSupport();
 
@@ -790,6 +798,177 @@ export default function FeedbackLabPage() {
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }} role="status">
             {lastHapticResult}
           </p>
+        </section>
+
+        {/* 8. Gamification Showcase (Safe Preview — zero changes to learner progress) */}
+        <section
+          className="card card-padded"
+          id="gamification-showcase"
+          style={{ display: 'grid', gap: '14px' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Trophy size={18} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+            <h2 style={{ fontSize: '1.12rem', margin: 0 }}>
+              8. Gamification Showcase (Safe Preview Mode)
+            </h2>
+          </div>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+            Preview every daily streak celebration, milestone, heart recovery animation, and unit/chapter
+            sequence with synchronized voice-over and original music — without modifying real learner progress.
+          </p>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <strong style={{ fontSize: '0.86rem' }}>Daily Streak &amp; Milestones</strong>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildDailyStreakEvent({ previousStreak: 1, newStreak: 2, previewMode: true }),
+                  );
+                }}
+              >
+                <Flame size={14} aria-hidden="true" />
+                <span>Day 2 (Regular)</span>
+              </button>
+              {STREAK_MILESTONE_DAYS.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    unlockAudio();
+                    triggerCelebration(
+                      buildDailyStreakEvent({
+                        previousStreak: Math.max(0, day - 1),
+                        newStreak: day,
+                        previewMode: true,
+                      }),
+                    );
+                  }}
+                >
+                  <Crown size={14} aria-hidden="true" />
+                  <span>{day}-Day Milestone</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <strong style={{ fontSize: '0.86rem' }}>Heart Recovery Animations</strong>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildHeartRecoveryEvent({
+                      kind: 'heart-ad-reward',
+                      transactionId: `preview-ad-${Date.now()}`,
+                      heartsAdded: 3,
+                      newBalance: 5,
+                      maxHearts: 5,
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>Ad Reward Catch (+3 ❤️)</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildHeartRecoveryEvent({
+                      kind: 'heart-free-gift',
+                      transactionId: `preview-gift-${Date.now()}`,
+                      heartsAdded: 2,
+                      newBalance: 4,
+                      maxHearts: 5,
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>Free Heart Gift (+2 ❤️)</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  triggerCelebration(
+                    buildHeartRecoveryEvent({
+                      kind: 'heart-combo-recovery',
+                      transactionId: `preview-combo-${Date.now()}`,
+                      heartsAdded: 1,
+                      comboCount: 3,
+                      newBalance: 5,
+                      maxHearts: 5,
+                      previewMode: true,
+                    }),
+                  );
+                }}
+              >
+                <Zap size={14} aria-hidden="true" />
+                <span>3-in-a-Row Combo Heart (+1 ❤️)</span>
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <strong style={{ fontSize: '0.86rem' }}>Unit &amp; Chapter Completion</strong>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  const meta = GAMIFICATION_AUDIO_CATALOG['unit-complete'];
+                  triggerCelebration({
+                    eventId: `preview-unit-${Date.now()}`,
+                    type: 'unit-complete',
+                    unitOrder: 1,
+                    unitTitle: 'Greetings & Polite Basics',
+                    bonusXp: 50,
+                    audioId: 'unit-complete',
+                    caption: meta.captionEn,
+                    previewMode: true,
+                  });
+                }}
+              >
+                <Award size={14} aria-hidden="true" />
+                <span>Unit Complete Celebration</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  unlockAudio();
+                  const meta = GAMIFICATION_AUDIO_CATALOG['chapter-complete'];
+                  triggerCelebration({
+                    eventId: `preview-chapter-${Date.now()}`,
+                    type: 'chapter-complete',
+                    chapterOrder: 1,
+                    chapterTitle: 'Chapter 1: Everyday Malaysia',
+                    audioId: 'chapter-complete',
+                    caption: meta.captionEn,
+                    previewMode: true,
+                  });
+                }}
+              >
+                <Trophy size={14} aria-hidden="true" />
+                <span>Chapter Complete Sequence</span>
+              </button>
+            </div>
+          </div>
         </section>
       </main>
     </div>

@@ -1,0 +1,441 @@
+/* ==========================================================================
+   LearnMalayLah — Centralized Gamification Celebration Overlays
+   Covers:
+   - Daily Streak & Milestone Celebrations (3, 7, 14, 30, 50, 100, 365 days)
+   - Advertisement Reward Heart Catch + Flying Hearts
+   - Free-Heart Recovery Gift Box + Flying Hearts
+   - Non-blocking 3-in-a-Row Correct-Answer Heart Recovery Banner
+   - Unit & Chapter Completion Grand Sequences
+   ========================================================================== */
+
+.gamif-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 35%, rgba(15, 107, 79, 0.92), rgba(6, 36, 27, 0.96));
+  backdrop-filter: blur(8px);
+  animation: gamifFadeIn 220ms ease-out both;
+}
+
+.gamif-backdrop--streak {
+  background: radial-gradient(circle at 50% 32%, rgba(180, 83, 9, 0.92), rgba(42, 18, 6, 0.97));
+}
+
+.gamif-backdrop--milestone {
+  background: radial-gradient(circle at 50% 30%, rgba(217, 119, 6, 0.95), rgba(69, 26, 3, 0.98));
+}
+
+.gamif-backdrop--heart {
+  background: radial-gradient(circle at 50% 35%, rgba(190, 18, 60, 0.92), rgba(52, 8, 22, 0.96));
+}
+
+.gamif-backdrop--chapter {
+  background: radial-gradient(circle at 50% 30%, rgba(15, 107, 79, 0.95), rgba(6, 40, 32, 0.98));
+}
+
+.gamif-stage-card {
+  position: relative;
+  width: min(100%, 420px);
+  border-radius: 28px;
+  padding: 26px 22px 22px;
+  background: linear-gradient(180deg, rgba(255, 251, 240, 0.98) 0%, rgba(255, 245, 220, 0.98) 100%);
+  color: #18231d;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42), 0 0 0 2px rgba(250, 204, 21, 0.45);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  overflow: hidden;
+  animation: gamifCardPop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme='dark'] .gamif-stage-card {
+  background: linear-gradient(180deg, #162620 0%, #0f1c17 100%);
+  color: #f8fafc;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(250, 204, 21, 0.35);
+}
+
+.gamif-top-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 4;
+}
+
+.gamif-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.84);
+  color: #1e293b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+[data-theme='dark'] .gamif-icon-btn {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+
+.gamif-milestone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.38);
+}
+
+.gamif-visual-stage {
+  position: relative;
+  width: 240px;
+  height: 196px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gamif-aura {
+  position: absolute;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.42) 0%, rgba(250, 204, 21, 0) 70%);
+  animation: gamifAuraPulse 1.6s ease-in-out infinite;
+}
+
+.gamif-aura--heart {
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.36) 0%, rgba(244, 63, 94, 0) 72%);
+}
+
+.gamif-rimau-wrap {
+  position: relative;
+  z-index: 2;
+  width: 168px;
+  height: 174px;
+}
+
+/* Glowing streak flame + animated day counter */
+.gamif-streak-counter-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff7ed, #ffedd5);
+  border: 2px solid #fb923c;
+  color: #9a3412;
+  font-weight: 900;
+}
+
+[data-theme='dark'] .gamif-streak-counter-row {
+  background: rgba(154, 52, 18, 0.32);
+  border-color: #fb923c;
+  color: #fed7aa;
+}
+
+.gamif-flame-icon {
+  color: #f97316;
+  filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.65));
+  animation: gamifFlameFlicker 0.9s ease-in-out infinite alternate;
+}
+
+.gamif-streak-number {
+  font-size: 2rem;
+  line-height: 1;
+  font-family: var(--font-display, inherit);
+  animation: gamifNumberPop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Animated Gift Box (Free Heart Recovery) */
+.gamif-gift-scene {
+  position: relative;
+  width: 240px;
+  height: 196px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+}
+
+.gamif-gift-box {
+  position: relative;
+  width: 82px;
+  height: 76px;
+  margin-bottom: 12px;
+  z-index: 3;
+  animation: gamifGiftShake 0.45s ease-in-out 0.1s 1 both;
+}
+
+.gamif-gift-base {
+  position: absolute;
+  bottom: 0;
+  left: 4px;
+  right: 4px;
+  height: 50px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0f6b4f, #065f46);
+  border: 2.5px solid #064e3b;
+  box-shadow: 0 8px 18px rgba(6, 78, 59, 0.32);
+}
+
+.gamif-gift-base::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 14px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #facc15, #eab308);
+}
+
+.gamif-gift-lid {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  height: 22px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #10b981, #059669);
+  border: 2.5px solid #064e3b;
+  transform-origin: left bottom;
+  animation: gamifLidPop 580ms cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
+}
+
+.gamif-gift-lid::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 14px;
+  transform: translateX(-50%);
+  background: #facc15;
+}
+
+/* Flying Hearts toward live heart counter */
+.gamif-flying-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.gamif-flying-heart {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  color: #e11d48;
+  filter: drop-shadow(0 4px 10px rgba(225, 29, 72, 0.45));
+  animation: gamifHeartFly 1.15s cubic-bezier(0.22, 1, 0.36, 1) var(--h-delay, 0.4s) both;
+}
+
+.gamif-heart-counter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.12);
+  border: 1.5px solid rgba(225, 29, 72, 0.35);
+  color: #be123c;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+[data-theme='dark'] .gamif-heart-counter-badge {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
+.gamif-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.gamif-caption {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(15, 107, 79, 0.08);
+  color: var(--text-secondary, #475569);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+[data-theme='dark'] .gamif-caption {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+/* ==========================================================================
+   Non-blocking 3-in-a-Row Correct-Answer Heart Recovery Toast
+   ========================================================================== */
+
+.gamif-combo-heart-banner {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  border: 2px solid #fb7185;
+  color: #9f1239;
+  box-shadow: 0 12px 32px rgba(159, 18, 57, 0.22);
+  max-width: calc(100vw - 24px);
+  animation: gamifBannerSlide 2200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme='dark'] .gamif-combo-heart-banner {
+  background: linear-gradient(135deg, #4c0519 0%, #881337 100%);
+  border-color: #fb7185;
+  color: #ffe4e6;
+}
+
+.gamif-combo-heart-rimau {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.gamif-combo-heart-fly {
+  color: #e11d48;
+  animation: gamifComboHeartPop 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Orbiting stars */
+.gamif-star {
+  position: absolute;
+  color: #facc15;
+  animation: gamifStarTwinkle 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes gamifFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gamifCardPop {
+  0% { opacity: 0; transform: scale(0.88) translateY(18px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes gamifAuraPulse {
+  0%, 100% { transform: scale(0.94); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes gamifFlameFlicker {
+  from { transform: scale(0.95) rotate(-4deg); }
+  to { transform: scale(1.12) rotate(4deg); }
+}
+
+@keyframes gamifNumberPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  70% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes gamifGiftShake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-7deg) scale(1.04, 0.96); }
+  50% { transform: rotate(7deg) scale(0.97, 1.05); }
+  75% { transform: rotate(-4deg) scale(1.02, 0.98); }
+}
+
+@keyframes gamifLidPop {
+  0% { transform: translateY(0) rotate(0deg); }
+  65% { transform: translateY(-28px) rotate(-36deg); }
+  100% { transform: translateY(-24px) rotate(-32deg); }
+}
+
+@keyframes gamifHeartFly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--h-mid-x, 0px)), -44px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--h-end-x, 60px)), -120px) scale(0.65);
+  }
+}
+
+@keyframes gamifBannerSlide {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+}
+
+@keyframes gamifComboHeartPop {
+  0% { transform: scale(0.4); }
+  55% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes gamifStarTwinkle {
+  from { transform: scale(0.8) rotate(-8deg); opacity: 0.6; }
+  to { transform: scale(1.15) rotate(12deg); opacity: 1; }
+}
+
+/* Reduced-motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .gamif-backdrop,
+  .gamif-stage-card,
+  .gamif-aura,
+  .gamif-flame-icon,
+  .gamif-streak-number,
+  .gamif-gift-box,
+  .gamif-gift-lid,
+  .gamif-flying-heart,
+  .gamif-combo-heart-banner,
+  .gamif-combo-heart-fly,
+  .gamif-star {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+[data-reduced-motion='true'] .gamif-backdrop,
+[data-reduced-motion='true'] .gamif-stage-card,
+[data-reduced-motion='true'] .gamif-aura,
+[data-reduced-motion='true'] .gamif-flame-icon,
+[data-reduced-motion='true'] .gamif-streak-number,
+[data-reduced-motion='true'] .gamif-gift-box,
+[data-reduced-motion='true'] .gamif-gift-lid,
+[data-reduced-motion='true'] .gamif-flying-heart,
+[data-reduced-motion='true'] .gamif-combo-heart-banner,
+[data-reduced-motion='true'] .gamif-combo-heart-fly,
+[data-reduced-motion='true'] .gamif-star {
+  animation: none !important;
+  transition: none !important;
+}

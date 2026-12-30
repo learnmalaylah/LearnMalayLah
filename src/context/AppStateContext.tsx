@@ -15,6 +15,7 @@ import {
   type FeatureFlags,
 } from '../config/featureFlags';
 import { getCourse, getLessonById } from '../curriculum';
+import { getChapterForUnitOrder } from '../curriculum/chapters';
 import type { CourseDirection } from '../curriculum/types';
 import { evaluateAchievements } from '../engine/achievements';
 import {
@@ -22,6 +23,7 @@ import {
   awardRecoveredHearts,
   deductHeartForIncorrectAnswer,
   type HeartMutationResult,
+  type HeartRecoverySource,
 } from '../engine/hearts';
 import { startChapterTwo, isLessonCompletedRecord, UNIT_COMPLETION_BONUS_XP } from '../engine/progression';
 import { getRoadmapWorldForUnit } from '../engine/roadmapWorlds';
@@ -62,6 +64,7 @@ export interface LessonCompletionResult {
   alreadyRecorded: boolean;
   newlyUnlockedAchievements: string[];
   streakIncreased: boolean;
+  previousStreakCount: number;
   newStreakCount: number;
   isNewBestCombo: boolean;
   previousBestCombo: number;
@@ -72,6 +75,9 @@ export interface LessonCompletionResult {
   unitBonusXpAwarded: number;
   earnedPassportStamp?: PassportStampRecord;
   unlockedNextUnitOrder?: number;
+  chapterCompletedNow: boolean;
+  completedChapterOrder?: number;
+  completedChapterTitle?: string;
 }
 
 interface AppStateContextValue {
@@ -88,7 +94,7 @@ interface AppStateContextValue {
   recordLessonCompletion: (payload: LessonCompletionPayload) => LessonCompletionResult;
   recordReviewRating: (vocabId: string, rating: ReviewRating) => void;
   recordHeartPenalty: (penaltyId: string, mistakeVocabId?: string) => HeartMutationResult;
-  recoverHearts: (source: 'practice' | 'rewarded-ad', transactionId: string) => HeartMutationResult;
+  recoverHearts: (source: HeartRecoverySource, transactionId: string) => HeartMutationResult;
   refreshHearts: () => void;
   markSyncEventsSynced: (eventIds: string[], syncedAt?: number) => void;
   switchStorageScope: (nextScope: string, overrideState?: GuestAppState) => Promise<GuestAppState>;
@@ -311,7 +317,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const recoverHearts = useCallback(
-    (source: 'practice' | 'rewarded-ad', transactionId: string): HeartMutationResult => {
+    (source: HeartRecoverySource, transactionId: string): HeartMutationResult => {
       const nowMs = Date.now();
       const preview = awardRecoveredHearts(state.progress.hearts, source, transactionId, nowMs);
 
@@ -360,12 +366,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           alreadyRecorded: true,
           newlyUnlockedAchievements: [],
           streakIncreased: false,
+          previousStreakCount: state.progress.streak.current,
           newStreakCount: state.progress.streak.current,
           isNewBestCombo: false,
           previousBestCombo: state.progress.bestAnswerCombo,
           dailyGoalReachedNow: false,
           unitCompletedNow: false,
           unitBonusXpAwarded: 0,
+          chapterCompletedNow: false,
         };
       }
       if (completionToken) {
@@ -543,6 +551,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         unitCompletedNow && owningUnit ? previewNext.passportStamps[owningUnit.id] : undefined;
       const unitBonusXpAwarded = unitCompletedNow ? UNIT_COMPLETION_BONUS_XP : 0;
 
+      // Detect first-time chapter completion when the final unit of a chapter finishes
+      let chapterCompletedNow = false;
+      let completedChapterOrder: number | undefined;
+      let completedChapterTitle: string | undefined;
+      if (unitCompletedNow && owningUnit) {
+        const chapterDef = getChapterForUnitOrder(owningUnit.order);
+        if (chapterDef) {
+          const chapterUnits = course.units.filter(
+            (u) =>
+              u.order >= chapterDef.unitStart &&
+              u.order <= chapterDef.unitEnd &&
+              u.lessons.some((l) => l.status === 'playable'),
+          );
+          const allUnitsDoneNow =
+            chapterUnits.length > 0 &&
+            chapterUnits.every((u) => previewNext.completedUnits.includes(u.id));
+          if (allUnitsDoneNow) {
+            chapterCompletedNow = true;
+            completedChapterOrder = chapterDef.order;
+            completedChapterTitle =
+              courseId === 'ms-to-en' ? chapterDef.titleMs : chapterDef.titleEn;
+          }
+        }
+      }
+
       commitState((prev) => ({
         ...prev,
         updatedAt: nowMs,
@@ -553,6 +586,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         alreadyRecorded: false,
         newlyUnlockedAchievements: newlyUnlocked,
         streakIncreased,
+        previousStreakCount: state.progress.streak.current,
         newStreakCount: previewNext.streak.current,
         isNewBestCombo,
         previousBestCombo,
@@ -563,6 +597,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         unitBonusXpAwarded,
         earnedPassportStamp,
         unlockedNextUnitOrder: unitCompletedNow ? nextUnitInCourse?.order : undefined,
+        chapterCompletedNow,
+        completedChapterOrder,
+        completedChapterTitle,
       };
     },
     [commitState, state],

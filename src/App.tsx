@@ -83,6 +83,7 @@ export function AppRoutes() {
 
 import { PlatformRuntimeHydrator } from './components/PlatformRuntimeHydrator';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
+import { GamificationFeedbackProvider } from './context/GamificationFeedbackContext';
 import { initPwaInstallCapture } from './engine/pwaInstall';
 
 initPwaInstallCapture();
@@ -91,15 +92,17 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <AppStateProvider>
-        <AuthProvider>
-          <HashRouter>
-            <MobilePreviewShell>
-              <PlatformRuntimeHydrator />
-              <AppRoutes />
-              <PwaUpdateBanner />
-            </MobilePreviewShell>
-          </HashRouter>
-        </AuthProvider>
+        <GamificationFeedbackProvider>
+          <AuthProvider>
+            <HashRouter>
+              <MobilePreviewShell>
+                <PlatformRuntimeHydrator />
+                <AppRoutes />
+                <PwaUpdateBanner />
+              </MobilePreviewShell>
+            </HashRouter>
+          </AuthProvider>
+        </GamificationFeedbackProvider>
       </AppStateProvider>
     </AppErrorBoundary>
   );

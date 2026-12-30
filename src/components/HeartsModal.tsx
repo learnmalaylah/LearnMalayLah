@@ -1,10 +1,12 @@
-import { Clock, Heart, PlayCircle, Sparkles, WifiOff, X } from 'lucide-react';
+import { Clock, Gift, Heart, PlayCircle, Sparkles, WifiOff, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { HEARTS_CONFIG } from '../config/heartsConfig';
 import { useAppState } from '../context/AppStateContext';
+import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import { getCurrentAuthIdToken } from '../engine/auth';
+import { buildHeartRecoveryEvent } from '../engine/gamificationCoordinator';
 import { getHeartsSnapshot } from '../engine/hearts';
 import { preloadHouseAdAudio, unlockHouseAdAudio } from '../engine/houseAdAudio';
 import {
@@ -28,6 +30,7 @@ interface HeartsModalProps {
 export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps) {
   const navigate = useNavigate();
   const { state, featureFlags, effectiveReducedMotion, recoverHearts } = useAppState();
+  const { triggerCelebration, unlockAudio } = useGamificationFeedback();
   const { playSfx, vibrate } = useFeedback();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [adSession, setAdSession] = useState<RewardedAdSession | null>(null);
@@ -131,7 +134,17 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
         const result = recoverHearts('rewarded-ad', transactionId);
         claimedTxRef.current.add(transactionId);
         setAdSession(null);
-        if (result.changed) {
+        if (result.changed && result.delta > 0) {
+          triggerCelebration(
+            buildHeartRecoveryEvent({
+              kind: 'heart-ad-reward',
+              transactionId,
+              heartsAdded: result.delta,
+              newBalance: result.hearts.current,
+              maxHearts: result.hearts.max,
+              isMsUi: isMsUiRef.current,
+            }),
+          );
           playSfx('xpEarned');
           vibrate('correct');
         }
@@ -142,7 +155,7 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
         inFlightTxRef.current.delete(transactionId);
       }
     },
-    [onClose, playSfx, recoverHearts, vibrate],
+    [onClose, playSfx, recoverHearts, triggerCelebration, vibrate],
   );
 
   const handleAdCancel = useCallback((reason?: string) => {
@@ -169,6 +182,27 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     !state.progress.entitlements.adFree &&
     adProvider.mode !== 'disabled';
 
+  const handleFreeBetaRecovery = () => {
+    unlockAudio();
+    const txId = `free-beta-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const res = recoverHearts('free-beta', txId);
+    if (res.changed && res.delta > 0) {
+      triggerCelebration(
+        buildHeartRecoveryEvent({
+          kind: 'heart-free-gift',
+          transactionId: txId,
+          heartsAdded: res.delta,
+          newBalance: res.hearts.current,
+          maxHearts: res.hearts.max,
+          isMsUi,
+        }),
+      );
+      playSfx('xpEarned');
+      vibrate('correct');
+      onClose();
+    }
+  };
+
   const handleStartPractice = () => {
     playSfx('tap');
     vibrate('tap');
@@ -180,6 +214,7 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
     if (!adAvailability.available || !snapshot.canClaimRewardedAd) return;
     // Unlock mobile Safari / Chrome audio synchronously inside the user's explicit Watch Ad tap
     unlockHouseAdAudio();
+    unlockAudio();
     playSfx('tap');
     setFeedbackMsg(null);
     setAdSession(adProvider.createSession());
@@ -308,15 +343,35 @@ export function HeartsModal({ open, onClose, contextMessage }: HeartsModalProps)
             <button
               type="button"
               className="hearts-recovery-option hearts-recovery-option--primary"
+              onClick={handleFreeBetaRecovery}
+              id="hearts-free-beta-cta"
+            >
+              <div style={{ display: 'grid', gap: '2px' }}>
+                <strong style={{ fontSize: '0.95rem', color: 'var(--brand-primary-ink)' }}>
+                  <Gift size={15} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '6px' }} />
+                  {isMsUi ? 'Pulihkan Nyawa Percuma (Beta)' : 'Free Heart Recovery Gift'}
+                </strong>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  {isMsUi
+                    ? 'Tanpa had semasa Beta Tertutup · Tiada masa menunggu · Berfungsi luar talian'
+                    : 'Unlimited during Private Beta · No cooldown · Keeps your lesson position'}
+                </span>
+              </div>
+              <span className="badge badge-formal">+{HEARTS_CONFIG.freeBetaRecovery} ❤️</span>
+            </button>
+
+            <button
+              type="button"
+              className="hearts-recovery-option"
               onClick={handleStartPractice}
               id="hearts-practice-cta"
             >
               <div style={{ display: 'grid', gap: '2px' }}>
-                <strong style={{ fontSize: '0.95rem', color: 'var(--brand-primary-ink)' }}>
+                <strong style={{ fontSize: '0.94rem' }}>
                   <Sparkles size={15} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '6px' }} />
                   {isMsUi ? 'Latihan Pantas (Percuma)' : 'Practice to Earn Hearts (Free)'}
                 </strong>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                   {isMsUi
                     ? `Jawab ${HEARTS_CONFIG.practiceQuestionCount} soalan ringkas · Berfungsi luar talian`
                     : `Complete ${HEARTS_CONFIG.practiceQuestionCount} quick review questions · Works offline`}

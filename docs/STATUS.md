@@ -77,3 +77,16 @@ The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding,
 - Minimalist mobile-first landing page (nav, hero, what you can learn, how it works, about, final CTA, footer). Returning/signed-in users see "Continue Learning" -> /learn.
 - Automated: typecheck, lint, 30 files / 176 tests, curriculum:validate, build, audio:validate all pass.
 - NOT verified in a real browser (browser QA agents hit model quota); owner should check on physical iPhone/Android.
+
+## Enhanced Gamification, Animation & Audio Sprint (2026-12-30)
+- **Phase 1 Fixes**:
+  - Fixed Unit 1 Lesson 4 (`en-ms-u1-l4`) speaking exercise race condition in `LessonPage.tsx` (late-authorizing `useSpeakingBetaAccess` now idempotently appends speaking exercises to the active lesson queue) and widened Google provider detection in `src/engine/auth.ts` across all `providerData` entries. Preserved adaptive 0–2 daily quota and 8,000-Neuron cap.
+  - Blocked in-progress lesson progression when hearts reach 0 and automatically open `HeartsModal` (`allowFinishInProgressLessonAtZero: false`).
+  - Added +1 heart recovery every 3 consecutive first-pass correct answers (`combo` source), unlimited Private Beta Free Heart Gift (+2 hearts, no cooldown/cap, `free-beta` source), preserved +3 rewarded ad recovery and max-heart cap (5), and preserved the ad completion restart-loop fix.
+- **Phases 2–6 (Gamification, Audio & Coordinator)**:
+  - Generated 10 original pre-bundled celebration MP3s under `public/audio/gamification/` (264 KB total) using Kore (`ms-MY`) / Aoede (`en-US`) voice-overs + original music/SFX, validated by `npm run audio:validate -- --check-dist`.
+  - Built centralized `gamificationAudio.ts`, `gamificationCoordinator.ts` (strict deduplication by `eventId`, `transactionId`, and daily streak `YYYY-MM-DD`), `GamificationFeedbackContext.tsx`, and `GamificationCelebrationOverlay.tsx` (articulated Rimau daily streak & 3/7/14/30/50/100/365 milestones, Ad Reward Heart Catch, Free Heart Gift box, non-blocking 3-in-a-row combo heart banner, Unit & Chapter completion).
+  - Added **Section 8: Gamification Showcase (Safe Preview Mode)** in `/#/lab` (`FeedbackLabPage.tsx`).
+- **Verification**:
+  - All 6 automated gates passed: `typecheck` (0 errors), `lint` (0 errors), `test` (**31 files / 186 tests passed**), `curriculum:validate` (312 lessons / 1,614 exercises / 623 vocab), `build`, `audio:validate -- --check-dist` (100%, including 4/4 house ads + 10/10 gamification MP3s).
+  - Note: Automated Vitest + JSDOM verification passed; physical iPhone/Android audio/animation testing remains an owner-only step.

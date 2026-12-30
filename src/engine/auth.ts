@@ -215,10 +215,10 @@ export async function subscribeAuthSession(
       onChange(null);
       return;
     }
-    const providerId = fbUser.providerData[0]?.providerId ?? 'password';
+    const hasGoogleProvider = fbUser.providerData.some((p) => p?.providerId === 'google.com');
     onChange({
       uid: fbUser.uid,
-      mode: providerId === 'google.com' ? 'google' : 'email',
+      mode: hasGoogleProvider ? 'google' : 'email',
       email: fbUser.email,
       emailVerified: fbUser.emailVerified,
       displayName: fbUser.displayName,

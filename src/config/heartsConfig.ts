@@ -16,6 +16,12 @@ export interface HeartsConfig {
   rewardedAdRecovery: number;
   /** Hearts restored when completing a free Heart Recovery Practice (capped at maxHearts) */
   practiceRecovery: number;
+  /** Hearts restored instantly via unlimited Private Beta Free Heart Recovery Gift (capped at maxHearts) */
+  freeBetaRecovery: number;
+  /** Consecutive first-pass correct answers needed to earn +1 bonus heart */
+  comboHeartRecoveryInterval: number;
+  /** Hearts restored per comboHeartRecoveryInterval consecutive correct answers */
+  comboHeartRecoveryAmount: number;
   /** Minutes required to automatically regenerate +1 heart */
   autoRefillMinutes: number;
   /** Maximum rewarded ad claims per rolling 24h / UTC day */
@@ -24,7 +30,7 @@ export interface HeartsConfig {
   rewardedAdCooldownSeconds: number;
   /** Number of questions in a Heart Recovery Practice session (3–5) */
   practiceQuestionCount: number;
-  /** Learners can always finish an already-started lesson even if hearts hit 0 */
+  /** Block in-progress lesson progression when hearts hit 0 and automatically open recovery popup */
   allowFinishInProgressLessonAtZero: boolean;
   /** Starting a new ordinary lesson requires >= 1 heart when hearts are enabled */
   requireHeartToStartNewLesson: boolean;
@@ -36,11 +42,14 @@ export const HEARTS_CONFIG: HeartsConfig = {
   wrongAnswerCost: 1,
   rewardedAdRecovery: 3,
   practiceRecovery: 2,
+  freeBetaRecovery: 2,
+  comboHeartRecoveryInterval: 3,
+  comboHeartRecoveryAmount: 1,
   autoRefillMinutes: 60,
   maxRewardedAdsPerDay: 5,
   rewardedAdCooldownSeconds: 30,
   practiceQuestionCount: 4,
-  allowFinishInProgressLessonAtZero: true,
+  allowFinishInProgressLessonAtZero: false,
   requireHeartToStartNewLesson: true,
 };
 

@@ -51,7 +51,14 @@ import {
 import { evaluateExerciseResponse, type EvaluationResult } from '../engine/evaluator';
 import { useSpeakingBetaAccess } from '../ai/speech/useSpeakingBetaAccess';
 import { LessonSpeakingExercise } from '../components/LessonSpeakingExercise';
+import { HEARTS_CONFIG } from '../config/heartsConfig';
+import { useGamificationFeedback } from '../context/GamificationFeedbackContext';
 import { getLessonSpeakingExercises } from '../curriculum/speakingExercises';
+import { GAMIFICATION_AUDIO_CATALOG } from '../engine/gamificationAudio';
+import {
+  buildDailyStreakEvent,
+  buildHeartRecoveryEvent,
+} from '../engine/gamificationCoordinator';
 import { getHeartsSnapshot } from '../engine/hearts';
 import { getLessonAccessStatus } from '../engine/progression';
 import { preloadLessonAudio, stopSpeech } from '../engine/speech';
@@ -132,11 +139,18 @@ function LessonSession({
   courseId: CourseDirection | undefined;
   lessonId: string | undefined;
 }) {
-  const { state, isHydrated, featureFlags, recordLessonCompletion, recordHeartPenalty } =
-    useAppState();
+  const {
+    state,
+    isHydrated,
+    featureFlags,
+    recordLessonCompletion,
+    recordHeartPenalty,
+    recoverHearts,
+  } = useAppState();
   const auth = useOptionalAuth();
   const isAuthenticated = Boolean(auth?.user);
   const speakingAccess = useSpeakingBetaAccess();
+  const { triggerCelebration, unlockAudio } = useGamificationFeedback();
   const { playSfx, vibrate } = useFeedback();
   const [searchParams] = useSearchParams();
 
@@ -225,6 +239,24 @@ function LessonSession({
     setSpeakingReadyToContinue(false);
   };
 
+  // Fix speaking-exercise race condition (e.g. Unit 1 Lesson 4):
+  // If `useSpeakingBetaAccess()` finishes authorizing AFTER the learner taps "Start Lesson",
+  // idempotently append the lesson's speaking exercises to the active queue so they are never missed.
+  const [speakingInjectedForPlay, setSpeakingInjectedForPlay] = useState(false);
+  if (phase !== 'playing' && speakingInjectedForPlay) {
+    setSpeakingInjectedForPlay(false);
+  } else if (phase === 'playing' && lesson && speakingAccess.authorized && !speakingInjectedForPlay) {
+    setSpeakingInjectedForPlay(true);
+    const speakingItems = getLessonSpeakingExercises(lesson.id);
+    if (speakingItems.length > 0) {
+      const existingIds = new Set(queue.map((item) => item.id));
+      const missing = speakingItems.filter((item) => !existingIds.has(item.id));
+      if (missing.length > 0) {
+        setQueue([...queue, ...missing]);
+      }
+    }
+  }
+
   const startLesson = () => {
     if (!lesson) return;
     const heartsSnap = getHeartsSnapshot(state.progress.hearts, {
@@ -235,6 +267,7 @@ function LessonSession({
       setHeartsModalOpen(true);
       return;
     }
+    unlockAudio();
     playSfx('tap');
     vibrate('tap');
     const nowMs = new Date().getTime();
@@ -323,16 +356,47 @@ function LessonSession({
         const nextCorrect = new Set(firstPassCorrect);
         nextCorrect.add(exercise.id);
         setFirstPassCorrect(nextCorrect);
+
+        // Restore +1 heart for every 3 consecutive first-pass correct answers (capped at maxHearts)
+        if (
+          featureFlags.heartsEnabled &&
+          !state.progress.entitlements.unlimitedHearts &&
+          comboUpdate.state.current > 0 &&
+          comboUpdate.state.current % HEARTS_CONFIG.comboHeartRecoveryInterval === 0
+        ) {
+          const comboTxId = `combo-${completionTokenRef.current || lesson?.id || 'lesson'}-${comboUpdate.state.current}`;
+          const comboHeartRes = recoverHearts('combo', comboTxId);
+          if (comboHeartRes.changed && comboHeartRes.delta > 0) {
+            triggerCelebration(
+              buildHeartRecoveryEvent({
+                kind: 'heart-combo-recovery',
+                transactionId: comboTxId,
+                heartsAdded: comboHeartRes.delta,
+                comboCount: comboUpdate.state.current,
+                newBalance: comboHeartRes.hearts.current,
+                maxHearts: comboHeartRes.hearts.max,
+                isMsUi: lesson?.courseId === 'ms-to-en',
+              }),
+            );
+          }
+        }
       } else {
         setMissedExercises((prev) =>
           prev.some((item) => item.id === exercise.id) ? prev : [...prev, exercise],
         );
         // Deduct 1 heart idempotently only on genuine first-pass incorrect graded answer
-        // (never on retries, audio replays, or teaching screens; learners can always finish in-progress lessons)
-        recordHeartPenalty(
+        const penaltyRes = recordHeartPenalty(
           `${completionTokenRef.current || lesson?.id || 'lesson'}:${exercise.id}`,
           lesson?.vocabulary[0]?.id,
         );
+        if (
+          featureFlags.heartsEnabled &&
+          !state.progress.entitlements.unlimitedHearts &&
+          !HEARTS_CONFIG.allowFinishInProgressLessonAtZero &&
+          penaltyRes.hearts.current <= 0
+        ) {
+          setHeartsModalOpen(true);
+        }
         // Non-punitive active recall: reintroduce the missed concept after 3 other questions (max 1 retry — no infinite loop!)
         setQueue((prev) => {
           const remainingCount = prev.length - 1 - currentIdx;
@@ -412,9 +476,23 @@ function LessonSession({
     }
   };
 
+  const isBlockedAtZeroHearts = () => {
+    if (!featureFlags.heartsEnabled || HEARTS_CONFIG.allowFinishInProgressLessonAtZero) return false;
+    const snap = getHeartsSnapshot(state.progress.hearts, {
+      entitlements: state.progress.entitlements,
+      heartsEnabled: featureFlags.heartsEnabled,
+    });
+    return !snap.isUnlimited && snap.current <= 0;
+  };
+
   const handleCheck = (e?: FormEvent) => {
     if (e) e.preventDefault();
     if (!currentExercise || evaluation) return;
+    if (isBlockedAtZeroHearts()) {
+      setHeartsModalOpen(true);
+      return;
+    }
+    unlockAudio();
 
     let response: string | string[] | Record<string, string> = selectedOption;
     if (currentExercise.type === 'translation' || currentExercise.type === 'vocab-recall') {
@@ -454,6 +532,10 @@ function LessonSession({
 
   const handleNext = () => {
     if (!lesson) return;
+    if (isBlockedAtZeroHearts()) {
+      setHeartsModalOpen(true);
+      return;
+    }
     if (currentIdx + 1 < queue.length) {
       playSfx('tap');
       setCurrentIdx((idx) => idx + 1);
@@ -482,6 +564,42 @@ function LessonSession({
       bestCombo: combo.highest,
       completionToken: completionTokenRef.current,
     });
+
+    const isMsUi = lesson.courseId === 'ms-to-en';
+    if (!completion.alreadyRecorded) {
+      if (completion.chapterCompletedNow && completion.completedChapterOrder) {
+        const meta = GAMIFICATION_AUDIO_CATALOG['chapter-complete'];
+        triggerCelebration({
+          eventId: `chapter-complete-${lesson.courseId}-${completion.completedChapterOrder}`,
+          type: 'chapter-complete',
+          chapterOrder: completion.completedChapterOrder,
+          chapterTitle: completion.completedChapterTitle ?? `Chapter ${completion.completedChapterOrder}`,
+          audioId: 'chapter-complete',
+          caption: isMsUi ? meta.captionMs : meta.captionEn,
+        });
+      } else if (completion.unitCompletedNow && completion.completedUnitOrder) {
+        const meta = GAMIFICATION_AUDIO_CATALOG['unit-complete'];
+        triggerCelebration({
+          eventId: `unit-complete-${completion.completedUnitId ?? completion.completedUnitOrder}`,
+          type: 'unit-complete',
+          unitOrder: completion.completedUnitOrder,
+          unitTitle: lesson.title,
+          bonusXp: completion.unitBonusXpAwarded,
+          audioId: 'unit-complete',
+          caption: isMsUi ? meta.captionMs : meta.captionEn,
+        });
+      }
+
+      if (completion.streakIncreased) {
+        triggerCelebration(
+          buildDailyStreakEvent({
+            previousStreak: completion.previousStreakCount,
+            newStreak: completion.newStreakCount,
+            isMsUi,
+          }),
+        );
+      }
+    }
 
     const playableSiblings = getPlayableLessons(lesson.courseId);
     const nextSibling = playableSiblings.find((l) => l.order > lesson.order);

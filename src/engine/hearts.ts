@@ -117,13 +117,20 @@ export function deductHeartForIncorrectAnswer(
   };
 }
 
+export type HeartRecoverySource = 'practice' | 'rewarded-ad' | 'free-beta' | 'combo';
+
 /**
- * Restores hearts from either free Heart Recovery Practice (+2) or a completed Rewarded Ad (+3).
- * Capped at maxHearts (5) and strictly idempotent per transactionId.
+ * Restores hearts from:
+ *  - 'free-beta' (+2, unlimited during private beta, no cooldown or daily cap)
+ *  - 'practice' (+2, free Heart Recovery Practice, no cooldown or daily cap)
+ *  - 'rewarded-ad' (+3, daily limit + cooldown enforced)
+ *  - 'combo' (+1 per 3 consecutive correct answers, no cooldown or daily cap)
+ *
+ * Always capped at maxHearts (5) and strictly idempotent per transactionId.
  */
 export function awardRecoveredHearts(
   hearts: HeartsState,
-  source: 'practice' | 'rewarded-ad',
+  source: HeartRecoverySource,
   transactionId: string,
   nowMs: number = Date.now(),
 ): HeartMutationResult {
@@ -151,7 +158,11 @@ export function awardRecoveredHearts(
   const grantAmount =
     source === 'rewarded-ad'
       ? HEARTS_CONFIG.rewardedAdRecovery
-      : HEARTS_CONFIG.practiceRecovery;
+      : source === 'free-beta'
+        ? HEARTS_CONFIG.freeBetaRecovery
+        : source === 'combo'
+          ? HEARTS_CONFIG.comboHeartRecoveryAmount
+          : HEARTS_CONFIG.practiceRecovery;
 
   const nextCurrent = Math.min(refreshed.max, refreshed.current + grantAmount);
   const delta = nextCurrent - refreshed.current;
