@@ -1,7 +1,7 @@
 # LearnMalayLah — Project Status Checkpoint
 
 **Last Updated**: 2026-12-30  
-**Current Phase**: Final Subscription Handoff & Private Beta Ready (`v0.9.1-beta`) — 312 lessons, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 351 curriculum + 4 house ad + 10 gamification MP3s, 33/33 Vitest suites (195 tests)  
+**Current Phase**: Practical Learning & Travel Companion Sprint (`v0.9.1-beta`) — 312 lessons, 1,614 exercises, 623 vocab, 48 AI speaking exercises, 12 Real-Life Practice scenarios, 104 Offline Travel Phrasebook phrases, 9 Malaysian Culture cards, Optional Placement Check, Personal Vocabulary Notebook, Interactive Destination Guide, Owner Beta Insights, 351 curriculum + 4 house ad + 16 gamification MP3s, 36/36 Vitest suites (220 tests)  
 **Incremental Spend**: AED 0  
 
 ---

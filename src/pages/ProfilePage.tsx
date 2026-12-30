@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
+  Compass,
   Download,
   Edit3,
   Flame,
@@ -20,6 +21,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AVATAR_OPTIONS } from '../components/avatarOptions';
+import { DestinationGuideModal } from '../components/DestinationGuideModal';
 import { HeartsIndicator } from '../components/HeartsIndicator';
 import { LearnerAvatar } from '../components/LearnerAvatar';
 import { PassportStamp } from '../components/PassportStamp';
@@ -34,7 +36,11 @@ import {
 } from '../curriculum/chapters';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { computeCourseProgression } from '../engine/progression';
-import { ACTIVE_ROADMAP_WORLDS, getLocalizedWorldCopy } from '../engine/roadmapWorlds';
+import {
+  ACTIVE_ROADMAP_WORLDS,
+  getLocalizedWorldCopy,
+  type RoadmapUnitWorld,
+} from '../engine/roadmapWorlds';
 import { getUnlockedVocabularyCollection } from '../engine/vocabulary';
 import { getMalaysiaWeeklyWindow } from '../engine/weeklyWindow';
 import { createVersionedBackupJson } from '../storage/backup';
@@ -69,6 +75,8 @@ export function ProfilePage() {
   const [draftOptIn, setDraftOptIn] = useState(Boolean(state.profile.leaderboardOptIn));
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [activeGuideWorld, setActiveGuideWorld] = useState<RoadmapUnitWorld | null>(null);
+  const placementRec = state.progress.placementRecommendations?.[activeCourse.id];
 
   const handleSaveProfile = async () => {
     const trimmed = draftUsername.trim();
@@ -420,6 +428,51 @@ export function ProfilePage() {
         </div>
       </section>
 
+      {/* Optional Placement Check & Travel Companion */}
+      <section className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ fontSize: '0.98rem', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Compass size={16} aria-hidden="true" style={{ color: 'var(--brand-primary-ink)' }} />
+              <span>{isMsUi ? 'Semakan Penempatan & Panduan Perjalanan' : 'Placement Check & Travel Companion'}</span>
+            </h2>
+            <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              {placementRec
+                ? isMsUi
+                  ? `Cadangan terakhir: Unit ${placementRec.recommendedUnitOrder} (${placementRec.scorePercent}%) — bukan peperiksaan CEFR.`
+                  : `Latest recommendation: Unit ${placementRec.recommendedUnitOrder} (${placementRec.scorePercent}%) — learning recommendation only, not a CEFR exam.`
+                : isMsUi
+                  ? 'Cuba semakan pilihan 2 minit atau buka Buku Frasa & Budaya Malaysia luar talian.'
+                  : 'Take an optional 2-minute placement check or open the Offline Travel Phrasebook & Culture cards.'}
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <Link
+              to={`/placement?course=${activeCourse.id}`}
+              id="profile-placement-cta"
+              className="btn btn-secondary btn-sm"
+              style={{ minHeight: '42px' }}
+            >
+              {placementRec
+                ? isMsUi
+                  ? 'Semak Semula'
+                  : 'Retake Placement'
+                : isMsUi
+                  ? 'Semakan Penempatan'
+                  : 'Placement Check'}
+            </Link>
+            <Link
+              to="/phrasebook"
+              id="profile-phrasebook-cta"
+              className="btn btn-secondary btn-sm"
+              style={{ minHeight: '42px' }}
+            >
+              {isMsUi ? 'Buku Frasa & Budaya' : 'Phrasebook & Culture'}
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Malaysian Travel Passport */}
       <section className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -431,15 +484,22 @@ export function ProfilePage() {
             {activeCourse.units.filter((unit) => state.progress.passportStamps?.[unit.id]).length}/{activeCourse.units.length} {isMsUi ? 'cop' : 'stamps'}
           </span>
         </div>
-        <p>{isMsUi ? 'Lengkapkan semua pelajaran dalam satu unit untuk mendapatkan cop destinasi dan 50 XP.' : 'Finish every lesson in a unit to earn its destination stamp and 50 XP.'}</p>
+        <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+          {isMsUi
+            ? 'Lengkapkan unit untuk mendapatkan cop destinasi. Ketik mana-mana destinasi untuk membuka Panduan Destinasi.'
+            : 'Finish a unit to earn its destination stamp. Tap any destination to explore its Destination Guide.'}
+        </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(120px, 100%), 1fr))', gap: '10px' }}>
           {ACTIVE_ROADMAP_WORLDS.map((world) => {
             const unit = activeCourse.units.find((u) => u.order === world.unitOrder);
             const stamp = unit ? state.progress.passportStamps?.[unit.id] : undefined;
             const copy = getLocalizedWorldCopy(world, activeCourse.id);
             return (
-              <div
+              <button
                 key={world.unitOrder}
+                type="button"
+                onClick={() => setActiveGuideWorld(world)}
+                aria-label={`${isMsUi ? 'Buka panduan destinasi' : 'Open destination guide for'} ${copy.destination}`}
                 style={{
                   display: 'grid',
                   justifyItems: 'center',
@@ -447,7 +507,10 @@ export function ProfilePage() {
                   padding: '10px 8px',
                   borderRadius: 'var(--radius-md)',
                   background: 'var(--bg-muted)',
+                  border: '1px solid var(--border-subtle)',
                   textAlign: 'center',
+                  cursor: 'pointer',
+                  color: 'inherit',
                 }}
               >
                 <PassportStamp
@@ -459,11 +522,35 @@ export function ProfilePage() {
                   size="sm"
                 />
                 <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>{copy.destination}</span>
-              </div>
+                <span style={{ fontSize: '0.7rem', color: 'var(--brand-primary-ink)', fontWeight: 600 }}>
+                  {isMsUi ? 'Panduan →' : 'Guide →'}
+                </span>
+              </button>
             );
           })}
         </div>
       </section>
+
+      {activeGuideWorld && (
+        <DestinationGuideModal
+          world={activeGuideWorld}
+          courseId={activeCourse.id}
+          earned={Boolean(
+            activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder) &&
+              state.progress.passportStamps?.[
+                activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder)!.id
+              ],
+          )}
+          earnedAt={
+            activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder)
+              ? state.progress.passportStamps?.[
+                  activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder)!.id
+                ]?.earnedAt
+              : undefined
+          }
+          onClose={() => setActiveGuideWorld(null)}
+        />
+      )}
 
       <section className="card card-padded" id="mastery-seals">
           {/* Chapter-Level Travel Passport Achievements */}

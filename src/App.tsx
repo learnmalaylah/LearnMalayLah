@@ -39,6 +39,12 @@ const SpeakingLabPage = lazy(() => import('./pages/SpeakingLabPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const FriendsPage = lazy(() => import('./pages/FriendsPage'));
 const PremiumPreviewPage = lazy(() => import('./pages/PremiumPreviewPage'));
+const PlacementPage = lazy(() =>
+  import('./pages/PlacementPage').then((m) => ({ default: m.PlacementPage })),
+);
+const PhrasebookPage = lazy(() =>
+  import('./pages/PhrasebookPage').then((m) => ({ default: m.PhrasebookPage })),
+);
 
 const RouteFallback = (
   <div className="container-narrow" style={{ paddingTop: '48px', textAlign: 'center', color: 'var(--text-secondary)' }}>
@@ -61,6 +67,7 @@ export function AppRoutes() {
         <Route path="/audio-review" element={<AudioReviewPage />} />
         {AI_LAB_ENABLED ? <Route path="/lab/speaking" element={<SpeakingLabPage />} /> : null}
         <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/placement" element={<PlacementPage />} />
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
@@ -71,6 +78,8 @@ export function AppRoutes() {
           <Route path="/learn" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/review" element={<ReviewPage />} />
+          <Route path="/phrasebook" element={<PhrasebookPage initialTab="phrasebook" />} />
+          <Route path="/culture" element={<PhrasebookPage initialTab="culture" />} />
           <Route path="/vocabulary" element={<ReferencePage />} />
           <Route path="/reference" element={<ReferencePage />} />
           <Route path="/settings" element={<SettingsPage />} />

@@ -178,6 +178,22 @@ export interface ScenarioCompletionRecord {
   attempts: number;
 }
 
+export interface VocabCollectionRecord {
+  id: string;
+  name: string;
+  vocabIds: string[];
+  createdAt: number;
+}
+
+export interface PlacementRecommendationRecord {
+  courseId: CourseDirection;
+  recommendedUnitOrder: number;
+  scorePercent: number;
+  totalQuestions: number;
+  correctAnswers: number;
+  takenAt: number;
+}
+
 export interface ProgressState {
   xp: number;
   /** Verified competitive weekly XP earned during the current MYT week (ISO week key) */
@@ -215,6 +231,14 @@ export interface ProgressState {
   dailyQuestState?: DailyQuestProgressState;
   /** Completed Real-Life Practice conversation scenarios keyed by scenarioId */
   completedScenarios?: Record<string, ScenarioCompletionRecord>;
+  /** Saved favourite phrase IDs in the Offline Travel Phrasebook */
+  favouritePhraseIds?: string[];
+  /** Saved favourite vocabulary IDs in the Personal Vocabulary Notebook */
+  favouriteVocabIds?: string[];
+  /** Personal learner-created vocabulary collections */
+  vocabCollections?: VocabCollectionRecord[];
+  /** Latest optional placement recommendation per course (awards zero XP/stamps/completions) */
+  placementRecommendations?: Partial<Record<CourseDirection, PlacementRecommendationRecord>>;
 }
 
 export interface GuestAppState {

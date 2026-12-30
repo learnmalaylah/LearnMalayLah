@@ -43,6 +43,23 @@ import type { SpeakingAnalyticsReport } from '../../workers/speaking-api/src/ada
 
 type AdminTab = 'overview' | 'users' | 'curriculum' | 'audio' | 'hearts-ads' | 'ai-settings' | 'feedback';
 
+interface OverviewInsights {
+  lessonStarts7d: number;
+  lessonCompletions7d: number;
+  heartRecoveries7d: number;
+  adPreviewClaims7d: number;
+  dailyQuestParticipants: number;
+  dailyQuestsClaimed: number;
+  commonlyMissedExercises: Array<{
+    exerciseId: string;
+    lessonId: string;
+    category: string;
+    count: number;
+  }>;
+  difficultTopics: Array<{ topic: string; count: number }>;
+  feedbackTrends: Array<{ category: string; total: number; open: number }>;
+}
+
 interface OverviewResponse {
   ownerUid: string;
   metrics: {
@@ -53,6 +70,7 @@ interface OverviewResponse {
     openFeedbackReports: number;
     rewardedAdClaimsToday: number;
   };
+  insights?: OverviewInsights;
   analytics: Array<{ date_key: string; event_name: string; total: number }>;
   config: RuntimeConfig;
 }
@@ -707,6 +725,107 @@ export default function AdminPage() {
                 </span>
               </div>
             </div>
+
+            {/* Privacy-Conscious Learning & Beta Insights */}
+            {overview.insights && (
+              <div className="card card-padded" style={{ display: 'grid', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                  <h2 style={{ fontSize: '1.05rem', margin: 0 }}>Learning &amp; Private Beta Insights</h2>
+                  <span className="badge badge-neutral" style={{ fontSize: '0.74rem' }}>
+                    Aggregated only · Zero PII · No recordings stored
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+                  {[
+                    { label: 'Lesson Starts (7d)', value: overview.insights.lessonStarts7d },
+                    { label: 'Lesson Completions', value: overview.insights.lessonCompletions7d },
+                    { label: 'Daily Quest Learners', value: overview.insights.dailyQuestParticipants },
+                    { label: 'Daily Quests Claimed', value: overview.insights.dailyQuestsClaimed },
+                    { label: 'Heart Recoveries (7d)', value: overview.insights.heartRecoveries7d },
+                    { label: 'Ad Previews Claimed (7d)', value: overview.insights.adPreviewClaims7d },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-muted)',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{item.label}</div>
+                      <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '2px' }}>{item.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Difficult Topics & Beta Feedback Trends */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div style={{ display: 'grid', gap: '6px' }}>
+                    <strong style={{ fontSize: '0.88rem' }}>Difficult Vocabulary &amp; Grammar Topics</strong>
+                    {overview.insights.difficultTopics.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        No aggregated mistake topics recorded yet.
+                      </p>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {overview.insights.difficultTopics.map((t) => (
+                          <span key={t.topic} className="badge badge-neutral" style={{ fontSize: '0.78rem' }}>
+                            {t.topic}: {t.count}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'grid', gap: '6px' }}>
+                    <strong style={{ fontSize: '0.88rem' }}>Beta Feedback Trends</strong>
+                    {overview.insights.feedbackTrends.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        No beta feedback reports yet.
+                      </p>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {overview.insights.feedbackTrends.map((f) => (
+                          <span key={f.category} className="badge badge-neutral" style={{ fontSize: '0.78rem' }}>
+                            {f.category}: {f.total} ({f.open} open)
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Commonly Missed Exercises */}
+                {overview.insights.commonlyMissedExercises.length > 0 && (
+                  <div style={{ display: 'grid', gap: '6px' }}>
+                    <strong style={{ fontSize: '0.88rem' }}>Commonly Missed Exercises</strong>
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                        <thead>
+                          <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-subtle)' }}>
+                            <th style={{ padding: '5px' }}>Exercise ID</th>
+                            <th style={{ padding: '5px' }}>Lesson</th>
+                            <th style={{ padding: '5px' }}>Category</th>
+                            <th style={{ padding: '5px' }}>Misses</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {overview.insights.commonlyMissedExercises.map((ex) => (
+                            <tr key={ex.exerciseId} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                              <td style={{ padding: '5px' }}><code>{ex.exerciseId}</code></td>
+                              <td style={{ padding: '5px' }}><code>{ex.lessonId || '—'}</code></td>
+                              <td style={{ padding: '5px' }}>{ex.category}</td>
+                              <td style={{ padding: '5px', fontWeight: 700 }}>{ex.count}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
               <h2 style={{ fontSize: '1.05rem', margin: 0 }}>Recent Aggregated Learning Events (No PII)</h2>

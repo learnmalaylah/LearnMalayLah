@@ -22,6 +22,7 @@ import { Fragment, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { DailyQuestsCard } from '../components/DailyQuestsCard';
+import { DestinationGuideModal } from '../components/DestinationGuideModal';
 import { HeartsIndicator } from '../components/HeartsIndicator';
 import { PassportStamp } from '../components/PassportStamp';
 import { RimauMascot } from '../components/RimauMascot';
@@ -38,6 +39,7 @@ import {
   FUTURE_MALAYSIAN_DESTINATIONS,
   getLocalizedWorldCopy,
   getRoadmapWorldForUnit,
+  type RoadmapUnitWorld,
 } from '../engine/roadmapWorlds';
 import { getDashboardRecommendation } from '../engine/smartReview';
 import { calculateCourseMastery, getDueReviewItems, getLocalDateKey } from '../engine/srs';
@@ -95,6 +97,7 @@ function CourseRoadmap() {
   const isUnitExpanded = (entry: (typeof visibleUnits)[number]) =>
     expandedUnits[entry.unit.id] ?? entry.unit.id === defaultUnitId;
   const [confirmingSkip, setConfirmingSkip] = useState(false);
+  const [activeGuideWorld, setActiveGuideWorld] = useState<RoadmapUnitWorld | null>(null);
   const canSkip = selectedChapterOrder === 2 && selectedChapterStatus.isPublished &&
     !selectedChapterStatus.isUnlocked && isAuthenticated;
   const chapterLabel = isMsUi ? 'Bab' : 'Chapter';
@@ -548,6 +551,21 @@ function CourseRoadmap() {
                       </span>
 
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <button
+                          type="button"
+                          className="adventure-progress-chip"
+                          onClick={() => setActiveGuideWorld(world)}
+                          aria-label={`${isMsUi ? 'Panduan destinasi' : 'Destination guide for'} ${worldCopy.destination}`}
+                          style={{
+                            cursor: 'pointer',
+                            border: '1px solid rgba(255,255,255,0.35)',
+                            background: 'rgba(15,23,42,0.28)',
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          <Compass size={12} aria-hidden="true" />
+                          <span>{isMsUi ? 'Panduan' : 'Guide'}</span>
+                        </button>
                         {isActiveUnit && !isCompleted && (
                           <span className="adventure-active-tag">
                             {isMsUi ? 'Aktif' : 'Active'}
@@ -1161,6 +1179,27 @@ function CourseRoadmap() {
           <Link className="btn btn-secondary" to="/profile">{isMsUi ? 'Lihat pencapaian' : 'See rewards in Profile'}</Link>
         </div>
       </details>
+
+      {activeGuideWorld && (
+        <DestinationGuideModal
+          world={activeGuideWorld}
+          courseId={activeCourse.id}
+          earned={Boolean(
+            activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder) &&
+              state.progress.passportStamps?.[
+                activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder)!.id
+              ],
+          )}
+          earnedAt={
+            activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder)
+              ? state.progress.passportStamps?.[
+                  activeCourse.units.find((u) => u.order === activeGuideWorld.unitOrder)!.id
+                ]?.earnedAt
+              : undefined
+          }
+          onClose={() => setActiveGuideWorld(null)}
+        />
+      )}
     </div>
   );
 }
