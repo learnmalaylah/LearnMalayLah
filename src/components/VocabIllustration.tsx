@@ -444,6 +444,114 @@ function renderIllustrationGlyph(id: string, accent: string) {
           </text>
         </g>
       );
+    case 'mee-goreng':
+      return (
+        <g>
+          <ellipse cx="32" cy="41" rx="22" ry="11" fill="#FDE68A" stroke="#D97706" strokeWidth="2" />
+          <path d="M18 39 Q26 30 34 39 T48 38" fill="none" stroke="#B45309" strokeWidth="3" strokeLinecap="round" />
+          <path d="M20 43 Q30 35 42 43" fill="none" stroke="#EA580C" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="44" cy="34" r="5" fill="#16A34A" />
+        </g>
+      );
+    case 'air-kelapa':
+      return (
+        <g>
+          <circle cx="32" cy="38" r="16" fill="#15803D" />
+          <ellipse cx="32" cy="27" rx="11" ry="4.5" fill="#FEFCE8" />
+          <line x1="34" y1="27" x2="43" y2="11" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+      );
+    case 'satay':
+      return (
+        <g>
+          <line x1="16" y1="48" x2="46" y2="18" stroke="#92400E" strokeWidth="2.5" />
+          <line x1="22" y1="52" x2="50" y2="24" stroke="#92400E" strokeWidth="2.5" />
+          <circle cx="28" cy="36" r="4.5" fill="#B45309" />
+          <circle cx="36" cy="28" r="4.5" fill="#D97706" />
+          <circle cx="34" cy="40" r="4.5" fill="#B45309" />
+          <circle cx="42" cy="32" r="4.5" fill="#D97706" />
+        </g>
+      );
+    case 'syiling-sen':
+      return (
+        <g>
+          <circle cx="27" cy="36" r="13" fill="#F59E0B" stroke="#92400E" strokeWidth="2" />
+          <circle cx="39" cy="28" r="11" fill="#FDE047" stroke="#B45309" strokeWidth="2" />
+          <text x="39" y="32" textAnchor="middle" fontSize="10" fontWeight="800" fill="#78350F">sen</text>
+        </g>
+      );
+    case 'meja-kerusi':
+      return (
+        <g>
+          <rect x="14" y="28" width="36" height="6" rx="3" fill="#92400E" />
+          <rect x="18" y="34" width="4" height="18" fill="#78350F" />
+          <rect x="42" y="34" width="4" height="18" fill="#78350F" />
+          <rect x="26" y="18" width="12" height="10" rx="2" fill="#D97706" opacity="0.85" />
+        </g>
+      );
+    case 'kunci-rumah':
+      return (
+        <g>
+          <circle cx="22" cy="32" r="9" fill="none" stroke="#B45309" strokeWidth="4" />
+          <rect x="30" y="30" width="22" height="4.5" rx="2" fill="#B45309" />
+          <rect x="42" y="34" width="3.5" height="6" fill="#B45309" />
+          <rect x="48" y="34" width="3.5" height="5" fill="#B45309" />
+        </g>
+      );
+    case 'ibu-bapa':
+      return (
+        <g>
+          <circle cx="23" cy="25" r="7.5" fill="#FDBA74" />
+          <path d="M13 48 C14 36, 32 36, 33 48 Z" fill="#BE185D" />
+          <circle cx="41" cy="25" r="7.5" fill="#FDBA74" />
+          <path d="M31 48 C32 36, 50 36, 51 48 Z" fill="#0F6B4F" />
+        </g>
+      );
+    case 'adik-beradik':
+      return (
+        <g>
+          <circle cx="23" cy="27" r="6.5" fill="#FDBA74" />
+          <path d="M15 48 C16 38, 30 38, 31 48 Z" fill="#0E7490" />
+          <circle cx="41" cy="29" r="6" fill="#FDBA74" />
+          <path d="M34 48 C35 39, 47 39, 48 48 Z" fill="#F59E0B" />
+        </g>
+      );
+    case 'bas-awam':
+      return (
+        <g>
+          <rect x="11" y="22" width="42" height="22" rx="6" fill="#0F6B4F" />
+          <rect x="16" y="26" width="12" height="8" rx="2" fill="#E0F2FE" />
+          <rect x="32" y="26" width="16" height="8" rx="2" fill="#E0F2FE" />
+          <circle cx="20" cy="46" r="4.5" fill="#1F2937" />
+          <circle cx="44" cy="46" r="4.5" fill="#1F2937" />
+        </g>
+      );
+    case 'kereta-my':
+      return (
+        <g>
+          <path d="M12 40 L17 28 L45 28 L52 40 Z" fill="#DC2626" />
+          <rect x="10" y="36" width="44" height="9" rx="4" fill="#DC2626" />
+          <rect x="20" y="30" width="22" height="6" rx="2" fill="#E0F2FE" />
+          <circle cx="20" cy="46" r="4.5" fill="#1F2937" />
+          <circle cx="44" cy="46" r="4.5" fill="#1F2937" />
+        </g>
+      );
+    case 'baju-kurung':
+      return (
+        <g>
+          <path d="M22 16 L12 24 L17 31 L22 27 L22 49 L42 49 L42 27 L47 31 L52 24 L42 16 L36 20 L28 20 Z" fill="#047857" />
+          <circle cx="32" cy="34" r="3" fill="#FDE047" />
+        </g>
+      );
+    case 'hujan-payung':
+      return (
+        <g>
+          <path d="M14 34 C16 18, 48 18, 50 34 Z" fill="#F59E0B" stroke="#B45309" strokeWidth="2" />
+          <path d="M32 34 L32 47 C32 51, 26 51, 26 47" fill="none" stroke="#1E3A8A" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="18" cy="15" r="2" fill="#2563EB" />
+          <circle cx="46" cy="15" r="2" fill="#2563EB" />
+        </g>
+      );
     default:
       return (
         <g>

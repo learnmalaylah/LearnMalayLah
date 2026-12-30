@@ -128,3 +128,12 @@ The release baseline is v0.9.1-beta. Proposed changes include mobile onboarding,
   - Extended `/#/lab` Section 8 Gamification Showcase V3 + rendered synchronized `celebration-v3-showcase-with-audio.mp4`.
 - **Verification**: 6-step suite passed (**34 files / 205 tests**, 0 errors, `16/16` gamification MP3s validated).
 
+## Personalized Learning & Real-Life Practice Sprint (2026-12-30)
+- **Phase 1 (Smart Review & Dashboard Recommendations)**: Built deterministic local `src/engine/smartReview.ts` (`buildSmartReviewPlan`, `getDashboardRecommendation`) prioritizing recent mistakes, weak vocabulary (low SM-2 ease / `again` / `hard`), confusable word pairs, grammar/listening mistakes, due SRS cards, and reinforcement topics while preserving guest Unit 1 boundaries. Integrated Smart Review tab into `ReviewPage.tsx` and Recommended Activity banner into `DashboardPage.tsx`.
+- **Phase 2 (Interactive Real-Life Conversations)**: Authored **12 branching scenarios** (**6 EN→MS** + **6 MS→EN**, all `REVIEW_REQUIRED`, authentic Malaysian Malay, zero Indonesian comparisons, reusing verified static MP3s at AED 0) in `src/curriculum/realLifeScenarios.ts` + interactive `RealLifePracticeSession.tsx` (choice, typing, listening, and optional speaking respecting existing quotas & Web Speech fallback).
+- **Phase 3 (Diagnostic Mistake Explanations)**: Upgraded `src/engine/evaluator.ts` (`diagnoseTextMistake`) with beginner-friendly explanations & usage examples for meaning-changing spelling pairs, word order, missing words, formal vs. informal Malay register (`mahu`/`nak`, `tidak`/`tak`), wrong vocabulary, grammar, and listening misunderstandings, preserving all protected pairs and typo tolerance.
+- **Phase 4 (Daily Learning Goals & Quests)**: Added `src/engine/dailyQuests.ts` + `DailyQuestsCard.tsx` with Casual (5m) / Regular (10m) / Committed (15m) goal selector, 3 achievable daily quests (zero microphone/ad requirements), idempotent quest XP claims, and V3 celebration integration.
+- **Phase 5 & 6 (Illustrated Vocabulary & Rimau Companion)**: Added **12 new Malaysian vocabulary illustrations** (`51` total in `ILLUSTRATION_CATALOG`) + `inferIllustrationIdForVocab`, and extended `rimauStates.ts` + `rimauCompanion.ts` with `curious`, `encouraging`, `listening`, `speaking`, `explaining`, and `comforting` companion reactions.
+- **Verification**: 6-step suite passed (**35 files / 213 tests**, `0` errors, `51` catalog illustrations, `16/16` gamification MP3s validated).
+
+

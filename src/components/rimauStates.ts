@@ -3,6 +3,12 @@ export type RimauAnimationState =
   | 'blinking'
   | 'waving'
   | 'thinking'
+  | 'curious'
+  | 'encouraging'
+  | 'listening'
+  | 'speaking'
+  | 'explaining'
+  | 'comforting'
   | 'correct'
   | 'incorrect'
   | 'thumbs-up'
@@ -24,8 +30,14 @@ export const RIMAU_ANIMATION_STATES: {
   { id: 'blinking', label: 'Blinking', sampleCaption: 'Listening closely with you.' },
   { id: 'waving', label: 'Waving Hello', sampleCaption: 'Selamat datang! Hello there!' },
   { id: 'thinking', label: 'Thinking', sampleCaption: 'Hmm... take your time!' },
+  { id: 'curious', label: 'Curious', sampleCaption: 'Ooh, let us explore this Malaysian phrase!' },
+  { id: 'encouraging', label: 'Encouraging', sampleCaption: 'Bagus! Steady practice makes it click.' },
+  { id: 'listening', label: 'Listening', sampleCaption: 'Listen closely — try Slow speed anytime.' },
+  { id: 'speaking', label: 'Speaking', sampleCaption: 'Speak naturally at your own pace!' },
+  { id: 'explaining', label: 'Explaining', sampleCaption: 'Here is a quick tip to remember this!' },
+  { id: 'comforting', label: 'Comforting', sampleCaption: 'Tak apa! Every mistake helps you learn.' },
   { id: 'correct', label: 'Correct Answer', sampleCaption: 'Bagus! Spot on!' },
-  { id: 'incorrect', label: 'Encouraging', sampleCaption: 'Tak apa! Cuba lagi.' },
+  { id: 'incorrect', label: 'Incorrect Support', sampleCaption: 'Tak apa! Cuba lagi.' },
   { id: 'thumbs-up', label: 'Thumbs-Up', sampleCaption: 'Pandai! Nice work!' },
   { id: 'jumping', label: 'Jumping', sampleCaption: 'Hebat! Rimau jumps for joy!' },
   { id: 'cheering', label: 'Clapping / Cheering', sampleCaption: 'Terbaik! Keep that energy!' },

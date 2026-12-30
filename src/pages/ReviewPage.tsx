@@ -1,19 +1,52 @@
-import { CheckCircle2, Eye, Lock, RefreshCw } from 'lucide-react';
+import {
+  CheckCircle2,
+  Eye,
+  Lock,
+  MessageCircle,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AudioButton } from '../components/AudioButton';
+import { RealLifePracticeSession } from '../components/RealLifePracticeSession';
 import { RegisterBadge } from '../components/RegisterBadge';
 import { RimauMascot } from '../components/RimauMascot';
+import { VocabIllustration } from '../components/VocabIllustration';
 import { useAppState } from '../context/AppStateContext';
 import { useOptionalAuth } from '../context/AuthContext';
 import { getCourse, getVocabularyById } from '../curriculum';
+import { inferIllustrationIdForVocab } from '../curriculum/illustrations';
+import {
+  getRealLifeScenariosForCourse,
+  type RealLifeScenario,
+} from '../curriculum/realLifeScenarios';
+import { buildSmartReviewPlan } from '../engine/smartReview';
 import { getDueReviewItems, type ReviewRating } from '../engine/srs';
 
+type ReviewTab = 'smart' | 'real-life' | 'srs';
+
 export function ReviewPage() {
-  const { state, recordReviewRating } = useAppState();
+  const { state, recordReviewRating, recordDailyQuestActivity } = useAppState();
   const auth = useOptionalAuth();
   const isAuthenticated = Boolean(auth?.user);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as ReviewTab | null) ?? 'smart';
+  const activeTab: ReviewTab =
+    initialTab === 'real-life' || initialTab === 'srs' || initialTab === 'smart'
+      ? initialTab
+      : 'smart';
+
   const [revealed, setRevealed] = useState(false);
+  const [smartIdx, setSmartIdx] = useState(0);
+  const [smartRevealed, setSmartRevealed] = useState(false);
+  const [activeScenario, setActiveScenario] = useState<RealLifeScenario | null>(null);
+
+  const isMsUi = state.profile.activeCourse === 'ms-to-en';
+
+  const setTab = (tab: ReviewTab) => {
+    setSearchParams({ tab }, { replace: true });
+  };
 
   const unit1VocabIds = useMemo(() => {
     const course = getCourse(state.profile.activeCourse);
@@ -29,6 +62,20 @@ export function ReviewPage() {
     return ids;
   }, [state.profile.activeCourse]);
 
+  const smartPlan = useMemo(
+    () =>
+      buildSmartReviewPlan(state.progress, state.profile.activeCourse, {
+        isAuthenticated,
+        maxCards: 8,
+      }),
+    [isAuthenticated, state.profile.activeCourse, state.progress],
+  );
+
+  const scenarios = useMemo(
+    () => getRealLifeScenariosForCourse(state.profile.activeCourse),
+    [state.profile.activeCourse],
+  );
+
   const allDueItems = getDueReviewItems(state.progress.reviewItems, state.profile.activeCourse);
   const dueItems = isAuthenticated
     ? allDueItems
@@ -39,39 +86,9 @@ export function ReviewPage() {
     (item) => item.courseId === state.profile.activeCourse,
   ).length;
 
-  const weakVocabItems = useMemo(() => {
-    const mistakeIds = state.progress.recentMistakeVocabIds ?? [];
-    const lowEaseIds = Object.values(state.progress.reviewItems)
-      .filter((item) => item.courseId === state.profile.activeCourse && (item.lastResult === 'again' || item.lastResult === 'hard' || item.ease < 2.2))
-      .map((item) => item.itemId);
-    const merged = Array.from(new Set([...mistakeIds, ...lowEaseIds]))
-      .filter((id) => isAuthenticated || unit1VocabIds.has(id))
-      .map((id) => getVocabularyById(id))
-      .filter((v): v is NonNullable<typeof v> => Boolean(v));
-    return merged.slice(0, 8);
-  }, [isAuthenticated, state.profile.activeCourse, state.progress.recentMistakeVocabIds, state.progress.reviewItems, unit1VocabIds]);
-
-  const completedSpecialLessons = useMemo(() => {
-    const course = getCourse(state.profile.activeCourse);
-    const out: Array<{ id: string; title: string; kind: 'grammar' | 'listening' | 'reading'; unitOrder: number }> = [];
-    for (const unit of course.units) {
-      if (!isAuthenticated && unit.order > 1) continue;
-      for (const lesson of unit.lessons) {
-        const rec = state.progress.lessons[lesson.id];
-        if (
-          rec &&
-          (rec.status === 'completed' || rec.status === 'mastered') &&
-          (lesson.lessonKind === 'grammar' || lesson.lessonKind === 'listening' || lesson.lessonKind === 'reading')
-        ) {
-          out.push({ id: lesson.id, title: lesson.title, kind: lesson.lessonKind, unitOrder: unit.order });
-        }
-      }
-    }
-    return out.slice(0, 9);
-  }, [isAuthenticated, state.profile.activeCourse, state.progress.lessons]);
-
   const currentRecord = dueItems[0];
   const currentVocab = currentRecord ? getVocabularyById(currentRecord.itemId) : undefined;
+  const currentSmartCard = smartPlan.cards[smartIdx];
 
   const handleRate = (rating: ReviewRating) => {
     if (!currentRecord) return;
@@ -79,278 +96,379 @@ export function ReviewPage() {
     setRevealed(false);
   };
 
+  const handleSmartRate = (rating: ReviewRating) => {
+    if (!currentSmartCard) return;
+    if (currentSmartCard.reviewRecord) {
+      recordReviewRating(currentSmartCard.vocab.id, rating);
+    } else {
+      recordDailyQuestActivity({ vocabPractised: 1, mistakesReviewed: 1 });
+    }
+    setSmartRevealed(false);
+    setSmartIdx((prev) => prev + 1);
+  };
+
+  if (activeScenario) {
+    return (
+      <div className="container-narrow animate-rise">
+        <RealLifePracticeSession
+          scenario={activeScenario}
+          onExit={() => setActiveScenario(null)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="container-narrow animate-rise">
-      <div style={{ marginBottom: '16px' }}>
-        <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.8rem)', marginBottom: '4px' }}>Review</h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-          Quick active recall, weak-word drills, and grammar, reading &amp; listening replay.
+      <div style={{ marginBottom: '14px' }}>
+        <h1 style={{ fontSize: 'clamp(1.45rem, 4.8vw, 1.8rem)', marginBottom: '4px' }}>
+          {isMsUi ? 'Ulang Kaji & Latihan Situasi' : 'Review & Real-Life Practice'}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+          {isMsUi
+            ? 'Ulang kaji pintar, perbualan situasi sebenar Malaysia, dan dek ingatan berjadual.'
+            : 'Personalized Smart Review, branching Malaysian conversations, and spaced-repetition recall.'}
         </p>
       </div>
 
-      {weakVocabItems.length > 0 && (
-        <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '10px' }} aria-label="Weak words and recent mistakes">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-            <h2 style={{ fontSize: '1rem', margin: 0 }}>Weak Words &amp; Recent Mistakes ({weakVocabItems.length})</h2>
-            <Link to="/practice-hearts" className="btn btn-secondary btn-sm">Practice Drill</Link>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {weakVocabItems.map((item) => (
-              <span key={item.id} className="badge badge-neutral" style={{ fontSize: '0.82rem', padding: '5px 10px' }}>
-                <strong>{item.lemma}</strong> — {item.meaning}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {completedSpecialLessons.length > 0 && (
-        <section className="card card-padded" style={{ marginBottom: '14px', display: 'grid', gap: '8px' }} aria-label="Grammar, reading and listening replay">
-          <h2 style={{ fontSize: '1rem', margin: 0 }}>Quick Grammar, Reading &amp; Listening Replay</h2>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {completedSpecialLessons.map((l) => (
-              <Link
-                key={l.id}
-                to={`/lesson/${state.profile.activeCourse}/${l.id}`}
-                className="btn btn-secondary btn-sm"
-              >
-                U{l.unitOrder} · {l.kind === 'grammar' ? 'Grammar' : l.kind === 'reading' ? 'Read' : 'Listen'}: {l.title}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!isAuthenticated && lockedLaterUnitDueCount > 0 && (
-        <div
-          className="card card-padded"
-          style={{
-            marginBottom: '14px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            flexWrap: 'wrap',
-            background: 'var(--brand-primary-soft)',
-            borderColor: 'var(--brand-primary)',
-          }}
+      {/* Mode Switcher Tabs */}
+      <div
+        role="tablist"
+        aria-label="Review sections"
+        style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'smart'}
+          className={`btn btn-sm ${activeTab === 'smart' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setTab('smart')}
+          style={{ minHeight: '42px' }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem' }}>
-            <Lock size={16} style={{ color: 'var(--brand-primary-ink)', flexShrink: 0 }} aria-hidden="true" />
-            <span>
-              <strong>{lockedLaterUnitDueCount}</strong> saved Unit 2+ phrase
-              {lockedLaterUnitDueCount === 1 ? '' : 's'} waiting — create a free account to review all units.
-            </span>
-          </div>
-          <Link to="/auth?mode=register&returnTo=%2Freview" className="btn btn-primary btn-sm">
-            Create free account
-          </Link>
-        </div>
-      )}
-
-      {!currentVocab ? (
-        <div
-          className="card-elevated card-padded"
-          style={{ textAlign: 'center', padding: '28px 18px' }}
+          <Sparkles size={15} aria-hidden="true" />
+          <span>{isMsUi ? 'Ulang Kaji Pintar' : 'Smart Review'} ({smartPlan.cards.length})</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'real-life'}
+          className={`btn btn-sm ${activeTab === 'real-life' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setTab('real-life')}
+          style={{ minHeight: '42px' }}
         >
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
-            <RimauMascot size="md" priority />
-          </div>
-          {totalEnrolled === 0 ? (
-            <>
-              <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>
-                Your review deck is ready
-              </h2>
-              <p
-                style={{
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.92rem',
-                  maxWidth: '42ch',
-                  margin: '0 auto 18px',
-                }}
-              >
-                Finish any lesson to automatically add its key phrases here for spaced review.
-              </p>
-              <Link to="/learn" className="btn btn-primary btn-lg">
-                Start a Lesson
-              </Link>
-            </>
-          ) : (
-            <>
-              <span
-                className="badge badge-standard"
-                style={{ marginBottom: '10px', display: 'inline-flex' }}
-              >
-                <CheckCircle2 size={14} aria-hidden="true" />
-                All Caught Up
-              </span>
-              <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>
-                No cards due right now
-              </h2>
-              <p
-                style={{
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.92rem',
-                  maxWidth: '42ch',
-                  margin: '0 auto 18px',
-                }}
-              >
-                {totalEnrolled} phrases scheduled in your active deck. Continue your lessons or
-                browse the phrase reference anytime.
-              </p>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '10px',
-                  justifyContent: 'center',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <Link to="/learn" className="btn btn-primary">
-                  Continue Learning
-                </Link>
-                <Link to="/vocabulary" className="btn btn-secondary">
-                  {state.profile.activeCourse === 'ms-to-en' ? 'Kosa Kata Saya' : 'My Vocabulary'}
-                </Link>
+          <MessageCircle size={15} aria-hidden="true" />
+          <span>{isMsUi ? 'Situasi Sebenar' : 'Real-Life Practice'} ({scenarios.length})</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'srs'}
+          className={`btn btn-sm ${activeTab === 'srs' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setTab('srs')}
+          style={{ minHeight: '42px' }}
+        >
+          <RefreshCw size={15} aria-hidden="true" />
+          <span>{isMsUi ? 'Kad SRS' : 'SRS Deck'} ({dueItems.length})</span>
+        </button>
+      </div>
+
+      {/* TAB 1: PERSONALIZED SMART REVIEW */}
+      {activeTab === 'smart' && (
+        <div style={{ display: 'grid', gap: '14px' }} data-testid="smart-review-panel">
+          {currentSmartCard ? (
+            <section className="card-elevated card-padded" style={{ display: 'grid', gap: '14px', textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="badge badge-culture">
+                  <Sparkles size={13} aria-hidden="true" />
+                  <span>{isMsUi ? currentSmartCard.reasonLabelMs : currentSmartCard.reasonLabelEn}</span>
+                </span>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
+                  {smartIdx + 1} / {smartPlan.cards.length}
+                </span>
               </div>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="card-elevated card-padded">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '14px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <RegisterBadge register={currentVocab.register} />
-            <span className="badge badge-neutral">
-              <RefreshCw size={13} aria-hidden="true" />
-              {dueItems.length} left
-            </span>
-          </div>
 
-          <div style={{ textAlign: 'center', padding: '14px 4px 20px' }}>
-            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
-              Recall the meaning and when to use it:
-            </p>
-            <h2 style={{ fontSize: 'clamp(1.6rem, 6vw, 2rem)', marginBottom: '14px' }}>
-              {currentVocab.lemma}
-            </h2>
-            <AudioButton
-              audioId={currentVocab.audioId}
-              text={currentVocab.audioText}
-              lang={currentVocab.audioLang}
-              showSlow
-              compact
-              label="Listen"
-            />
-          </div>
+              {(() => {
+                const illId =
+                  currentSmartCard.vocab.illustrationId ??
+                  inferIllustrationIdForVocab(currentSmartCard.vocab.lemma, currentSmartCard.vocab.meaning);
+                return illId ? (
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <VocabIllustration illustrationId={illId} size={76} />
+                  </div>
+                ) : null;
+              })()}
 
-          {!revealed ? (
-            <button
-              type="button"
-              id="reveal-review-btn"
-              className="btn btn-primary btn-lg btn-block"
-              onClick={() => setRevealed(true)}
-            >
-              <Eye size={18} aria-hidden="true" />
-              <span>Show Answer</span>
-            </button>
+              <div>
+                <h2 style={{ fontSize: '1.6rem', margin: '0 0 6px' }}>{currentSmartCard.vocab.lemma}</h2>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <RegisterBadge register={currentSmartCard.vocab.register} />
+                  <AudioButton
+                    audioId={currentSmartCard.vocab.audioId}
+                    text={currentSmartCard.vocab.audioText || currentSmartCard.vocab.lemma}
+                    lang={currentSmartCard.vocab.courseId === 'en-to-ms' ? 'ms-MY' : 'en-US'}
+                    showSlow
+                    label="Listen"
+                  />
+                </div>
+              </div>
+
+              {!smartRevealed ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg"
+                  onClick={() => setSmartRevealed(true)}
+                >
+                  <Eye size={16} aria-hidden="true" />
+                  <span>{isMsUi ? 'Tunjukkan Maksud' : 'Reveal Meaning'}</span>
+                </button>
+              ) : (
+                <div style={{ display: 'grid', gap: '12px' }}>
+                  <div className="card" style={{ padding: '12px', background: 'var(--bg-elevated)' }}>
+                    <strong style={{ fontSize: '1.12rem', display: 'block' }}>{currentSmartCard.vocab.meaning}</strong>
+                    {currentSmartCard.vocab.exampleSentence && (
+                      <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                        {currentSmartCard.vocab.exampleSentence}
+                      </p>
+                    )}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8px' }}>
+                    {(['again', 'hard', 'good', 'easy'] as ReviewRating[]).map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        className={`btn btn-sm ${rating === 'good' || rating === 'easy' ? 'btn-primary' : 'btn-secondary'}`}
+                        onClick={() => handleSmartRate(rating)}
+                        style={{ minHeight: '44px', textTransform: 'capitalize' }}
+                      >
+                        {rating}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
           ) : (
-            <div className="animate-rise">
-              <div
-                style={{
-                  padding: '15px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-subtle)',
-                  marginBottom: '18px',
-                  display: 'grid',
-                  gap: '8px',
-                }}
-              >
-                <div>
-                  <span
-                    style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}
+            <section className="card-elevated card-padded" style={{ textAlign: 'center', display: 'grid', gap: '12px', justifyItems: 'center' }}>
+              <RimauMascot
+                size="sm"
+                mood={smartPlan.cards.length > 0 ? 'cheering' : 'curious'}
+                speech={
+                  smartPlan.cards.length > 0
+                    ? isMsUi
+                      ? 'Syabas! Sesi ulang kaji pintar anda selesai.'
+                      : 'Syabas! You finished your Smart Review session!'
+                    : isMsUi
+                      ? 'Lengkapkan 1 pelajaran atau cuba perbualan situasi sebenar untuk membina dek ulang kaji pintar anda.'
+                      : 'Complete a lesson or try a Real-Life Conversation to start building your personalized Smart Review deck.'
+                }
+              />
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                {smartPlan.cards.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setSmartIdx(0);
+                      setSmartRevealed(false);
+                    }}
                   >
-                    MEANING
-                  </span>
-                  <p style={{ fontSize: '1.16rem', fontWeight: 700 }}>{currentVocab.meaning}</p>
-                </div>
-                <div style={{ display: 'grid', gap: '4px', fontSize: '0.88rem' }}>
-                  <div>
-                    <strong style={{ color: 'var(--reg-standard-ink)' }}>Standard:</strong>{' '}
-                    {currentVocab.standardForm}
-                  </div>
-                  <div>
-                    <strong style={{ color: 'var(--reg-conv-ink)' }}>Everyday:</strong>{' '}
-                    {currentVocab.conversationalForms.join(' · ')}
-                  </div>
-                  <div>
-                    <strong>Example:</strong> {currentVocab.exampleSentence} —{' '}
-                    <em>{currentVocab.exampleTranslation}</em>
-                  </div>
-                  {currentVocab.usageTip && (
-                    <div style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      <strong>Tip:</strong> {currentVocab.usageTip}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <p
-                style={{
-                  textAlign: 'center',
-                  fontSize: '0.84rem',
-                  color: 'var(--text-secondary)',
-                  marginBottom: '10px',
-                }}
-              >
-                How easy was it to recall?
-              </p>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: '8px',
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => handleRate('again')}
-                >
-                  Again (10m)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => handleRate('hard')}
-                >
-                  Hard (1d)
-                </button>
+                    <RefreshCw size={15} aria-hidden="true" />
+                    <span>{isMsUi ? 'Ulang Semula' : 'Practise Again'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => handleRate('good')}
+                  onClick={() => setTab('real-life')}
                 >
-                  Good (1–3d)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-gold"
-                  onClick={() => handleRate('easy')}
-                >
-                  Easy (4d+)
+                  <MessageCircle size={15} aria-hidden="true" />
+                  <span>{isMsUi ? 'Cuba Situasi Sebenar' : 'Try Real-Life Practice'}</span>
                 </button>
               </div>
+            </section>
+          )}
+
+          {smartPlan.topicSuggestions.length > 0 && (
+            <section className="card card-padded" style={{ display: 'grid', gap: '10px' }}>
+              <h2 style={{ fontSize: '1rem', margin: 0 }}>
+                {isMsUi ? 'Topik Disyorkan untuk Pengukuhan' : 'Topics Ready for Reinforcement'}
+              </h2>
+              <div style={{ display: 'grid', gap: '8px' }}>
+                {smartPlan.topicSuggestions.map((t) => (
+                  <Link
+                    key={t.lessonId}
+                    to={`/lesson/${state.profile.activeCourse}/${t.lessonId}`}
+                    className="btn btn-secondary"
+                    style={{ justifyContent: 'space-between', height: 'auto', padding: '10px 14px', textAlign: 'left' }}
+                  >
+                    <span>
+                      <strong>U{t.unitOrder} · {t.lessonTitle}</strong>
+                      <span style={{ display: 'block', fontSize: '0.78rem', opacity: 0.8 }}>
+                        {isMsUi ? t.reasonMs : t.reasonEn}
+                      </span>
+                    </span>
+                    <span className="badge badge-neutral">{t.bestScore}%</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: INTERACTIVE REAL-LIFE CONVERSATIONS (6 SCENARIOS PER COURSE) */}
+      {activeTab === 'real-life' && (
+        <section style={{ display: 'grid', gap: '12px' }} data-testid="real-life-list">
+          <div className="card card-padded" style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-elevated)' }}>
+            <RimauMascot size="sm" mood="encouraging" />
+            <div>
+              <strong style={{ fontSize: '0.96rem', display: 'block' }}>
+                {isMsUi ? 'Latihan Perbualan Situasi Sebenar' : 'Interactive Malaysian Conversations'}
+              </strong>
+              <p style={{ margin: '2px 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                {isMsUi
+                  ? 'Pilih jawapan bercabang, dengar audio semula jadi, taip balasan, dan berlatih bertutur secara pilihan.'
+                  : 'Branching everyday Malaysian dialogues with normal & slow audio, typing feedback, and optional speaking.'}
+              </p>
             </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '10px' }}>
+            {scenarios.map((sc) => {
+              const lockedForGuest = !isAuthenticated && !sc.guestAccessible;
+              const doneRec = state.progress.completedScenarios?.[sc.id];
+              return (
+                <div
+                  key={sc.id}
+                  className="card card-padded"
+                  data-testid={`scenario-card-${sc.id}`}
+                  style={{ display: 'grid', gap: '8px' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap' }}>
+                    <div>
+                      <span style={{ fontSize: '0.76rem', color: 'var(--brand-primary-ink)', fontWeight: 700 }}>
+                        {sc.locationLabel} · ~{sc.estimatedMinutes} min
+                      </span>
+                      <h2 style={{ fontSize: '1.05rem', margin: '2px 0 4px' }}>{sc.title}</h2>
+                      <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                        {sc.subtitle}
+                      </p>
+                    </div>
+                    {doneRec && (
+                      <span className="badge badge-standard">
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                        <span>{doneRec.bestAccuracy}%</span>
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      {sc.characterName} · {sc.characterRole}
+                    </span>
+                    {lockedForGuest ? (
+                      <Link to="/auth" className="btn btn-secondary btn-sm">
+                        <Lock size={14} aria-hidden="true" />
+                        <span>{isMsUi ? 'Log masuk percuma' : 'Sign in free to unlock'}</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => setActiveScenario(sc)}
+                      >
+                        <MessageCircle size={14} aria-hidden="true" />
+                        <span>{doneRec ? (isMsUi ? 'Latih Semula' : 'Practise Again') : (isMsUi ? 'Mula Perbualan' : 'Start Conversation')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 3: CLASSIC SPACED-REPETITION DECK */}
+      {activeTab === 'srs' && (
+        <div style={{ display: 'grid', gap: '14px' }}>
+          {lockedLaterUnitDueCount > 0 && !isAuthenticated && (
+            <div className="card card-padded" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.86rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Lock size={15} aria-hidden="true" />
+                <span>{lockedLaterUnitDueCount} Unit 2+ review card(s) unlock when you sign in.</span>
+              </span>
+              <Link to="/auth" className="btn btn-secondary btn-sm">Sign in</Link>
+            </div>
+          )}
+
+          {currentVocab && currentRecord ? (
+            <section className="card-elevated card-padded" style={{ display: 'grid', gap: '14px', textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                <span>Due now: {dueItems.length}</span>
+                <span>Enrolled: {totalEnrolled}</span>
+              </div>
+              {(() => {
+                const illId =
+                  currentVocab.illustrationId ??
+                  inferIllustrationIdForVocab(currentVocab.lemma, currentVocab.meaning);
+                return illId ? (
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <VocabIllustration illustrationId={illId} size={72} />
+                  </div>
+                ) : null;
+              })()}
+              <h2 style={{ fontSize: '1.6rem', margin: 0 }}>{currentVocab.lemma}</h2>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <RegisterBadge register={currentVocab.register} />
+                <AudioButton
+                  audioId={currentVocab.audioId}
+                  text={currentVocab.audioText || currentVocab.lemma}
+                  lang={currentVocab.courseId === 'en-to-ms' ? 'ms-MY' : 'en-US'}
+                  showSlow
+                  label="Listen"
+                />
+              </div>
+
+              {!revealed ? (
+                <button type="button" className="btn btn-primary btn-lg" onClick={() => setRevealed(true)}>
+                  <Eye size={16} aria-hidden="true" />
+                  <span>Show Answer</span>
+                </button>
+              ) : (
+                <div style={{ display: 'grid', gap: '12px' }}>
+                  <div className="card" style={{ padding: '12px', background: 'var(--bg-elevated)' }}>
+                    <strong style={{ fontSize: '1.12rem' }}>{currentVocab.meaning}</strong>
+                    {currentVocab.exampleSentence && (
+                      <p style={{ margin: '6px 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                        {currentVocab.exampleSentence}
+                      </p>
+                    )}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8px' }}>
+                    {(['again', 'hard', 'good', 'easy'] as ReviewRating[]).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        className={`btn btn-sm ${r === 'good' || r === 'easy' ? 'btn-primary' : 'btn-secondary'}`}
+                        onClick={() => handleRate(r)}
+                        style={{ minHeight: '44px', textTransform: 'capitalize' }}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="card-elevated card-padded" style={{ textAlign: 'center', display: 'grid', gap: '12px', justifyItems: 'center' }}>
+              <RimauMascot
+                size="sm"
+                mood="thumbs-up"
+                speech="All caught up on scheduled cards! Try Smart Review or a Real-Life Conversation next."
+              />
+              <Link to="/learn" className="btn btn-primary">Back to Learn</Link>
+            </section>
           )}
         </div>
       )}

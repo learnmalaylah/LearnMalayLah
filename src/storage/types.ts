@@ -136,6 +136,48 @@ export interface SyncEventRecord {
   syncedAt: number | null;
 }
 
+export type MistakeCategory =
+  | 'vocab'
+  | 'grammar'
+  | 'listening'
+  | 'word-order'
+  | 'spelling'
+  | 'register'
+  | 'missing-words';
+
+export interface MistakeRecord {
+  id: string;
+  courseId: CourseDirection;
+  lessonId: string;
+  exerciseId: string;
+  exerciseType: string;
+  category: MistakeCategory;
+  vocabId?: string;
+  prompt: string;
+  expectedAnswer: string;
+  userInput?: string;
+  timestamp: number;
+}
+
+export interface DailyQuestProgressState {
+  dateKey: string;
+  lessonsCompleted: number;
+  vocabPractised: number;
+  bestCombo: number;
+  listeningCompleted: number;
+  conversationsCompleted: number;
+  mistakesReviewed: number;
+  claimedQuestIds: string[];
+}
+
+export interface ScenarioCompletionRecord {
+  scenarioId: string;
+  courseId: CourseDirection;
+  completedAt: number;
+  bestAccuracy: number;
+  attempts: number;
+}
+
 export interface ProgressState {
   xp: number;
   /** Verified competitive weekly XP earned during the current MYT week (ISO week key) */
@@ -167,6 +209,12 @@ export interface ProgressState {
   appliedEventIds?: string[];
   /** Mistake vocabulary/exercise IDs prioritized for Heart Recovery Practice */
   recentMistakeVocabIds?: string[];
+  /** Categorized recent mistakes for Personalized Smart Review (bounded to 80 entries) */
+  mistakeHistory?: MistakeRecord[];
+  /** Daily quest activity counters and idempotent claimed quest IDs (resets per local YYYY-MM-DD) */
+  dailyQuestState?: DailyQuestProgressState;
+  /** Completed Real-Life Practice conversation scenarios keyed by scenarioId */
+  completedScenarios?: Record<string, ScenarioCompletionRecord>;
 }
 
 export interface GuestAppState {

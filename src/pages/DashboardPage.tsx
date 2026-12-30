@@ -21,6 +21,7 @@ import {
 import { Fragment, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { DailyQuestsCard } from '../components/DailyQuestsCard';
 import { HeartsIndicator } from '../components/HeartsIndicator';
 import { PassportStamp } from '../components/PassportStamp';
 import { RimauMascot } from '../components/RimauMascot';
@@ -38,6 +39,7 @@ import {
   getLocalizedWorldCopy,
   getRoadmapWorldForUnit,
 } from '../engine/roadmapWorlds';
+import { getDashboardRecommendation } from '../engine/smartReview';
 import { calculateCourseMastery, getDueReviewItems, getLocalDateKey } from '../engine/srs';
 import './DashboardPage.css';
 
@@ -227,6 +229,58 @@ function CourseRoadmap() {
           <div className="progress-fill" style={{ width: `${dailyGoalPct}%` }} />
         </div>
       </section>
+
+      {/* Personalized Recommended Activity (Phase 1) */}
+      {(() => {
+        const rec = getDashboardRecommendation(state.progress, activeCourse.id, isAuthenticated);
+        return (
+          <section
+            className="card card-padded"
+            aria-label={isMsUi ? 'Cadangan Aktiviti Harian' : 'Recommended activity'}
+            data-testid="dashboard-recommendation-card"
+            style={{
+              marginBottom: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+              background: 'var(--bg-elevated)',
+            }}
+          >
+            <div style={{ display: 'grid', gap: '3px', minWidth: '180px', flex: 1 }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  color: 'var(--brand-primary-ink)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <Sparkles size={13} aria-hidden="true" />
+                <span>{isMsUi ? 'Disyorkan Untuk Anda' : 'Recommended For You'}</span>
+              </span>
+              <strong style={{ fontSize: '0.98rem' }}>
+                {isMsUi ? rec.titleMs : rec.titleEn}
+              </strong>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                {isMsUi ? rec.subtitleMs : rec.subtitleEn}
+              </span>
+            </div>
+            <Link to={rec.to} className="btn btn-secondary btn-sm" style={{ minHeight: '42px' }}>
+              <span>{isMsUi ? rec.ctaMs : rec.ctaEn}</span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </Link>
+          </section>
+        );
+      })()}
+
+      {/* Daily Learning Goal & Achievable Quests (Phase 4) */}
+      <DailyQuestsCard />
 
       {/* Primary Action Card: Continue Most Recently Studied Destination */}
       {currentLesson && selectedChapterOrder === progression.activeChapterOrder && (
